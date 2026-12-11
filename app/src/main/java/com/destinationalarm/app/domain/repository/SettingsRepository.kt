@@ -21,4 +21,5 @@ interface SettingsRepository {
     suspend fun updateGradualVolume(enabled: Boolean)
     suspend fun updatePreWarningEnabled(enabled: Boolean)
     suspend fun setOnboardingCompleted(completed: Boolean)
+    suspend fun updateTripRecorderEnabled(enabled: Boolean)
 }

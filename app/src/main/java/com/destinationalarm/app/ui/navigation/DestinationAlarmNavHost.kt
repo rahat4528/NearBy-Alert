@@ -11,6 +11,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.destinationalarm.app.domain.model.AppLanguage
+import com.destinationalarm.app.domain.recorder.TripLogScreenProvider
 import com.destinationalarm.app.service.TrackingForegroundService
 import com.destinationalarm.app.ui.help.OemHelpScreen
 import com.destinationalarm.app.ui.home.HomeScreen
@@ -31,6 +32,7 @@ object Routes {
     const val ACTIVE_TRACKING = "tracking"
     const val SETTINGS = "settings"
     const val OEM_HELP = "oem_help"
+    const val TRIP_LOG = "trip_log"
 
     fun pickerRoute(destinationId: Long? = null): String =
         if (destinationId != null && destinationId > 0L) {
@@ -43,7 +45,8 @@ object Routes {
 @Composable
 fun DestinationAlarmNavHost(
     startDestination: String = Routes.HOME,
-    language: AppLanguage = AppLanguage.ENGLISH
+    language: AppLanguage = AppLanguage.ENGLISH,
+    tripLogScreenProvider: TripLogScreenProvider? = null
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
@@ -129,7 +132,12 @@ fun DestinationAlarmNavHost(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
-                onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) }
+                onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
+                onOpenTripLog = if (tripLogScreenProvider?.isAvailable == true) {
+                    { navController.navigate(Routes.TRIP_LOG) }
+                } else {
+                    null
+                }
             )
         }
 
@@ -138,6 +146,14 @@ fun DestinationAlarmNavHost(
                 language = language,
                 onNavigateBack = { navController.popBackStack() }
             )
+        }
+
+        if (tripLogScreenProvider?.isAvailable == true) {
+            composable(Routes.TRIP_LOG) {
+                tripLogScreenProvider.Content(
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
         }
     }
 }

@@ -119,6 +119,8 @@ class SystemHealthMonitor @Inject constructor(
         )
     }
 
+    fun readBatteryPercent(): Int = readBatteryStatus().first
+
     private fun readBatteryStatus(): Pair<Int, Boolean> {
         val intent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1

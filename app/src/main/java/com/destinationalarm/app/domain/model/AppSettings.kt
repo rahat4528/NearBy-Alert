@@ -42,5 +42,6 @@ data class AppSettings(
     val alarmVolumePercent: Int = 90,
     val gradualVolumeIncrease: Boolean = true,
     val preWarningEnabled: Boolean = true,
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    val tripRecorderEnabled: Boolean = false
 )

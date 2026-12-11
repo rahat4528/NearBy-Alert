@@ -6,6 +6,7 @@
 *.keystore
 /.idea/
 /.vscode/
+/.venv/
 /captures
 .externalNativeBuild
 .cxx

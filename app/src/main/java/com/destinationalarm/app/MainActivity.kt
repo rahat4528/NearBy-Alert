@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.destinationalarm.app.domain.model.AppSettings
+import com.destinationalarm.app.domain.recorder.TripLogScreenProvider
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.ui.i18n.localizedFor
 import com.destinationalarm.app.ui.navigation.DestinationAlarmNavHost
@@ -24,6 +25,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var tripLogScreenProvider: TripLogScreenProvider
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,7 +55,8 @@ class MainActivity : ComponentActivity() {
                         }
                         DestinationAlarmNavHost(
                             startDestination = startRoute,
-                            language = resolved.language
+                            language = resolved.language,
+                            tripLogScreenProvider = tripLogScreenProvider
                         )
                     }
                 }

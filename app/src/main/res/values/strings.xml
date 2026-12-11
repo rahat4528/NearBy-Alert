@@ -144,6 +144,18 @@
     <string name="settings_section_reliability">Background Reliability</string>
     <string name="settings_permissions_checklist">Permissions &amp; Battery Checklist</string>
 
+    <!-- Debug Trip Recorder -->
+    <string name="settings_debug_trip_log">Debug: Trip Recorder &amp; Log</string>
+    <string name="trip_log_title">Field-Test Trip Log</string>
+    <string name="trip_log_recorder_toggle">Record Field Trips (Debug Only)</string>
+    <string name="trip_log_recorder_sub">Logs every GPS fix and event locally in Room. Zero network use. Off by default.</string>
+    <string name="trip_log_empty">No recorded trips yet. Enable the recorder above before starting a ride.</string>
+    <string name="trip_log_export_csv">Export CSV</string>
+    <string name="trip_log_export_gpx">Export GPX</string>
+    <string name="trip_log_fixes_events">%1$d fixes • %2$d events • %3$dm radius</string>
+    <string name="trip_log_alarm_fired">ALARM FIRED</string>
+    <string name="trip_log_no_alarm">No alarm</string>
+
     <!-- Common -->
     <string name="action_back">Back</string>
     <string name="action_clear">Clear</string>

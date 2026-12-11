@@ -144,6 +144,18 @@
     <string name="settings_section_reliability">ব্যাকগ্রাউন্ড নির্ভরযোগ্যতা</string>
     <string name="settings_permissions_checklist">অনুমতি ও ব্যাটারি চেকলিস্ট</string>
 
+    <!-- Debug Trip Recorder -->
+    <string name="settings_debug_trip_log">ডিবাগ: ট্রিপ রেকর্ডার ও লগ</string>
+    <string name="trip_log_title">ফিল্ড-টেস্ট ট্রিপ লগ</string>
+    <string name="trip_log_recorder_toggle">ফিল্ড ট্রিপ রেকর্ড করুন (শুধুমাত্র ডিবাগ)</string>
+    <string name="trip_log_recorder_sub">প্রতিটি জিপিএস ফিক্স ও ইভেন্ট ফোনেই সংরক্ষণ করে। ইন্টারনেট ব্যবহার করে না।</string>
+    <string name="trip_log_empty">কোনো রেকর্ড করা ট্রিপ নেই। রাইডের আগে রেকর্ডার চালু করুন।</string>
+    <string name="trip_log_export_csv">CSV এক্সপোর্ট</string>
+    <string name="trip_log_export_gpx">GPX এক্সপোর্ট</string>
+    <string name="trip_log_fixes_events">%1$d ফিক্স • %2$d ইভেন্ট • %3$dমি ব্যাসার্ধ</string>
+    <string name="trip_log_alarm_fired">অ্যালার্ম বেজেছে</string>
+    <string name="trip_log_no_alarm">অ্যালার্ম নেই</string>
+
     <!-- Common -->
     <string name="action_back">ফিরে যান</string>
     <string name="action_clear">মুছুন</string>

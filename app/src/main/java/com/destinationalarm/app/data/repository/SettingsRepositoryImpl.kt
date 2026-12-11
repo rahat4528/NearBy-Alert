@@ -51,4 +51,7 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override suspend fun setOnboardingCompleted(completed: Boolean) =
         dataStore.setOnboardingCompleted(completed)
+
+    override suspend fun updateTripRecorderEnabled(enabled: Boolean) =
+        dataStore.updateTripRecorderEnabled(enabled)
 }

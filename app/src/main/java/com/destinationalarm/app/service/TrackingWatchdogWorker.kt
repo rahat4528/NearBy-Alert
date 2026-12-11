@@ -17,7 +17,10 @@ import androidx.work.WorkerParameters
 import com.destinationalarm.app.MainActivity
 import com.destinationalarm.app.R
 import com.destinationalarm.app.data.alarm.AlarmStateHolder
+import com.destinationalarm.app.data.health.SystemHealthMonitor
 import com.destinationalarm.app.data.tracking.TrackingSessionManager
+import com.destinationalarm.app.domain.recorder.TripEventType
+import com.destinationalarm.app.domain.recorder.TripRecorder
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -40,6 +43,8 @@ interface WatchdogEntryPoint {
     fun alarmStateHolder(): AlarmStateHolder
     fun geofenceManager(): GeofenceManager
     fun watchdogScheduler(): TrackingWatchdogScheduler
+    fun tripRecorder(): TripRecorder
+    fun systemHealthMonitor(): SystemHealthMonitor
 }
 
 class TrackingWatchdogWorker(
@@ -97,7 +102,13 @@ object WatchdogRecoveryHelper {
                 true
             }.getOrDefault(false)
 
-            if (!started) {
+            if (started) {
+                ep.tripRecorder().logEvent(
+                    eventType = TripEventType.SERVICE_RESTARTED_BY_WATCHDOG,
+                    batteryPercent = ep.systemHealthMonitor().readBatteryPercent(),
+                    serviceState = "RESTARTED"
+                )
+            } else {
                 postRecoveryPromptNotification(context, activeDest.name)
             }
             ep.geofenceManager().registerBackupGeofence(activeDest)

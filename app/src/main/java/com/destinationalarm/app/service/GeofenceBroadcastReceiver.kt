@@ -4,7 +4,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.destinationalarm.app.data.alarm.AlarmStateHolder
+import com.destinationalarm.app.data.health.SystemHealthMonitor
 import com.destinationalarm.app.data.tracking.TrackingSessionManager
+import com.destinationalarm.app.domain.recorder.TripEventType
+import com.destinationalarm.app.domain.recorder.TripRecorder
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.tracking.AlarmDispatcher
 import com.destinationalarm.app.domain.tracking.TrackingStatus
@@ -34,6 +37,8 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
         fun trackingSessionManager(): TrackingSessionManager
         fun alarmStateHolder(): AlarmStateHolder
         fun alarmDispatcher(): AlarmDispatcher
+        fun tripRecorder(): TripRecorder
+        fun systemHealthMonitor(): SystemHealthMonitor
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -77,6 +82,16 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                         remainingDistanceMeters = distance
                     )
                 }
+                entryPoint.tripRecorder().logEvent(
+                    eventType = TripEventType.GEOFENCE_FIRED,
+                    latitude = triggerLoc?.latitude,
+                    longitude = triggerLoc?.longitude,
+                    accuracyMeters = triggerLoc?.accuracy,
+                    distanceToDestMeters = distance,
+                    batteryPercent = entryPoint.systemHealthMonitor().readBatteryPercent(),
+                    serviceState = TrackingStatus.ALARM_TRIGGERED.name,
+                    triggerState = "backup_geofence"
+                )
                 entryPoint.alarmDispatcher().dispatchFinalAlarm(activeDest, distance)
             } finally {
                 pendingResult.finish()

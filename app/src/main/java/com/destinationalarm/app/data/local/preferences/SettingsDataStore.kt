@@ -41,6 +41,7 @@ class SettingsDataStore @Inject constructor(
         val GRADUAL_VOLUME = booleanPreferencesKey("gradual_volume")
         val PRE_WARNING_ENABLED = booleanPreferencesKey("pre_warning_enabled")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val TRIP_RECORDER_ENABLED = booleanPreferencesKey("trip_recorder_enabled")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -68,7 +69,8 @@ class SettingsDataStore @Inject constructor(
             alarmVolumePercent = (prefs[Keys.ALARM_VOLUME_PERCENT] ?: 90).coerceIn(20, 100),
             gradualVolumeIncrease = prefs[Keys.GRADUAL_VOLUME] ?: true,
             preWarningEnabled = prefs[Keys.PRE_WARNING_ENABLED] ?: true,
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+            tripRecorderEnabled = prefs[Keys.TRIP_RECORDER_ENABLED] ?: false
         )
     }
 
@@ -123,5 +125,9 @@ class SettingsDataStore @Inject constructor(
 
     suspend fun setOnboardingCompleted(completed: Boolean) {
         context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun updateTripRecorderEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.TRIP_RECORDER_ENABLED] = enabled }
     }
 }
