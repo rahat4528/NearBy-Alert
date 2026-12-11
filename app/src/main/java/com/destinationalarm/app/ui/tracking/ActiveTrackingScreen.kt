@@ -1,8 +1,11 @@
 package com.destinationalarm.app.ui.tracking
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -24,7 +27,10 @@ import androidx.compose.material.icons.filled.GpsFixed
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -33,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +55,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.destinationalarm.app.domain.health.HealthIssueType
+import com.destinationalarm.app.domain.health.HealthSeverity
+import com.destinationalarm.app.domain.health.HealthWarning
 import com.destinationalarm.app.domain.model.GeoPoint
 import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.LocationPriorityTier
@@ -213,6 +223,38 @@ fun ActiveTrackingScreen(
                         )
                     }
                 }
+
+                if (state.healthWarnings.isNotEmpty()) {
+                    val primaryWarning = state.healthWarnings.first()
+                    HealthWarningBanner(
+                        warning = primaryWarning,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        onFixClick = {
+                            when (primaryWarning.type) {
+                                HealthIssueType.GPS_DISABLED -> {
+                                    context.startActivity(
+                                        Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                    )
+                                }
+                                HealthIssueType.LOCATION_PERMISSION_MISSING,
+                                HealthIssueType.BACKGROUND_LOCATION_MISSING -> {
+                                    context.startActivity(
+                                        Intent(
+                                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                            Uri.fromParts("package", context.packageName, null)
+                                        )
+                                    )
+                                }
+                                HealthIssueType.LOW_BATTERY,
+                                HealthIssueType.NO_GPS_FIX_TOO_LONG -> {
+                                    viewModel.refreshHealthWarnings()
+                                }
+                            }
+                        }
+                    )
+                }
             }
 
             Surface(
@@ -313,6 +355,63 @@ fun ActiveTrackingScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HealthWarningBanner(
+    warning: HealthWarning,
+    modifier: Modifier = Modifier,
+    onFixClick: () -> Unit
+) {
+    val isCritical = warning.severity == HealthSeverity.CRITICAL
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isCritical) {
+                MaterialTheme.colorScheme.errorContainer
+            } else {
+                MaterialTheme.colorScheme.secondaryContainer
+            }
+        ),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.WarningAmber,
+                contentDescription = null,
+                tint = if (isCritical) {
+                    MaterialTheme.colorScheme.onErrorContainer
+                } else {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                }
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = warning.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = warning.message,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (warning.type == HealthIssueType.GPS_DISABLED ||
+                warning.type == HealthIssueType.LOCATION_PERMISSION_MISSING ||
+                warning.type == HealthIssueType.BACKGROUND_LOCATION_MISSING
+            ) {
+                TextButton(onClick = onFixClick) {
+                    Text("Fix")
                 }
             }
         }

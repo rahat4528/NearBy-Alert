@@ -20,7 +20,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.destinationalarm.app.MainActivity
 import com.destinationalarm.app.R
+import com.destinationalarm.app.data.health.SystemHealthMonitor
 import com.destinationalarm.app.data.tracking.TrackingSessionManager
+import com.destinationalarm.app.domain.health.HealthSeverity
 import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
@@ -45,9 +47,12 @@ import com.google.android.gms.location.Priority
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -59,6 +64,9 @@ class TrackingForegroundService : Service() {
     @Inject lateinit var settingsRepository: SettingsRepository
     @Inject lateinit var sessionManager: TrackingSessionManager
     @Inject lateinit var alarmDispatcher: AlarmDispatcher
+    @Inject lateinit var geofenceManager: GeofenceManager
+    @Inject lateinit var watchdogScheduler: TrackingWatchdogScheduler
+    @Inject lateinit var systemHealthMonitor: SystemHealthMonitor
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val triggerEngine = AlarmTriggerEngine()
@@ -66,10 +74,12 @@ class TrackingForegroundService : Service() {
 
     private var handlerThread: HandlerThread? = null
     private var locationCallback: LocationCallback? = null
+    private var healthMonitorJob: Job? = null
     private var activeDestination: Destination? = null
     private var triggerState = TriggerState()
     private var currentTier: LocationPriorityTier? = null
     private var lastNotificationUpdateMs: Long = 0L
+    private var trackingStartedMs: Long? = null
 
     private val notificationManager by lazy {
         getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -114,6 +124,7 @@ class TrackingForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        healthMonitorJob?.cancel()
         stopLocationUpdates()
         handlerThread?.quitSafely()
         handlerThread = null
@@ -126,15 +137,21 @@ class TrackingForegroundService : Service() {
         triggerState = TriggerState()
         etaCalculator.reset()
         currentTier = null
+        trackingStartedMs = System.currentTimeMillis()
         alarmDispatcher.clearAlerts()
 
         sessionManager.updateState {
             TrackingState(
                 isTracking = true,
                 destination = destination,
-                status = TrackingStatus.TRACKING
+                status = TrackingStatus.TRACKING,
+                trackingStartedTimestampMs = trackingStartedMs
             )
         }
+
+        geofenceManager.registerBackupGeofence(destination)
+        watchdogScheduler.startWatchdog()
+        startHealthMonitorLoop()
 
         val initialSpec = AdaptiveLocationPolicy.specForDistance(
             remainingDistanceMeters = null,
@@ -147,6 +164,30 @@ class TrackingForegroundService : Service() {
                 DistanceCalculator.formatRadiusLabel(destination.radiusMeters)
             }"
         )
+    }
+
+    private fun startHealthMonitorLoop() {
+        healthMonitorJob?.cancel()
+        healthMonitorJob = serviceScope.launch {
+            while (isActive) {
+                val currentState = sessionManager.trackingState.value
+                val warnings = systemHealthMonitor.evaluateTrackingHealth(
+                    trackingState = currentState,
+                    trackingStartedTimestampMs = trackingStartedMs
+                )
+                sessionManager.updateState { it.copy(healthWarnings = warnings) }
+
+                val critical = warnings.firstOrNull { it.severity == HealthSeverity.CRITICAL }
+                val destName = activeDestination?.name ?: "destination"
+                if (critical != null) {
+                    updatePersistentNotification(
+                        title = "Warning: ${critical.title}",
+                        content = "Tracking to $destName needs attention"
+                    )
+                }
+                delay(20_000L)
+            }
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -286,8 +327,11 @@ class TrackingForegroundService : Service() {
                     destination = destination,
                     distanceMeters = event.distanceMeters
                 )
-                // Stop rapid GPS polling once alarm has fired once for this trip
+                // Stop rapid GPS polling and backup layers once alarm has fired once for this trip
+                healthMonitorJob?.cancel()
                 stopLocationUpdates()
+                geofenceManager.unregisterBackupGeofence()
+                watchdogScheduler.cancelWatchdog()
                 updatePersistentNotification(
                     title = "Arrived near ${destination.name}!",
                     content = "$formattedDist away • Wake-up alarm triggered"
@@ -308,7 +352,10 @@ class TrackingForegroundService : Service() {
     }
 
     private fun stopTrackingAndSelf() {
+        healthMonitorJob?.cancel()
         stopLocationUpdates()
+        geofenceManager.unregisterBackupGeofence()
+        watchdogScheduler.cancelWatchdog()
         alarmDispatcher.clearAlerts()
         sessionManager.reset()
         stopForeground(STOP_FOREGROUND_REMOVE)
