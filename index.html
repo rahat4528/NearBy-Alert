@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NearBy Alert — Offline Bus Stop Wake-Up Alarm (Android APK)</title>
+  <meta
+    name="description"
+    content="Never miss your bus stop even if you fall asleep. Offline GPS wake-up alarm for buses in Dhaka and everywhere, working in silent mode and on any route."
+  />
+  <link rel="stylesheet" href="styles.css" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%2316a34a'/><path d='M12 4a6 6 0 0 0-6 6c0 4.5 6 10 6 10s6-5.5 6-10a6 6 0 0 0-6-6zm0 8.2a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z' fill='white'/></svg>"
+  />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-row">
+      <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+          </svg>
+        </span>
+        <span>NearBy Alert</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#how-it-works" data-i18n="nav_how">How It Works</a>
+        <a href="#features" data-i18n="nav_features">Features</a>
+        <a href="#install" data-i18n="nav_install">Install APK</a>
+        <a href="#faq" data-i18n="nav_faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="theme-toggle" class="pill-btn" type="button" aria-label="Toggle light or dark theme">☀️ / 🌙</button>
+        <button id="lang-toggle" class="pill-btn" type="button" data-i18n="lang_btn">বাংলা</button>
+        <a
+          class="btn btn-primary btn-sm"
+          href="https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk"
+          data-i18n="nav_download"
+        >Download APK</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <span class="hero-badge" data-i18n="hero_badge">Free • Offline • No Account Needed</span>
+          <h1 data-i18n="hero_title">Never miss your bus stop again — even if you fall asleep</h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            Pick your stop on the map once, lock your phone, and put it in your pocket.
+            NearBy Alert rings loudly and vibrates before arrival — even without internet, on any route, and in silent mode.
+          </p>
+          <div class="hero-cta-row">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk"
+              data-i18n="hero_cta_apk"
+            >Download Android APK (v1.0.0)</a>
+            <a class="btn btn-outline" href="#how-it-works" data-i18n="hero_cta_guide">See How It Works</a>
+          </div>
+          <div class="meta-notes">
+            <span data-i18n="hero_meta_android">Android 8.0+ (<span data-apk-size>Release v1.0.0</span>)</span>
+            <span>•</span>
+            <span data-i18n="hero_meta_privacy">Location stays 100% on your phone</span>
+            <span>•</span>
+            <span data-i18n="hero_meta_offline">Works offline on any bus route</span>
+          </div>
+        </div>
+
+        <div class="phone-shell" aria-label="Interactive app screen preview">
+          <div class="phone-notch"></div>
+          <div class="phone-tabs">
+            <button class="phone-tab active" type="button" data-phone-tab="home">1. Home</button>
+            <button class="phone-tab" type="button" data-phone-tab="map">2. Stop</button>
+            <button class="phone-tab" type="button" data-phone-tab="alarm">3. Wake Up</button>
+          </div>
+          <div id="phone-screen" class="phone-screen"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="trust-strip">
+      <div class="container trust-grid">
+        <div data-i18n="trust_1">100% Offline After Setup</div>
+        <div data-i18n="trust_2">Works in Silent / DND Mode</div>
+        <div data-i18n="trust_3">Route Changes Don't Break It</div>
+        <div data-i18n="trust_4">English &amp; বাংলা Included</div>
+        <div data-i18n="trust_5">Zero Ads • Zero Login</div>
+      </div>
+    </div>
+
+    <section id="how-it-works">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag" data-i18n="how_tag">Simple 3-Step Guide</div>
+          <h2 data-i18n="how_title">Anyone can set an alarm in 15 seconds</h2>
+          <p data-i18n="how_sub">
+            Designed for tired commuters and first-time smartphone users — no complicated route setup required.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <div class="step-num">1</div>
+            <h3 data-i18n="step1_title">Pick Your Stop</h3>
+            <p data-i18n="step1_desc">
+              Search a Dhaka bus stop or press &amp; hold anywhere on the map to drop a pin.
+              Save Home, Office, or University for 1-tap trips next time.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="step-num">2</div>
+            <h3 data-i18n="step2_title">Choose Wake-Up Distance</h3>
+            <p data-i18n="step2_desc">
+              Select 1 km, 500 m, 300 m, 100 m, or a custom circle. A clear circle on the map shows exactly where your alarm will wake you.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="step-num">3</div>
+            <h3 data-i18n="step3_title">Lock Screen &amp; Rest</h3>
+            <p data-i18n="step3_desc">
+              You can turn off mobile data and lock your phone. It saves battery automatically and rings over the lock screen before you reach your stop.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag" data-i18n="rec_tag">Pick the Best Distance</div>
+          <h2 data-i18n="rec_title">Not sure what alarm distance to choose?</h2>
+          <p data-i18n="rec_sub">Tap how you are travelling today to see the safest wake-up distance.</p>
+        </div>
+
+        <div class="recommender-box">
+          <div class="mode-buttons">
+            <button class="mode-btn active" type="button" data-mode="highway" data-i18n="mode_highway">
+              Long-Distance / Highway Bus (Sleeping)
+            </button>
+            <button class="mode-btn" type="button" data-mode="city" data-i18n="mode_city">
+              City Bus / Heavy Dhaka Traffic
+            </button>
+            <button class="mode-btn" type="button" data-mode="walk" data-i18n="mode_walk">
+              Almost There / Walking Speed
+            </button>
+          </div>
+          <div class="recommender-result">
+            <div id="rec-distance" class="rec-distance">500 m – 1 km</div>
+            <p id="rec-why" style="margin:0;color:var(--text-muted)"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag" data-i18n="feat_tag">Built for Real Bus Rides</div>
+          <h2 data-i18n="feat_title">Everything explained in plain words</h2>
+          <p data-i18n="feat_sub">Smart technology working quietly behind simple buttons.</p>
+        </div>
+
+        <div class="grid-3">
+          <article class="card">
+            <h3 data-i18n="f1_title">No Route Required</h3>
+            <p data-i18n="f1_desc"></p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f2_title">Works Even On Silent Mode</h3>
+            <p data-i18n="f2_desc"></p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f3_title">Smart Speed Protection</h3>
+            <p data-i18n="f3_desc"></p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f4_title">1-Tap Home Widget &amp; Tile</h3>
+            <p data-i18n="f4_desc"></p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f5_title">Bangla &amp; English Voice Cues</h3>
+            <p data-i18n="f5_desc"></p>
+          </article>
+          <article class="card">
+            <h3 data-i18n="f6_title">Battery Friendly + Double Backup</h3>
+            <p data-i18n="f6_desc"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag" data-i18n="oem_tag">Extra Reliability For Your Phone</div>
+          <h2 data-i18n="oem_title">Keep it awake on Xiaomi, Oppo, Vivo, Realme &amp; Samsung</h2>
+          <p data-i18n="oem_sub"></p>
+        </div>
+
+        <div class="card">
+          <div class="brand-tabs">
+            <button class="brand-tab active" type="button" data-brand="xiaomi">Xiaomi / Redmi / Poco</button>
+            <button class="brand-tab" type="button" data-brand="oppo">Oppo / Realme / Vivo</button>
+            <button class="brand-tab" type="button" data-brand="samsung">Samsung</button>
+            <button class="brand-tab" type="button" data-brand="infinix">Infinix / Tecno</button>
+          </div>
+          <ol id="oem-steps-list" class="oem-steps-list"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="container">
+        <div class="install-box">
+          <div class="section-header" style="margin-bottom:24px">
+            <div class="section-tag" data-i18n="install_tag">Direct Download &amp; Easy Install</div>
+            <h2 data-i18n="install_title">Install NearBy Alert on your Android phone in 3 steps</h2>
+            <p data-i18n="install_sub">Free, clean APK signed and published directly via GitHub Releases.</p>
+          </div>
+
+          <div class="grid-3" style="margin-bottom:24px">
+            <article class="card">
+              <h3 data-i18n="inst1_title">1. Download the APK</h3>
+              <p data-i18n="inst1_desc"></p>
+            </article>
+            <article class="card">
+              <h3 data-i18n="inst2_title">2. Allow Install Once</h3>
+              <p data-i18n="inst2_desc"></p>
+            </article>
+            <article class="card">
+              <h3 data-i18n="inst3_title">3. Run Quick Phone Setup</h3>
+              <p data-i18n="inst3_desc"></p>
+            </article>
+          </div>
+
+          <div class="hero-cta-row" style="margin-bottom:0">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk"
+              data-i18n="hero_cta_apk"
+            >Download Android APK (v1.0.0)</a>
+            <a
+              class="btn btn-outline"
+              href="https://github.com/rahat4528/NearBy-Alert/releases/tag/v1.0.0"
+              data-i18n="install_cta_release"
+            >Open GitHub Release v1.0.0</a>
+            <button id="sha-toggle" class="btn btn-outline" type="button" data-i18n="install_cta_verify">
+              Show SHA-256 Checksum
+            </button>
+          </div>
+
+          <div id="checksum-box" class="checksum-box" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="section-header">
+          <div class="section-tag" data-i18n="faq_tag">Common Questions</div>
+          <h2 data-i18n="faq_title">Clear answers before you ride</h2>
+        </div>
+
+        <details class="faq-item" open>
+          <summary data-i18n="faq1_q"></summary>
+          <p data-i18n="faq1_a"></p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faq2_q"></summary>
+          <p data-i18n="faq2_a"></p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faq3_q"></summary>
+          <p data-i18n="faq3_a"></p>
+        </details>
+        <details class="faq-item">
+          <summary data-i18n="faq4_q"></summary>
+          <p data-i18n="faq4_a"></p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <p style="margin:0" data-i18n="footer_note"></p>
+      <div class="footer-links">
+        <a href="privacy.html" data-i18n="footer_privacy">Privacy Policy</a>
+        <a href="https://github.com/rahat4528/NearBy-Alert/releases" data-i18n="footer_releases">GitHub Releases</a>
+        <a href="https://github.com/rahat4528/NearBy-Alert" data-i18n="footer_source">Source Code</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
