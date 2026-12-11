@@ -205,9 +205,11 @@ class TrackingForegroundService : Service() {
             timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
         )
 
+        val settings = settingsRepository.settings.first()
         val config = TriggerConfig(
             target = destination.geoPoint,
-            radiusMeters = destination.radiusMeters
+            radiusMeters = destination.radiusMeters,
+            enableDoubleRadiusPreWarning = settings.preWarningEnabled
         )
         val evaluation = triggerEngine.evaluate(fix, config, triggerState)
         triggerState = evaluation.updatedState

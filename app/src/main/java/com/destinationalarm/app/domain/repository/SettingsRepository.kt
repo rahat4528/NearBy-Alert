@@ -1,8 +1,11 @@
 package com.destinationalarm.app.domain.repository
 
+import com.destinationalarm.app.domain.model.AppLanguage
 import com.destinationalarm.app.domain.model.AppSettings
 import com.destinationalarm.app.domain.model.DistanceUnit
 import com.destinationalarm.app.domain.model.MapProviderPreference
+import com.destinationalarm.app.domain.model.ThemeMode
+import com.destinationalarm.app.domain.model.VibrationPattern
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -10,4 +13,12 @@ interface SettingsRepository {
     suspend fun updateDistanceUnit(unit: DistanceUnit)
     suspend fun updateMapProvider(provider: MapProviderPreference)
     suspend fun updateDefaultRadius(radiusMeters: Int)
+    suspend fun updateLanguage(language: AppLanguage)
+    suspend fun updateThemeMode(themeMode: ThemeMode)
+    suspend fun updateAlarmTone(uri: String?, title: String)
+    suspend fun updateVibrationPattern(pattern: VibrationPattern)
+    suspend fun updateAlarmVolumePercent(percent: Int)
+    suspend fun updateGradualVolume(enabled: Boolean)
+    suspend fun updatePreWarningEnabled(enabled: Boolean)
+    suspend fun setOnboardingCompleted(completed: Boolean)
 }

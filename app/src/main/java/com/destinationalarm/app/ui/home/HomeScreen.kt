@@ -88,6 +88,18 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    AssistChip(
+                        onClick = viewModel::triggerTestAlarm,
+                        label = { Text("Test Alarm") },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "Test Alarm",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     val mapLabel = when (state.settings.mapProvider) {
                         MapProviderPreference.OPEN_STREET_MAP,
                         MapProviderPreference.AUTO -> "OSM Free"

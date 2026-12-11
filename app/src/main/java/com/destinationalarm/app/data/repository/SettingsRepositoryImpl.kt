@@ -1,9 +1,12 @@
 package com.destinationalarm.app.data.repository
 
 import com.destinationalarm.app.data.local.preferences.SettingsDataStore
+import com.destinationalarm.app.domain.model.AppLanguage
 import com.destinationalarm.app.domain.model.AppSettings
 import com.destinationalarm.app.domain.model.DistanceUnit
 import com.destinationalarm.app.domain.model.MapProviderPreference
+import com.destinationalarm.app.domain.model.ThemeMode
+import com.destinationalarm.app.domain.model.VibrationPattern
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -16,15 +19,36 @@ class SettingsRepositoryImpl @Inject constructor(
 
     override val settings: Flow<AppSettings> = dataStore.settingsFlow
 
-    override suspend fun updateDistanceUnit(unit: DistanceUnit) {
+    override suspend fun updateDistanceUnit(unit: DistanceUnit) =
         dataStore.updateDistanceUnit(unit)
-    }
 
-    override suspend fun updateMapProvider(provider: MapProviderPreference) {
+    override suspend fun updateMapProvider(provider: MapProviderPreference) =
         dataStore.updateMapProvider(provider)
-    }
 
-    override suspend fun updateDefaultRadius(radiusMeters: Int) {
+    override suspend fun updateDefaultRadius(radiusMeters: Int) =
         dataStore.updateDefaultRadius(radiusMeters)
-    }
+
+    override suspend fun updateLanguage(language: AppLanguage) =
+        dataStore.updateLanguage(language)
+
+    override suspend fun updateThemeMode(themeMode: ThemeMode) =
+        dataStore.updateThemeMode(themeMode)
+
+    override suspend fun updateAlarmTone(uri: String?, title: String) =
+        dataStore.updateAlarmTone(uri, title)
+
+    override suspend fun updateVibrationPattern(pattern: VibrationPattern) =
+        dataStore.updateVibrationPattern(pattern)
+
+    override suspend fun updateAlarmVolumePercent(percent: Int) =
+        dataStore.updateAlarmVolumePercent(percent)
+
+    override suspend fun updateGradualVolume(enabled: Boolean) =
+        dataStore.updateGradualVolume(enabled)
+
+    override suspend fun updatePreWarningEnabled(enabled: Boolean) =
+        dataStore.updatePreWarningEnabled(enabled)
+
+    override suspend fun setOnboardingCompleted(completed: Boolean) =
+        dataStore.setOnboardingCompleted(completed)
 }

@@ -12,6 +12,7 @@ import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.tracking.TrackingState
+import com.destinationalarm.app.service.ProductionAlarmDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +34,8 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     private val destinationRepository: DestinationRepository,
     private val settingsRepository: SettingsRepository,
-    private val sessionManager: TrackingSessionManager
+    private val sessionManager: TrackingSessionManager,
+    private val alarmDispatcher: ProductionAlarmDispatcher
 ) : ViewModel() {
 
     val uiState: StateFlow<HomeUiState> = combine(
@@ -71,6 +73,10 @@ class HomeViewModel @Inject constructor(
 
     fun startTrackingActiveAlarm(context: Context, destination: Destination) {
         sessionManager.startTrackingService(context, destination.id)
+    }
+
+    fun triggerTestAlarm() {
+        alarmDispatcher.triggerTestAlarm()
     }
 
     fun clearActiveAlarm(context: Context) {

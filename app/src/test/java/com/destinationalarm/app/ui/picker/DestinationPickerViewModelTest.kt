@@ -44,11 +44,8 @@ class DestinationPickerViewModelTest {
         destinationRepo = mockk(relaxed = true)
         placeSearchRepo = mockk(relaxed = true)
         locationProvider = mockk(relaxed = true)
-        settingsRepo = object : SettingsRepository {
-            override val settings = settingsFlow
-            override suspend fun updateDistanceUnit(unit: DistanceUnit) {}
-            override suspend fun updateMapProvider(provider: MapProviderPreference) {}
-            override suspend fun updateDefaultRadius(radiusMeters: Int) {}
+        settingsRepo = mockk(relaxed = true) {
+            coEvery { settings } returns settingsFlow
         }
         coEvery { locationProvider.getCurrentOrLastKnownLocation() } returns GeoPoint.DHAKA_CENTER
     }

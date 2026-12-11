@@ -23,10 +23,24 @@ enum class ThemeMode {
     LIGHT
 }
 
+enum class VibrationPattern {
+    STRONG_PULSE,
+    CONTINUOUS,
+    GENTLE,
+    OFF
+}
+
 data class AppSettings(
     val distanceUnit: DistanceUnit = DistanceUnit.AUTO_METRIC,
     val mapProvider: MapProviderPreference = MapProviderPreference.OPEN_STREET_MAP,
     val language: AppLanguage = AppLanguage.ENGLISH,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val defaultRadiusMeters: Int = Destination.DEFAULT_RADIUS_METERS
+    val defaultRadiusMeters: Int = Destination.DEFAULT_RADIUS_METERS,
+    val alarmToneUri: String? = null,
+    val alarmToneTitle: String = "Default Alarm",
+    val vibrationPattern: VibrationPattern = VibrationPattern.STRONG_PULSE,
+    val alarmVolumePercent: Int = 90,
+    val gradualVolumeIncrease: Boolean = true,
+    val preWarningEnabled: Boolean = true,
+    val onboardingCompleted: Boolean = false
 )

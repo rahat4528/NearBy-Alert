@@ -1,7 +1,7 @@
 package com.destinationalarm.app.di
 
 import com.destinationalarm.app.domain.tracking.AlarmDispatcher
-import com.destinationalarm.app.service.NotificationAlarmDispatcher
+import com.destinationalarm.app.service.ProductionAlarmDispatcher
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -15,6 +15,6 @@ abstract class TrackingModule {
     @Binds
     @Singleton
     abstract fun bindAlarmDispatcher(
-        impl: NotificationAlarmDispatcher
+        impl: ProductionAlarmDispatcher
     ): AlarmDispatcher
 }

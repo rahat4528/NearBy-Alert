@@ -3,6 +3,7 @@ package com.destinationalarm.app.data.local.preferences
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -13,6 +14,7 @@ import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.model.DistanceUnit
 import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.model.ThemeMode
+import com.destinationalarm.app.domain.model.VibrationPattern
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -32,6 +34,13 @@ class SettingsDataStore @Inject constructor(
         val LANGUAGE = stringPreferencesKey("language")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DEFAULT_RADIUS_METERS = intPreferencesKey("default_radius_meters")
+        val ALARM_TONE_URI = stringPreferencesKey("alarm_tone_uri")
+        val ALARM_TONE_TITLE = stringPreferencesKey("alarm_tone_title")
+        val VIBRATION_PATTERN = stringPreferencesKey("vibration_pattern")
+        val ALARM_VOLUME_PERCENT = intPreferencesKey("alarm_volume_percent")
+        val GRADUAL_VOLUME = booleanPreferencesKey("gradual_volume")
+        val PRE_WARNING_ENABLED = booleanPreferencesKey("pre_warning_enabled")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 
     val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -50,7 +59,16 @@ class SettingsDataStore @Inject constructor(
                 ?: ThemeMode.SYSTEM,
             defaultRadiusMeters = DistanceCalculator.clampRadiusMeters(
                 prefs[Keys.DEFAULT_RADIUS_METERS] ?: Destination.DEFAULT_RADIUS_METERS
-            )
+            ),
+            alarmToneUri = prefs[Keys.ALARM_TONE_URI]?.takeIf { it.isNotBlank() },
+            alarmToneTitle = prefs[Keys.ALARM_TONE_TITLE] ?: "Default Alarm",
+            vibrationPattern = prefs[Keys.VIBRATION_PATTERN]
+                ?.let { runCatching { VibrationPattern.valueOf(it) }.getOrNull() }
+                ?: VibrationPattern.STRONG_PULSE,
+            alarmVolumePercent = (prefs[Keys.ALARM_VOLUME_PERCENT] ?: 90).coerceIn(20, 100),
+            gradualVolumeIncrease = prefs[Keys.GRADUAL_VOLUME] ?: true,
+            preWarningEnabled = prefs[Keys.PRE_WARNING_ENABLED] ?: true,
+            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false
         )
     }
 
@@ -66,5 +84,44 @@ class SettingsDataStore @Inject constructor(
         context.dataStore.edit {
             it[Keys.DEFAULT_RADIUS_METERS] = DistanceCalculator.clampRadiusMeters(radiusMeters)
         }
+    }
+
+    suspend fun updateLanguage(language: AppLanguage) {
+        context.dataStore.edit { it[Keys.LANGUAGE] = language.name }
+    }
+
+    suspend fun updateThemeMode(themeMode: ThemeMode) {
+        context.dataStore.edit { it[Keys.THEME_MODE] = themeMode.name }
+    }
+
+    suspend fun updateAlarmTone(uri: String?, title: String) {
+        context.dataStore.edit {
+            if (uri.isNullOrBlank()) {
+                it.remove(Keys.ALARM_TONE_URI)
+            } else {
+                it[Keys.ALARM_TONE_URI] = uri
+            }
+            it[Keys.ALARM_TONE_TITLE] = title.ifBlank { "Default Alarm" }
+        }
+    }
+
+    suspend fun updateVibrationPattern(pattern: VibrationPattern) {
+        context.dataStore.edit { it[Keys.VIBRATION_PATTERN] = pattern.name }
+    }
+
+    suspend fun updateAlarmVolumePercent(percent: Int) {
+        context.dataStore.edit { it[Keys.ALARM_VOLUME_PERCENT] = percent.coerceIn(20, 100) }
+    }
+
+    suspend fun updateGradualVolume(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.GRADUAL_VOLUME] = enabled }
+    }
+
+    suspend fun updatePreWarningEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.PRE_WARNING_ENABLED] = enabled }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
     }
 }
