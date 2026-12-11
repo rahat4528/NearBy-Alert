@@ -1,9 +1,157 @@
 <resources>
+    <!-- Home -->
+    <string name="app_subtitle">Wake up before your stop</string>
     <string name="home_set_destination">Set Destination</string>
+    <string name="home_set_destination_sub">Tap map or search any Dhaka stop</string>
+    <string name="home_no_active_alarm">No active destination alarm</string>
+    <string name="home_no_active_alarm_sub">Pick a stop above to set your wake-up radius.</string>
+    <string name="home_live_tracking_badge">LIVE TRACKING • %1$s</string>
+    <string name="home_tracking_stopped_badge">TRACKING STOPPED • TAP TO RESUME</string>
+    <string name="home_remaining_summary">Remaining: %1$s • ETA %2$s</string>
+    <string name="home_live_map">Live Map</string>
+    <string name="home_resume_trip">Resume Trip</string>
+    <string name="home_edit_stop">Edit Stop</string>
+    <string name="home_clear_alarm_desc">Clear active alarm</string>
     <string name="home_favorites">Favorites</string>
+    <string name="home_no_favorites">No saved favorites yet</string>
+    <string name="home_no_favorites_sub">Pin Home, Office, or University on the map to wake up in 1 tap.</string>
     <string name="home_recent">Recent Stops</string>
-    <string name="picker_title">Pick Destination</string>
-    <string name="picker_search_hint">Search Dhaka stop, area, or landmark</string>
-    <string name="picker_tap_hint">Tap or long-press map to drop pin</string>
+    <string name="home_arm_alarm">Arm Alarm</string>
+    <string name="home_radius_prefix">Radius: %1$s</string>
+    <string name="home_units_auto">Units: Auto (m/km)</string>
+    <string name="home_units_meters">Units: Meters</string>
+    <string name="home_units_km">Units: Kilometers</string>
+    <string name="home_test_alarm">Test Alarm</string>
+
+    <!-- Picker -->
+    <string name="picker_search_hint">Search Dhaka stop or area…</string>
+    <string name="picker_tap_hint">Tap or long-press map to drop stop pin</string>
+    <string name="picker_no_stop_selected">No stop selected</string>
+    <string name="picker_no_stop_hint">Search above or tap anywhere on the map</string>
+    <string name="picker_wakeup_radius">Wake-up Radius: %1$s</string>
+    <string name="picker_meters_label">Meters</string>
+    <string name="picker_meters_suffix">m</string>
     <string name="picker_confirm_alarm">Set Destination Alarm</string>
+    <string name="picker_saving">Saving…</string>
+    <string name="picker_save_favorite_title">Save Favorite Stop</string>
+    <string name="picker_save_favorite_prompt">Choose a quick label or type your own:</string>
+    <string name="picker_label_hint">Label (e.g. Home)</string>
+    <string name="picker_fav_home">Home</string>
+    <string name="picker_fav_office">Office</string>
+    <string name="picker_fav_university">University</string>
+    <string name="picker_fav_default">Saved Stop</string>
+    <string name="badge_google">Google</string>
+    <string name="badge_osm">OSM</string>
+    <string name="badge_dhaka_stop">Dhaka Stop</string>
+    <string name="badge_device">Device</string>
+
+    <!-- Active Tracking -->
+    <string name="tracking_default_title">Active Trip</string>
+    <string name="tracking_map_label">Map: %1$s</string>
+    <string name="tracking_status_approaching">APPROACHING STOP</string>
+    <string name="tracking_status_triggered">WAKE-UP ALARM TRIGGERED</string>
+    <string name="tracking_status_weak">GPS SIGNAL WEAK</string>
+    <string name="tracking_status_near">HIGH PRECISION (1.5s)</string>
+    <string name="tracking_status_mid">TRACKING (10s)</string>
+    <string name="tracking_status_far">BATTERY SAVER (30s)</string>
+    <string name="tracking_status_starting">STARTING…</string>
+    <string name="tracking_distance_left">Distance Left</string>
+    <string name="tracking_waiting_gps">Waiting for GPS…</string>
+    <string name="tracking_eta_label">ETA</string>
+    <string name="tracking_bus_speed">Bus Speed</string>
+    <string name="tracking_gps_accuracy">GPS Accuracy</string>
+    <string name="tracking_cancel">Cancel Tracking</string>
+    <string name="tracking_speed_kmh">%1$d km/h</string>
+    <string name="tracking_speed_unknown">-- km/h</string>
+    <string name="tracking_accuracy_m">±%1$d m</string>
+    <string name="tracking_accuracy_unknown">--</string>
+
+    <!-- Lock-screen Alarm -->
+    <string name="alarm_badge_test">TEST ALARM PREVIEW</string>
+    <string name="alarm_badge_escalated">ESCALATED ALARM (%1$ds)</string>
+    <string name="alarm_badge_approaching">WAKE UP • APPROACHING STOP</string>
+    <string name="alarm_default_stop">Your Bus Stop</string>
+    <string name="alarm_distance_test">Simulated distance: %1$s</string>
+    <string name="alarm_distance_real">%1$s from your stop</string>
+    <string name="alarm_stop_button">I\'m Awake / Stop Alarm</string>
+    <string name="alarm_snooze_button">Snooze 1 min</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Reliability Setup</string>
+    <string name="onboarding_subtitle">Allow these permissions so the alarm wakes you reliably even with screen off or Doze mode.</string>
+    <string name="onboarding_perm_fine_title">1. Precise Location</string>
+    <string name="onboarding_perm_fine_desc">Detects exact bus stops even when routes detour unexpectedly.</string>
+    <string name="onboarding_perm_bg_title">2. Background Location (All the time)</string>
+    <string name="onboarding_perm_bg_desc">Allows backup geofencing and recovery if the OS stops the UI.</string>
+    <string name="onboarding_perm_notif_title">3. Notifications</string>
+    <string name="onboarding_perm_notif_desc">Shows live distance left and urgent wake-up alerts.</string>
+    <string name="onboarding_perm_fsi_title">4. Full-Screen Lock Screen Alarm</string>
+    <string name="onboarding_perm_fsi_desc">Displays big Stop / Snooze buttons over the lock screen.</string>
+    <string name="onboarding_perm_exact_title">5. Exact Alarms (1-min Snooze)</string>
+    <string name="onboarding_perm_exact_desc">Ensures Snooze wakes you exactly after 60 seconds in Doze mode.</string>
+    <string name="onboarding_perm_battery_title">6. Unrestricted Battery (Disable Optimization)</string>
+    <string name="onboarding_perm_battery_desc">Opens system battery settings so you can set NearBy Alert to Unrestricted for 3+ hour bus trips.</string>
+    <string name="onboarding_action_grant">Grant</string>
+    <string name="onboarding_action_allow_always">Allow Always</string>
+    <string name="onboarding_action_grant_fine_first">Grant Fine First</string>
+    <string name="onboarding_action_allow">Allow</string>
+    <string name="onboarding_action_enable">Enable</string>
+    <string name="onboarding_action_open_settings">Open Settings</string>
+    <string name="onboarding_continue">Continue to App</string>
+    <string name="onboarding_bg_disclosure_title">Background Location Disclosure</string>
+    <string name="onboarding_bg_disclosure_body">NearBy Alert collects location data in the background to monitor your distance to your chosen bus stop and trigger your wake-up alarm even when the screen is off, the phone is in your pocket, or the app is not open on screen.\n\nAll location data stays strictly on your device and is never shared or uploaded.</string>
+
+    <!-- OEM Help -->
+    <string name="oem_help_title">Keep It Working</string>
+    <string name="oem_help_subtitle">Phone-specific steps so Android does not kill tracking during your sleep.</string>
+    <string name="oem_detected_device">Detected phone: %1$s %2$s</string>
+    <string name="oem_battery_settings">Battery Settings</string>
+    <string name="oem_app_info">App Info</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_alarm">Alarm Sound &amp; Vibration</string>
+    <string name="settings_alarm_tone">Alarm Tone</string>
+    <string name="settings_default_alarm_tone">Default Alarm</string>
+    <string name="settings_change">Change</string>
+    <string name="settings_select_tone_title">Select Wake-Up Alarm Tone</string>
+    <string name="settings_volume">Volume: %1$d%%</string>
+    <string name="settings_vibration_pattern">Vibration Pattern</string>
+    <string name="settings_vib_strong">Strong Pulse</string>
+    <string name="settings_vib_continuous">Continuous</string>
+    <string name="settings_vib_gentle">Gentle</string>
+    <string name="settings_vib_off">Off</string>
+    <string name="settings_gradual_title">Gradual volume increase</string>
+    <string name="settings_gradual_sub">Ramps from 30%% to target volume over 15s (escalates at 60s)</string>
+    <string name="settings_prewarning_title">Pre-warning at 2x radius</string>
+    <string name="settings_prewarning_sub">Gentle approaching alert before entering wake-up circle</string>
+    <string name="settings_section_display">Display, Language &amp; Map</string>
+    <string name="settings_language">Language / ভাষা</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_bn">বাংলা (Bangla)</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark (Night Bus)</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_units">Distance Units</string>
+    <string name="settings_unit_auto">Auto (m / km)</string>
+    <string name="settings_unit_meters">Meters (m)</string>
+    <string name="settings_unit_km">Kilometers (km)</string>
+    <string name="settings_map_provider">Map Provider</string>
+    <string name="settings_map_osm">OpenStreetMap (Free)</string>
+    <string name="settings_map_google">Google Maps</string>
+    <string name="settings_map_google_no_key">Google (Disabled / No Key)</string>
+    <string name="settings_section_reliability">Background Reliability</string>
+    <string name="settings_permissions_checklist">Permissions &amp; Battery Checklist</string>
+
+    <!-- Common -->
+    <string name="action_back">Back</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_save">Save</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_not_now">Not Now</string>
+    <string name="action_fix">Fix</string>
+    <string name="action_delete">Delete</string>
 </resources>

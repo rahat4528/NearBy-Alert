@@ -65,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,10 +73,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.destinationalarm.app.BuildConfig
+import com.destinationalarm.app.R
 import com.destinationalarm.app.domain.model.PlaceSearchResult
 import com.destinationalarm.app.domain.model.PlaceSource
 import com.destinationalarm.app.domain.util.DistanceCalculator
-import com.destinationalarm.app.ui.i18n.LocalAppStrings
 import com.destinationalarm.app.ui.map.MapProviderResolver
 import com.destinationalarm.app.ui.map.MapViewportState
 
@@ -90,7 +92,6 @@ fun DestinationPickerScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val snackbarHostState = remember { SnackbarHostState() }
-    val strings = LocalAppStrings.current
 
     var hasLocationPermission by remember {
         mutableStateOf(hasAnyLocationPermission(context))
@@ -127,7 +128,8 @@ fun DestinationPickerScreen(
 
     val mapProvider = MapProviderResolver.resolve(
         preference = state.settings.mapProvider,
-        hasGoogleMapsKey = state.hasGoogleMapsKey
+        hasGoogleMapsKey = state.hasGoogleMapsKey,
+        buildFlagEnabled = BuildConfig.ENABLE_GOOGLE_MAPS
     )
 
     Scaffold(
@@ -181,7 +183,7 @@ fun DestinationPickerScreen(
                             IconButton(onClick = onNavigateBack) {
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back"
+                                    contentDescription = stringResource(R.string.action_back)
                                 )
                             }
                             OutlinedTextField(
@@ -192,7 +194,7 @@ fun DestinationPickerScreen(
                                     .onFocusChanged { if (it.isFocused) viewModel.onSearchFocused() },
                                 placeholder = {
                                     Text(
-                                        text = strings.searchStopHint,
+                                        text = stringResource(R.string.picker_search_hint),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -209,7 +211,10 @@ fun DestinationPickerScreen(
                                         )
                                     } else if (state.searchQuery.isNotEmpty()) {
                                         IconButton(onClick = { viewModel.onSearchQueryChanged("") }) {
-                                            Icon(Icons.Default.Clear, contentDescription = "Clear")
+                                            Icon(
+                                                Icons.Default.Clear,
+                                                contentDescription = stringResource(R.string.action_clear)
+                                            )
                                         }
                                     }
                                 },
@@ -254,7 +259,7 @@ fun DestinationPickerScreen(
                         color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.88f)
                     ) {
                         Text(
-                            text = strings.tapMapHint,
+                            text = stringResource(R.string.picker_tap_hint),
                             color = MaterialTheme.colorScheme.inverseOnSurface,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -315,7 +320,7 @@ fun DestinationPickerScreen(
                                 text = if (state.pinnedLocation != null) {
                                     state.locationName
                                 } else {
-                                    "No stop selected"
+                                    stringResource(R.string.picker_no_stop_selected)
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
@@ -329,7 +334,7 @@ fun DestinationPickerScreen(
                                     )
                                     "${state.locationAddress} • $coords"
                                 } else {
-                                    "Search above or tap anywhere on the map"
+                                    stringResource(R.string.picker_no_stop_hint)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -345,7 +350,7 @@ fun DestinationPickerScreen(
                                     } else {
                                         Icons.Default.BookmarkBorder
                                     },
-                                    contentDescription = "Save favorite",
+                                    contentDescription = stringResource(R.string.picker_save_favorite_title),
                                     tint = if (state.isFavorite) {
                                         MaterialTheme.colorScheme.secondary
                                     } else {
@@ -358,12 +363,13 @@ fun DestinationPickerScreen(
 
                     // Preset Distance Chips (1 km, 500 m, 300 m, 100 m, 10 m)
                     Text(
-                        text = "${strings.wakeupRadius}: ${
+                        text = stringResource(
+                            R.string.picker_wakeup_radius,
                             DistanceCalculator.formatRadiusLabel(
                                 state.radiusMeters,
                                 state.settings.distanceUnit
                             )
-                        }",
+                        ),
                         style = MaterialTheme.typography.labelLarge
                     )
                     Row(
@@ -404,8 +410,8 @@ fun DestinationPickerScreen(
                             onValueChange = viewModel::onRadiusTextChanged,
                             modifier = Modifier.width(116.dp),
                             singleLine = true,
-                            label = { Text("Meters") },
-                            suffix = { Text("m") },
+                            label = { Text(stringResource(R.string.picker_meters_label)) },
+                            suffix = { Text(stringResource(R.string.picker_meters_suffix)) },
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number,
                                 imeAction = ImeAction.Done
@@ -434,7 +440,11 @@ fun DestinationPickerScreen(
                         Icon(Icons.Default.Check, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (state.isSaving) "Saving..." else strings.setDestinationAlarm,
+                            text = if (state.isSaving) {
+                                stringResource(R.string.picker_saving)
+                            } else {
+                                stringResource(R.string.picker_confirm_alarm)
+                            },
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -461,10 +471,10 @@ private fun SearchResultItem(
     onClick: () -> Unit
 ) {
     val badge = when (item.source) {
-        PlaceSource.GOOGLE_PLACES -> "Google"
-        PlaceSource.OSM_NOMINATIM -> "OSM"
-        PlaceSource.OFFLINE_DHAKA_PRESET -> "Dhaka Stop"
-        PlaceSource.DEVICE_GEOCODER -> "Device"
+        PlaceSource.GOOGLE_PLACES -> stringResource(R.string.badge_google)
+        PlaceSource.OSM_NOMINATIM -> stringResource(R.string.badge_osm)
+        PlaceSource.OFFLINE_DHAKA_PRESET -> stringResource(R.string.badge_dhaka_stop)
+        PlaceSource.DEVICE_GEOCODER -> stringResource(R.string.badge_device)
     }
     Row(
         modifier = Modifier
@@ -518,15 +528,20 @@ private fun FavoriteLabelDialog(
     onRemove: () -> Unit
 ) {
     var customLabel by remember { mutableStateOf(initialLabel) }
-    val presets = listOf("Home", "Office", "University")
+    val presets = listOf(
+        stringResource(R.string.picker_fav_home),
+        stringResource(R.string.picker_fav_office),
+        stringResource(R.string.picker_fav_university)
+    )
+    val defaultFavName = stringResource(R.string.picker_fav_default)
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Save Favorite Stop") },
+        title = { Text(stringResource(R.string.picker_save_favorite_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Choose a quick label or type your own:",
+                    text = stringResource(R.string.picker_save_favorite_prompt),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -541,7 +556,7 @@ private fun FavoriteLabelDialog(
                 OutlinedTextField(
                     value = customLabel,
                     onValueChange = { customLabel = it },
-                    label = { Text("Label (e.g. Home)") },
+                    label = { Text(stringResource(R.string.picker_label_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -549,21 +564,21 @@ private fun FavoriteLabelDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(customLabel.ifBlank { "Saved Stop" }) }
+                onClick = { onSave(customLabel.ifBlank { defaultFavName }) }
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
             Row {
                 if (isCurrentlyFavorite) {
                     OutlinedButton(onClick = onRemove) {
-                        Text("Remove")
+                        Text(stringResource(R.string.action_remove))
                     }
                     Spacer(modifier = Modifier.width(6.dp))
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.action_cancel))
                 }
             }
         }

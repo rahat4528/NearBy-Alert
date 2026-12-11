@@ -27,7 +27,7 @@ data class HomeUiState(
     val favorites: List<Destination> = emptyList(),
     val recents: List<Destination> = emptyList(),
     val settings: AppSettings = AppSettings(),
-    val hasGoogleMapsKey: Boolean = BuildConfig.MAPS_API_KEY.isNotBlank()
+    val hasGoogleMapsKey: Boolean = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank()
 )
 
 @HiltViewModel
@@ -51,7 +51,7 @@ class HomeViewModel @Inject constructor(
             favorites = favorites,
             recents = recents.filterNot { it.isFavorite },
             settings = settings,
-            hasGoogleMapsKey = BuildConfig.MAPS_API_KEY.isNotBlank()
+            hasGoogleMapsKey = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank()
         )
     }.stateIn(
         scope = viewModelScope,

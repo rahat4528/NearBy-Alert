@@ -9,8 +9,8 @@ import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.model.PlaceSearchResult
 import com.destinationalarm.app.domain.model.PlaceSource
 import com.destinationalarm.app.domain.repository.DestinationRepository
+import com.destinationalarm.app.domain.repository.GeocodingProvider
 import com.destinationalarm.app.domain.repository.LocationProvider
-import com.destinationalarm.app.domain.repository.PlaceSearchRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.google.common.truth.Truth.assertThat
 import io.mockk.coEvery
@@ -33,7 +33,7 @@ class DestinationPickerViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var destinationRepo: DestinationRepository
-    private lateinit var placeSearchRepo: PlaceSearchRepository
+    private lateinit var placeSearchRepo: GeocodingProvider
     private lateinit var locationProvider: LocationProvider
     private lateinit var settingsRepo: SettingsRepository
     private val settingsFlow = MutableStateFlow(AppSettings())

@@ -42,12 +42,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.destinationalarm.app.R
 import com.destinationalarm.app.domain.help.OemBrand
 import com.destinationalarm.app.domain.help.OemReliabilityGuide
 import com.destinationalarm.app.domain.model.AppLanguage
-import com.destinationalarm.app.ui.i18n.LocalAppStrings
 import com.destinationalarm.app.ui.onboarding.openAppDetails
 import com.destinationalarm.app.ui.onboarding.requestIgnoreBatteryOptimization
 
@@ -58,7 +59,6 @@ fun OemHelpScreen(
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val strings = LocalAppStrings.current
     val detectedBrand = remember {
         OemReliabilityGuide.detectBrand(Build.MANUFACTURER, Build.BRAND)
     }
@@ -70,12 +70,12 @@ fun OemHelpScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(strings.oemHelpTitle) },
+                title = { Text(stringResource(R.string.oem_help_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 }
@@ -110,13 +110,17 @@ fun OemHelpScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Detected phone: ${Build.MANUFACTURER} ${Build.MODEL}",
+                                text = stringResource(
+                                    R.string.oem_detected_device,
+                                    Build.MANUFACTURER,
+                                    Build.MODEL
+                                ),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = strings.oemHelpSubtitle,
+                                text = stringResource(R.string.oem_help_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
@@ -203,7 +207,7 @@ fun OemHelpScreen(
                     ) {
                         Icon(Icons.Default.BatteryAlert, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Battery Settings")
+                        Text(stringResource(R.string.oem_battery_settings))
                     }
                     OutlinedButton(
                         onClick = { openAppDetails(context) },
@@ -213,7 +217,7 @@ fun OemHelpScreen(
                     ) {
                         Icon(Icons.Default.Build, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("App Info")
+                        Text(stringResource(R.string.oem_app_info))
                     }
                 }
             }

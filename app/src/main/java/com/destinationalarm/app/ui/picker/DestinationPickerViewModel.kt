@@ -9,8 +9,8 @@ import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.model.GeoPoint
 import com.destinationalarm.app.domain.model.PlaceSearchResult
 import com.destinationalarm.app.domain.repository.DestinationRepository
+import com.destinationalarm.app.domain.repository.GeocodingProvider
 import com.destinationalarm.app.domain.repository.LocationProvider
-import com.destinationalarm.app.domain.repository.PlaceSearchRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,7 +46,7 @@ data class PickerUiState(
     val showFavoriteDialog: Boolean = false,
     val editingDestinationId: Long? = null,
     val settings: AppSettings = AppSettings(),
-    val hasGoogleMapsKey: Boolean = BuildConfig.MAPS_API_KEY.isNotBlank(),
+    val hasGoogleMapsKey: Boolean = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank(),
     val isSaving: Boolean = false,
     val errorMessage: String? = null
 )
@@ -55,7 +55,7 @@ data class PickerUiState(
 class DestinationPickerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val destinationRepository: DestinationRepository,
-    private val placeSearchRepository: PlaceSearchRepository,
+    private val geocodingProvider: GeocodingProvider,
     private val locationProvider: LocationProvider,
     private val settingsRepository: SettingsRepository
 ) : ViewModel() {
@@ -158,7 +158,7 @@ class DestinationPickerViewModel @Inject constructor(
             delay(300L)
             _uiState.update { it.copy(isSearching = true) }
             val bias = _uiState.value.currentLocation ?: _uiState.value.cameraTarget
-            val results = placeSearchRepository.searchPlaces(query, bias)
+            val results = geocodingProvider.searchPlaces(query, bias)
             _uiState.update {
                 it.copy(
                     searchResults = results,
@@ -191,7 +191,7 @@ class DestinationPickerViewModel @Inject constructor(
                     errorMessage = null
                 )
             }
-            val resolved = placeSearchRepository.resolvePlaceCoordinates(result)
+            val resolved = geocodingProvider.resolvePlaceCoordinates(result)
             val lat = resolved.latitude
             val lon = resolved.longitude
             if (lat == null || lon == null) {
@@ -233,7 +233,7 @@ class DestinationPickerViewModel @Inject constructor(
         }
         reverseGeocodeJob?.cancel()
         reverseGeocodeJob = viewModelScope.launch {
-            val (name, address) = placeSearchRepository.reverseGeocode(point)
+            val (name, address) = geocodingProvider.reverseGeocode(point)
             _uiState.update {
                 it.copy(
                     locationName = name,

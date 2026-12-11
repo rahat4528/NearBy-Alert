@@ -1,7 +1,6 @@
 package com.destinationalarm.app.ui.onboarding
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -33,6 +32,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,21 +44,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.destinationalarm.app.ui.i18n.LocalAppStrings
+import com.destinationalarm.app.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,7 +78,7 @@ fun OnboardingScreen(
     val status = state.permissionStatus
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val strings = LocalAppStrings.current
+    var showBackgroundDisclosureDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -100,13 +105,13 @@ fun OnboardingScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(strings.onboardingTitle) },
+                title = { Text(stringResource(R.string.onboarding_title)) },
                 navigationIcon = {
                     if (canNavigateBack) {
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
+                                contentDescription = stringResource(R.string.action_back)
                             )
                         }
                     }
@@ -123,7 +128,7 @@ fun OnboardingScreen(
         ) {
             item {
                 Text(
-                    text = strings.onboardingSubtitle,
+                    text = stringResource(R.string.onboarding_subtitle),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -132,10 +137,10 @@ fun OnboardingScreen(
             item {
                 PermissionChecklistCard(
                     icon = Icons.Default.LocationOn,
-                    title = "1. Precise Location",
-                    description = "Detects exact bus stops even when routes detour unexpectedly.",
+                    title = stringResource(R.string.onboarding_perm_fine_title),
+                    description = stringResource(R.string.onboarding_perm_fine_desc),
                     granted = status?.hasFineLocation == true,
-                    actionLabel = "Grant",
+                    actionLabel = stringResource(R.string.onboarding_action_grant),
                     onAction = {
                         fineLocationLauncher.launch(
                             arrayOf(
@@ -150,10 +155,14 @@ fun OnboardingScreen(
             item {
                 PermissionChecklistCard(
                     icon = Icons.Default.MyLocation,
-                    title = "2. Background Location (All the time)",
-                    description = "Allows backup geofencing and recovery if the OS stops the UI.",
+                    title = stringResource(R.string.onboarding_perm_bg_title),
+                    description = stringResource(R.string.onboarding_perm_bg_desc),
                     granted = status?.hasBackgroundLocation == true,
-                    actionLabel = if (status?.hasFineLocation == true) "Allow Always" else "Grant Fine First",
+                    actionLabel = if (status?.hasFineLocation == true) {
+                        stringResource(R.string.onboarding_action_allow_always)
+                    } else {
+                        stringResource(R.string.onboarding_action_grant_fine_first)
+                    },
                     onAction = {
                         if (status?.hasFineLocation != true) {
                             fineLocationLauncher.launch(
@@ -163,9 +172,7 @@ fun OnboardingScreen(
                                 )
                             )
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            backgroundLocationLauncher.launch(
-                                Manifest.permission.ACCESS_BACKGROUND_LOCATION
-                            )
+                            showBackgroundDisclosureDialog = true
                         }
                     }
                 )
@@ -174,10 +181,10 @@ fun OnboardingScreen(
             item {
                 PermissionChecklistCard(
                     icon = Icons.Default.Notifications,
-                    title = "3. Notifications",
-                    description = "Shows live distance left and urgent wake-up alerts.",
+                    title = stringResource(R.string.onboarding_perm_notif_title),
+                    description = stringResource(R.string.onboarding_perm_notif_desc),
                     granted = status?.hasNotifications == true,
-                    actionLabel = "Allow",
+                    actionLabel = stringResource(R.string.onboarding_action_allow),
                     onAction = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -191,10 +198,10 @@ fun OnboardingScreen(
             item {
                 PermissionChecklistCard(
                     icon = Icons.Default.Fullscreen,
-                    title = "4. Full-Screen Lock Screen Alarm",
-                    description = "Displays big Stop / Snooze buttons over the lock screen.",
+                    title = stringResource(R.string.onboarding_perm_fsi_title),
+                    description = stringResource(R.string.onboarding_perm_fsi_desc),
                     granted = status?.canUseFullScreenIntent == true,
-                    actionLabel = "Enable",
+                    actionLabel = stringResource(R.string.onboarding_action_enable),
                     onAction = { openFullScreenIntentSettings(context) }
                 )
             }
@@ -202,10 +209,10 @@ fun OnboardingScreen(
             item {
                 PermissionChecklistCard(
                     icon = Icons.Default.Schedule,
-                    title = "5. Exact Alarms (1-min Snooze)",
-                    description = "Ensures Snooze wakes you exactly after 60 seconds in Doze mode.",
+                    title = stringResource(R.string.onboarding_perm_exact_title),
+                    description = stringResource(R.string.onboarding_perm_exact_desc),
                     granted = status?.canScheduleExactAlarms == true,
-                    actionLabel = "Allow",
+                    actionLabel = stringResource(R.string.onboarding_action_allow),
                     onAction = { openExactAlarmSettings(context) }
                 )
             }
@@ -213,10 +220,10 @@ fun OnboardingScreen(
             item {
                 PermissionChecklistCard(
                     icon = Icons.Default.BatteryChargingFull,
-                    title = "6. Unrestricted Battery (Disable Optimization)",
-                    description = "Crucial for 3+ hour bus trips so Doze does not kill GPS tracking.",
+                    title = stringResource(R.string.onboarding_perm_battery_title),
+                    description = stringResource(R.string.onboarding_perm_battery_desc),
                     granted = status?.isBatteryOptimizationIgnored == true,
-                    actionLabel = "Unrestrict",
+                    actionLabel = stringResource(R.string.onboarding_action_open_settings),
                     onAction = { requestIgnoreBatteryOptimization(context) }
                 )
             }
@@ -232,7 +239,7 @@ fun OnboardingScreen(
                 ) {
                     Icon(Icons.Default.PhoneAndroid, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(strings.oemHelpTitle)
+                    Text(stringResource(R.string.oem_help_title))
                 }
             }
 
@@ -245,13 +252,40 @@ fun OnboardingScreen(
                     shape = RoundedCornerShape(16.dp)
                 ) {
                     Text(
-                        text = strings.continueToApp,
+                        text = stringResource(R.string.onboarding_continue),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
         }
+    }
+
+    if (showBackgroundDisclosureDialog) {
+        AlertDialog(
+            onDismissRequest = { showBackgroundDisclosureDialog = false },
+            title = { Text(stringResource(R.string.onboarding_bg_disclosure_title)) },
+            text = { Text(stringResource(R.string.onboarding_bg_disclosure_body)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showBackgroundDisclosureDialog = false
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            backgroundLocationLauncher.launch(
+                                Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                            )
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.action_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBackgroundDisclosureDialog = false }) {
+                    Text(stringResource(R.string.action_not_now))
+                }
+            }
+        )
     }
 }
 
@@ -305,7 +339,7 @@ private fun PermissionChecklistCard(
             if (granted) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Granted",
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(28.dp)
                 )
@@ -356,18 +390,10 @@ private fun openExactAlarmSettings(context: Context) {
     }
 }
 
-@SuppressLint("BatteryLife")
 fun requestIgnoreBatteryOptimization(context: Context) {
-    val intent = Intent(
-        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-        Uri.fromParts("package", context.packageName, null)
-    )
+    val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
     runCatching { context.startActivity(intent) }
-        .onFailure {
-            runCatching {
-                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-            }.onFailure { openAppDetails(context) }
-        }
+        .onFailure { openAppDetails(context) }
 }
 
 fun openAppDetails(context: Context) {

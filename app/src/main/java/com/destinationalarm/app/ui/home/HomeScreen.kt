@@ -51,18 +51,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.destinationalarm.app.BuildConfig
+import com.destinationalarm.app.R
 import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.model.DistanceUnit
-import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.TrackingState
 import com.destinationalarm.app.domain.util.DistanceCalculator
-import com.destinationalarm.app.ui.i18n.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,7 +76,6 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val strings = LocalAppStrings.current
 
     Scaffold(
         topBar = {
@@ -88,7 +87,7 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = strings.appSubtitle,
+                            text = stringResource(R.string.app_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -98,13 +97,13 @@ fun HomeScreen(
                     IconButton(onClick = onOpenOemHelp) {
                         Icon(
                             imageVector = Icons.Default.Security,
-                            contentDescription = strings.oemHelpTitle
+                            contentDescription = stringResource(R.string.oem_help_title)
                         )
                     }
                     IconButton(onClick = onOpenSettings) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = strings.settingsTitle
+                            contentDescription = stringResource(R.string.settings_title)
                         )
                     }
                 }
@@ -120,8 +119,8 @@ fun HomeScreen(
         ) {
             item {
                 SetDestinationHeroButton(
-                    title = strings.setDestination,
-                    subtitle = strings.setDestinationSub,
+                    title = stringResource(R.string.home_set_destination),
+                    subtitle = stringResource(R.string.home_set_destination_sub),
                     onClick = { onOpenPicker(null) }
                 )
             }
@@ -133,7 +132,7 @@ fun HomeScreen(
                 ) {
                     AssistChip(
                         onClick = viewModel::triggerTestAlarm,
-                        label = { Text(strings.testAlarm) },
+                        label = { Text(stringResource(R.string.home_test_alarm)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.NotificationsActive,
@@ -144,7 +143,7 @@ fun HomeScreen(
                     )
                     AssistChip(
                         onClick = onOpenOnboarding,
-                        label = { Text(strings.onboardingTitle) },
+                        label = { Text(stringResource(R.string.onboarding_title)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Security,
@@ -177,13 +176,13 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = strings.favorites,
+                        text = stringResource(R.string.home_favorites),
                         style = MaterialTheme.typography.titleMedium
                     )
                     val unitLabel = when (state.settings.distanceUnit) {
-                        DistanceUnit.AUTO_METRIC -> "Units: Auto (m/km)"
-                        DistanceUnit.METERS_ONLY -> "Units: Meters"
-                        DistanceUnit.KILOMETERS_ONLY -> "Units: Kilometers"
+                        DistanceUnit.AUTO_METRIC -> stringResource(R.string.home_units_auto)
+                        DistanceUnit.METERS_ONLY -> stringResource(R.string.home_units_meters)
+                        DistanceUnit.KILOMETERS_ONLY -> stringResource(R.string.home_units_km)
                     }
                     AssistChip(
                         onClick = viewModel::cycleDistanceUnit,
@@ -195,8 +194,8 @@ fun HomeScreen(
             if (state.favorites.isEmpty()) {
                 item {
                     EmptyHintCard(
-                        title = strings.noFavorites,
-                        subtitle = strings.noFavoritesSub
+                        title = stringResource(R.string.home_no_favorites),
+                        subtitle = stringResource(R.string.home_no_favorites_sub)
                     )
                 }
             } else {
@@ -222,7 +221,7 @@ fun HomeScreen(
             if (state.recents.isNotEmpty()) {
                 item {
                     Text(
-                        text = strings.recentStops,
+                        text = stringResource(R.string.home_recent),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -309,11 +308,11 @@ private fun ActiveAlarmSection(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "No active destination alarm",
+                        text = stringResource(R.string.home_no_active_alarm),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(
-                        text = "Pick a stop above to set your wake-up radius.",
+                        text = stringResource(R.string.home_no_active_alarm_sub),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -321,10 +320,15 @@ private fun ActiveAlarmSection(
             }
         }
     } else {
+        val isServiceAlive = tracking.isTracking
         ElevatedCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.elevatedCardColors(
-                containerColor = MaterialTheme.colorScheme.primaryContainer
+                containerColor = if (isServiceAlive) {
+                    MaterialTheme.colorScheme.primaryContainer
+                } else {
+                    MaterialTheme.colorScheme.errorContainer
+                }
             ),
             shape = RoundedCornerShape(20.dp)
         ) {
@@ -335,20 +339,35 @@ private fun ActiveAlarmSection(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.secondary,
+                        color = if (isServiceAlive) {
+                            MaterialTheme.colorScheme.secondary
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
                         shape = RoundedCornerShape(50)
                     ) {
                         Text(
-                            text = "ARMED • ${DistanceCalculator.formatRadiusLabel(activeAlarm.radiusMeters, distanceUnit)}",
+                            text = if (isServiceAlive) {
+                                stringResource(
+                                    R.string.home_live_tracking_badge,
+                                    DistanceCalculator.formatRadiusLabel(activeAlarm.radiusMeters, distanceUnit)
+                                )
+                            } else {
+                                stringResource(R.string.home_tracking_stopped_badge)
+                            },
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSecondary,
+                            color = if (isServiceAlive) {
+                                MaterialTheme.colorScheme.onSecondary
+                            } else {
+                                MaterialTheme.colorScheme.onError
+                            },
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
                     }
                     IconButton(onClick = onClear) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Clear active alarm",
+                            contentDescription = stringResource(R.string.home_clear_alarm_desc),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -372,7 +391,7 @@ private fun ActiveAlarmSection(
                 val liveSummary = tracking.remainingDistanceMeters?.let { dist ->
                     val distLabel = DistanceCalculator.formatDistance(dist, distanceUnit)
                     val etaLabel = EtaCalculator.formatEta(tracking.etaSeconds)
-                    "Remaining: $distLabel • ETA $etaLabel"
+                    stringResource(R.string.home_remaining_summary, distLabel, etaLabel)
                 } ?: DistanceCalculator.formatCoordinates(
                     activeAlarm.latitude,
                     activeAlarm.longitude
@@ -394,7 +413,13 @@ private fun ActiveAlarmSection(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (tracking.isTracking) "Live Map" else "Resume Trip")
+                        Text(
+                            if (tracking.isTracking) {
+                                stringResource(R.string.home_live_map)
+                            } else {
+                                stringResource(R.string.home_resume_trip)
+                            }
+                        )
                     }
                     OutlinedButton(
                         onClick = { onEdit(activeAlarm) },
@@ -406,7 +431,7 @@ private fun ActiveAlarmSection(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Edit Stop")
+                        Text(stringResource(R.string.home_edit_stop))
                     }
                 }
             }
@@ -461,7 +486,7 @@ private fun FavoriteCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Remove favorite",
+                        contentDescription = stringResource(R.string.action_remove),
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -475,7 +500,10 @@ private fun FavoriteCard(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "Radius: ${DistanceCalculator.formatRadiusLabel(destination.radiusMeters, distanceUnit)}",
+                text = stringResource(
+                    R.string.home_radius_prefix,
+                    DistanceCalculator.formatRadiusLabel(destination.radiusMeters, distanceUnit)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -490,7 +518,7 @@ private fun FavoriteCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
-                Text("Arm Alarm")
+                Text(stringResource(R.string.home_arm_alarm))
             }
         }
     }
@@ -539,14 +567,14 @@ private fun RecentDestinationRow(
             IconButton(onClick = onQuickArm) {
                 Icon(
                     imageVector = Icons.Default.PlayArrow,
-                    contentDescription = "Arm stop",
+                    contentDescription = stringResource(R.string.home_arm_alarm),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Default.DeleteOutline,
-                    contentDescription = "Delete stop",
+                    contentDescription = stringResource(R.string.action_delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.destinationalarm.app.domain.model.GeoPoint
@@ -88,8 +89,9 @@ object GoogleMapProvider : MapProvider {
 
             if (pin != null) {
                 val latLng = LatLng(pin.latitude, pin.longitude)
+                val pinMarkerState = remember(latLng) { MarkerState(position = latLng) }
                 Marker(
-                    state = MarkerState(position = latLng),
+                    state = pinMarkerState,
                     title = state.pinnedTitle.ifBlank { "Destination Stop" }
                 )
                 Circle(
@@ -102,8 +104,10 @@ object GoogleMapProvider : MapProvider {
             }
 
             if (user != null) {
+                val userLatLng = LatLng(user.latitude, user.longitude)
+                val userMarkerState = remember(userLatLng) { MarkerState(position = userLatLng) }
                 Marker(
-                    state = MarkerState(position = LatLng(user.latitude, user.longitude)),
+                    state = userMarkerState,
                     title = "Current Position",
                     icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
                 )

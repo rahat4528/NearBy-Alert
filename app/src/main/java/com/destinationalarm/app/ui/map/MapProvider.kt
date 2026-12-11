@@ -33,17 +33,24 @@ interface MapProvider {
 }
 
 object MapProviderResolver {
+    fun isGoogleMapsAvailable(
+        buildFlagEnabled: Boolean,
+        hasGoogleMapsKey: Boolean
+    ): Boolean = buildFlagEnabled && hasGoogleMapsKey
+
     fun resolve(
         preference: MapProviderPreference,
-        hasGoogleMapsKey: Boolean
+        hasGoogleMapsKey: Boolean,
+        buildFlagEnabled: Boolean = true
     ): MapProvider = when (preference) {
         MapProviderPreference.GOOGLE_MAPS -> {
-            if (hasGoogleMapsKey) GoogleMapProvider else OsmMapProvider
+            if (isGoogleMapsAvailable(buildFlagEnabled, hasGoogleMapsKey)) {
+                GoogleMapProvider
+            } else {
+                OsmMapProvider
+            }
         }
-        MapProviderPreference.OPEN_STREET_MAP -> OsmMapProvider
-        MapProviderPreference.AUTO -> {
-            // Default to free OpenStreetMap unless user explicitly chooses Google Maps
-            OsmMapProvider
-        }
+        MapProviderPreference.OPEN_STREET_MAP,
+        MapProviderPreference.AUTO -> OsmMapProvider
     }
 }

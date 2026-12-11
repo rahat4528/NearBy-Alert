@@ -64,7 +64,7 @@ class ProductionAlarmDispatcher @Inject constructor(
             .setContentIntent(openApp)
             .build()
 
-        NotificationManagerCompat.from(context).notify(APPROACHING_NOTIFICATION_ID, notification)
+        notificationManager.notify(APPROACHING_NOTIFICATION_ID, notification)
     }
 
     override fun dispatchFinalAlarm(destination: Destination, distanceMeters: Double) {

@@ -15,6 +15,8 @@ val localProps = Properties().apply {
     }
 }
 val mapsApiKey: String = localProps.getProperty("MAPS_API_KEY", "").trim()
+val enableGoogleMaps: Boolean = (project.findProperty("ENABLE_GOOGLE_MAPS") as? String)
+    ?.trim()?.toBooleanStrictOrNull() ?: true
 val appTitle: String = (project.findProperty("APP_TITLE") as? String)?.trim()
     ?.takeIf { it.isNotEmpty() } ?: "DestinationAlarm"
 
@@ -41,6 +43,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
+        buildConfigField("boolean", "ENABLE_GOOGLE_MAPS", enableGoogleMaps.toString())
         buildConfigField("String", "APP_TITLE", "\"$appTitle\"")
         resValue("string", "app_name", appTitle)
     }
@@ -83,6 +86,13 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+    }
+
+    bundle {
+        language {
+            // Keep both English and Bangla resources in all AAB splits for in-app switching
+            enableSplit = false
         }
     }
 }

@@ -21,7 +21,7 @@ import javax.inject.Inject
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
-    val hasGoogleMapsKey: Boolean = BuildConfig.MAPS_API_KEY.isNotBlank()
+    val hasGoogleMapsKey: Boolean = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank()
 )
 
 @HiltViewModel

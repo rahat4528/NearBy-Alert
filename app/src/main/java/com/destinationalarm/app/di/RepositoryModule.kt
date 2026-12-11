@@ -1,12 +1,12 @@
 package com.destinationalarm.app.di
 
 import com.destinationalarm.app.data.location.FusedLocationProvider
-import com.destinationalarm.app.data.repository.CompositePlaceSearchRepository
+import com.destinationalarm.app.data.repository.CompositeGeocodingProvider
 import com.destinationalarm.app.data.repository.DestinationRepositoryImpl
 import com.destinationalarm.app.data.repository.SettingsRepositoryImpl
 import com.destinationalarm.app.domain.repository.DestinationRepository
+import com.destinationalarm.app.domain.repository.GeocodingProvider
 import com.destinationalarm.app.domain.repository.LocationProvider
-import com.destinationalarm.app.domain.repository.PlaceSearchRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import dagger.Binds
 import dagger.Module
@@ -26,9 +26,9 @@ abstract class RepositoryModule {
 
     @Binds
     @Singleton
-    abstract fun bindPlaceSearchRepository(
-        impl: CompositePlaceSearchRepository
-    ): PlaceSearchRepository
+    abstract fun bindGeocodingProvider(
+        impl: CompositeGeocodingProvider
+    ): GeocodingProvider
 
     @Binds
     @Singleton

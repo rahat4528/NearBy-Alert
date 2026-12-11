@@ -50,11 +50,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.destinationalarm.app.BuildConfig
+import com.destinationalarm.app.R
 import com.destinationalarm.app.domain.health.HealthIssueType
 import com.destinationalarm.app.domain.health.HealthSeverity
 import com.destinationalarm.app.domain.health.HealthWarning
@@ -63,7 +66,6 @@ import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.LocationPriorityTier
 import com.destinationalarm.app.domain.tracking.TrackingStatus
 import com.destinationalarm.app.domain.util.DistanceCalculator
-import com.destinationalarm.app.ui.i18n.LocalAppStrings
 import com.destinationalarm.app.ui.map.MapProviderResolver
 import com.destinationalarm.app.ui.map.MapViewportState
 import kotlin.math.roundToInt
@@ -76,7 +78,6 @@ fun ActiveTrackingScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val strings = LocalAppStrings.current
     val tracking = state.tracking
     val destination = tracking.destination
 
@@ -107,7 +108,8 @@ fun ActiveTrackingScreen(
 
     val mapProvider = MapProviderResolver.resolve(
         preference = state.settings.mapProvider,
-        hasGoogleMapsKey = state.hasGoogleMapsKey
+        hasGoogleMapsKey = state.hasGoogleMapsKey,
+        buildFlagEnabled = BuildConfig.ENABLE_GOOGLE_MAPS
     )
 
     val hasLocationPermission = ContextCompat.checkSelfPermission(
@@ -124,12 +126,12 @@ fun ActiveTrackingScreen(
                 title = {
                     Column {
                         Text(
-                            text = destination?.name ?: "Active Trip",
+                            text = destination?.name ?: stringResource(R.string.tracking_default_title),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = "Map: ${mapProvider.displayName}",
+                            text = stringResource(R.string.tracking_map_label, mapProvider.displayName),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -139,7 +141,7 @@ fun ActiveTrackingScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back to Home"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 }
@@ -176,15 +178,15 @@ fun ActiveTrackingScreen(
                 )
 
                 val statusBadge = when (tracking.status) {
-                    TrackingStatus.APPROACHING -> "APPROACHING STOP"
-                    TrackingStatus.ALARM_TRIGGERED -> "WAKE-UP ALARM TRIGGERED"
-                    TrackingStatus.SIGNAL_WEAK -> "GPS SIGNAL WEAK"
+                    TrackingStatus.APPROACHING -> stringResource(R.string.tracking_status_approaching)
+                    TrackingStatus.ALARM_TRIGGERED -> stringResource(R.string.tracking_status_triggered)
+                    TrackingStatus.SIGNAL_WEAK -> stringResource(R.string.tracking_status_weak)
                     TrackingStatus.TRACKING -> when (tracking.locationTier) {
-                        LocationPriorityTier.NEAR_HIGH_ACCURACY -> "HIGH PRECISION (1.5s)"
-                        LocationPriorityTier.MID_BALANCED -> "TRACKING (10s)"
-                        LocationPriorityTier.FAR_RELAXED -> "BATTERY SAVER (30s)"
+                        LocationPriorityTier.NEAR_HIGH_ACCURACY -> stringResource(R.string.tracking_status_near)
+                        LocationPriorityTier.MID_BALANCED -> stringResource(R.string.tracking_status_mid)
+                        LocationPriorityTier.FAR_RELAXED -> stringResource(R.string.tracking_status_far)
                     }
-                    TrackingStatus.IDLE -> "STARTING..."
+                    TrackingStatus.IDLE -> stringResource(R.string.tracking_status_starting)
                 }
 
                 val badgeColor = when (tracking.status) {
@@ -277,14 +279,14 @@ fun ActiveTrackingScreen(
                     ) {
                         Column {
                             Text(
-                                text = strings.distanceLeft,
+                                text = stringResource(R.string.tracking_distance_left),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = tracking.remainingDistanceMeters?.let {
                                     DistanceCalculator.formatDistance(it, state.settings.distanceUnit)
-                                } ?: "Waiting for GPS...",
+                                } ?: stringResource(R.string.tracking_waiting_gps),
                                 style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = MaterialTheme.colorScheme.primary
@@ -301,7 +303,7 @@ fun ActiveTrackingScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = strings.etaLabel,
+                                    text = stringResource(R.string.tracking_eta_label),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -321,18 +323,18 @@ fun ActiveTrackingScreen(
                         MetricPill(
                             modifier = Modifier.weight(1f),
                             icon = Icons.Default.Speed,
-                            label = strings.busSpeed,
+                            label = stringResource(R.string.tracking_bus_speed),
                             value = tracking.speedMps?.let {
-                                "${(it * 3.6f).roundToInt()} km/h"
-                            } ?: "-- km/h"
+                                stringResource(R.string.tracking_speed_kmh, (it * 3.6f).roundToInt())
+                            } ?: stringResource(R.string.tracking_speed_unknown)
                         )
                         MetricPill(
                             modifier = Modifier.weight(1f),
                             icon = Icons.Default.GpsFixed,
-                            label = strings.gpsAccuracy,
+                            label = stringResource(R.string.tracking_gps_accuracy),
                             value = tracking.accuracyMeters?.let {
-                                "±${it.roundToInt()} m"
-                            } ?: "--"
+                                stringResource(R.string.tracking_accuracy_m, it.roundToInt())
+                            } ?: stringResource(R.string.tracking_accuracy_unknown)
                         )
                     }
 
@@ -352,7 +354,7 @@ fun ActiveTrackingScreen(
                         Icon(Icons.Default.Close, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = strings.cancelTracking,
+                            text = stringResource(R.string.tracking_cancel),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -413,7 +415,7 @@ private fun HealthWarningBanner(
                 warning.type == HealthIssueType.BACKGROUND_LOCATION_MISSING
             ) {
                 TextButton(onClick = onFixClick) {
-                    Text("Fix")
+                    Text(stringResource(R.string.action_fix))
                 }
             }
         }

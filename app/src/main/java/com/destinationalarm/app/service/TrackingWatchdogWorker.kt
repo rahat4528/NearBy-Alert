@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
@@ -129,8 +128,8 @@ object WatchdogRecoveryHelper {
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Tracking stopped for $destName")
-            .setContentText("Your phone closed background tracking. Tap to resume.")
+            .setContentTitle("Tap to resume your trip")
+            .setContentText("Background tracking for $destName was stopped by the OS.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(openApp)
@@ -162,11 +161,7 @@ class TrackingWatchdogScheduler @Inject constructor(
     fun scheduleNextPing() {
         val triggerAt = System.currentTimeMillis() + WATCHDOG_PING_INTERVAL_MS
         val pending = pingPendingIntent()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-        } else {
-            alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-        }
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
     }
 
     fun cancelWatchdog() {

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import com.destinationalarm.app.data.local.AppDatabase
 import com.destinationalarm.app.data.local.dao.DestinationDao
+import com.destinationalarm.app.data.local.dao.GeocodingCacheDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,10 +24,15 @@ object DatabaseModule {
         context,
         AppDatabase::class.java,
         "destination_alarm.db"
-    ).build()
+    ).fallbackToDestructiveMigration().build()
 
     @Provides
     @Singleton
     fun provideDestinationDao(database: AppDatabase): DestinationDao =
         database.destinationDao()
+
+    @Provides
+    @Singleton
+    fun provideGeocodingCacheDao(database: AppDatabase): GeocodingCacheDao =
+        database.geocodingCacheDao()
 }

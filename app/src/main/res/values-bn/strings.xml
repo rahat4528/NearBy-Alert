@@ -1,9 +1,157 @@
 <resources>
+    <!-- Home -->
+    <string name="app_subtitle">স্টপের আগেই আপনাকে জাগিয়ে তুলবে</string>
     <string name="home_set_destination">গন্তব্য নির্ধারণ করুন</string>
+    <string name="home_set_destination_sub">ম্যাপে ট্যাপ করুন বা ঢাকার স্টপ খুঁজুন</string>
+    <string name="home_no_active_alarm">কোনো সক্রিয় অ্যালার্ম নেই</string>
+    <string name="home_no_active_alarm_sub">অ্যালার্ম দিতে উপরে গন্তব্য নির্বাচন করুন।</string>
+    <string name="home_live_tracking_badge">লাইভ ট্র্যাকিং • %1$s</string>
+    <string name="home_tracking_stopped_badge">ট্র্যাকিং বন্ধ আছে • চালু করতে ট্যাপ করুন</string>
+    <string name="home_remaining_summary">বাকি: %1$s • সম্ভাব্য সময় %2$s</string>
+    <string name="home_live_map">লাইভ ম্যাপ</string>
+    <string name="home_resume_trip">পুনরায় চালু করুন</string>
+    <string name="home_edit_stop">পরিবর্তন</string>
+    <string name="home_clear_alarm_desc">অ্যালার্ম বাতিল করুন</string>
     <string name="home_favorites">প্রিয় স্টপ</string>
+    <string name="home_no_favorites">কোনো প্রিয় স্টপ সংরক্ষিত নেই</string>
+    <string name="home_no_favorites_sub">বাড়ি, অফিস বা ভার্সিটি সেভ করুন ১ ট্যাপে চালু করতে।</string>
     <string name="home_recent">সাম্প্রতিক স্টপ</string>
-    <string name="picker_title">গন্তব্য বাছাই করুন</string>
-    <string name="picker_search_hint">ঢাকার স্টপ বা এলাকা খুঁজুন</string>
+    <string name="home_arm_alarm">চালু করুন</string>
+    <string name="home_radius_prefix">দূরত্ব: %1$s</string>
+    <string name="home_units_auto">একক: অটো (মি/কিমি)</string>
+    <string name="home_units_meters">একক: মিটার</string>
+    <string name="home_units_km">একক: কিলোমিটার</string>
+    <string name="home_test_alarm">টেস্ট অ্যালার্ম</string>
+
+    <!-- Picker -->
+    <string name="picker_search_hint">ঢাকার স্টপ বা এলাকা খুঁজুন…</string>
     <string name="picker_tap_hint">পিন বসাতে ম্যাপে ট্যাপ বা চাপ দিয়ে ধরুন</string>
-    <string name="picker_confirm_alarm">অ্যালার্ম চালু করুন</string>
+    <string name="picker_no_stop_selected">কোনো স্টপ নির্বাচিত হয়নি</string>
+    <string name="picker_no_stop_hint">উপরে খুঁজুন অথবা ম্যাপে যেকোনো জায়গায় ট্যাপ করুন</string>
+    <string name="picker_wakeup_radius">অ্যালার্ম দূরত্ব: %1$s</string>
+    <string name="picker_meters_label">মিটার</string>
+    <string name="picker_meters_suffix">মি</string>
+    <string name="picker_confirm_alarm">অ্যালার্ম সেট করুন</string>
+    <string name="picker_saving">সংরক্ষণ হচ্ছে…</string>
+    <string name="picker_save_favorite_title">প্রিয় স্টপ সংরক্ষণ করুন</string>
+    <string name="picker_save_favorite_prompt">একটি নাম বেছে নিন বা নিজে লিখুন:</string>
+    <string name="picker_label_hint">নাম (যেমন: বাড়ি)</string>
+    <string name="picker_fav_home">বাড়ি</string>
+    <string name="picker_fav_office">অফিস</string>
+    <string name="picker_fav_university">বিশ্ববিদ্যালয়</string>
+    <string name="picker_fav_default">সংরক্ষিত স্টপ</string>
+    <string name="badge_google">গুগল</string>
+    <string name="badge_osm">ওএসএম</string>
+    <string name="badge_dhaka_stop">ঢাকার স্টপ</string>
+    <string name="badge_device">ডিভাইস</string>
+
+    <!-- Active Tracking -->
+    <string name="tracking_default_title">চলমান যাত্রা</string>
+    <string name="tracking_map_label">ম্যাপ: %1$s</string>
+    <string name="tracking_status_approaching">স্টপের কাছাকাছি</string>
+    <string name="tracking_status_triggered">অ্যালার্ম বেজে উঠেছে</string>
+    <string name="tracking_status_weak">জিপিএস সিগন্যাল দুর্বল</string>
+    <string name="tracking_status_near">হাই প্রিসিশন (১.৫ সে.)</string>
+    <string name="tracking_status_mid">ট্র্যাকিং (১০ সে.)</string>
+    <string name="tracking_status_far">ব্যাটারি সেভার (৩০ সে.)</string>
+    <string name="tracking_status_starting">শুরু হচ্ছে…</string>
+    <string name="tracking_distance_left">বাকি দূরত্ব</string>
+    <string name="tracking_waiting_gps">জিপিএস সিগন্যালের অপেক্ষায়…</string>
+    <string name="tracking_eta_label">সম্ভাব্য সময়</string>
+    <string name="tracking_bus_speed">বাসের গতি</string>
+    <string name="tracking_gps_accuracy">জিপিএস নির্ভুলতা</string>
+    <string name="tracking_cancel">ট্র্যাকিং বাতিল করুন</string>
+    <string name="tracking_speed_kmh">%1$d কিমি/ঘ</string>
+    <string name="tracking_speed_unknown">-- কিমি/ঘ</string>
+    <string name="tracking_accuracy_m">±%1$d মি</string>
+    <string name="tracking_accuracy_unknown">--</string>
+
+    <!-- Lock-screen Alarm -->
+    <string name="alarm_badge_test">টেস্ট অ্যালার্ম</string>
+    <string name="alarm_badge_escalated">জরুরি অ্যালার্ম (%1$d সে.)</string>
+    <string name="alarm_badge_approaching">জেগে উঠুন • স্টপের কাছাকাছি</string>
+    <string name="alarm_default_stop">আপনার বাস স্টপ</string>
+    <string name="alarm_distance_test">পরীক্ষামূলক দূরত্ব: %1$s</string>
+    <string name="alarm_distance_real">আপনার স্টপ থেকে %1$s দূরে</string>
+    <string name="alarm_stop_button">আমি জেগে আছি / অ্যালার্ম বন্ধ করুন</string>
+    <string name="alarm_snooze_button">১ মিনিট স্নুজ</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">নির্ভরযোগ্যতা সেটআপ</string>
+    <string name="onboarding_subtitle">স্ক্রিন বন্ধ থাকলেও যেন অ্যালার্ম ঠিকমতো বাজে তার জন্য অনুমতিগুলো দিন।</string>
+    <string name="onboarding_perm_fine_title">১. সঠিক লোকেশন (GPS)</string>
+    <string name="onboarding_perm_fine_desc">বাস রুট বদলালেও সঠিক স্টপ শনাক্ত করতে সাহায্য করে।</string>
+    <string name="onboarding_perm_bg_title">২. ব্যাকগ্রাউন্ড লোকেশন (সর্বদা অনুমতি)</string>
+    <string name="onboarding_perm_bg_desc">স্ক্রিন বন্ধ বা পকেটে থাকলেও ব্যাকআপ জিওফেন্স চালু রাখে।</string>
+    <string name="onboarding_perm_notif_title">৩. নোটিফিকেশন</string>
+    <string name="onboarding_perm_notif_desc">বাকি দূরত্ব এবং জরুরি অ্যালার্ম দেখায়।</string>
+    <string name="onboarding_perm_fsi_title">৪. লক স্ক্রিনে ফুল-স্ক্রিন অ্যালার্ম</string>
+    <string name="onboarding_perm_fsi_desc">লক স্ক্রিনের উপরে বড় বন্ধ ও স্নুজ বাটন দেখায়।</string>
+    <string name="onboarding_perm_exact_title">৫. নির্ভুল অ্যালার্ম (১ মিনিট স্নুজ)</string>
+    <string name="onboarding_perm_exact_desc">Doze মোডেও ঠিক ৬০ সেকেন্ড পর স্নুজ অ্যালার্ম বাজায়।</string>
+    <string name="onboarding_perm_battery_title">৬. ব্যাটারি অপ্টিমাইজেশন বন্ধ করুন</string>
+    <string name="onboarding_perm_battery_desc">দীর্ঘ বাস যাত্রায় সিস্টেম সেটিংস থেকে অ্যাপটিকে Unrestricted করুন।</string>
+    <string name="onboarding_action_grant">অনুমতি দিন</string>
+    <string name="onboarding_action_allow_always">সর্বদা দিন</string>
+    <string name="onboarding_action_grant_fine_first">আগে GPS দিন</string>
+    <string name="onboarding_action_allow">চালু করুন</string>
+    <string name="onboarding_action_enable">সক্রিয় করুন</string>
+    <string name="onboarding_action_open_settings">সেটিংস খুলুন</string>
+    <string name="onboarding_continue">অ্যাপে প্রবেশ করুন</string>
+    <string name="onboarding_bg_disclosure_title">ব্যাকগ্রাউন্ড লোকেশন তথ্য</string>
+    <string name="onboarding_bg_disclosure_body">স্ক্রিন বন্ধ থাকা অবস্থায় বা ফোন পকেটে থাকলেও আপনার নির্বাচিত বাস স্টপের দূরত্ব পর্যবেক্ষণ করে অ্যালার্ম বাজানোর জন্য NearBy Alert ব্যাকগ্রাউন্ডে লোকেশন ব্যবহার করে।\n\nআপনার সব লোকেশন তথ্য শুধুমাত্র আপনার ফোনেই থাকে এবং কোথাও আপলোড বা শেয়ার করা হয় না।</string>
+
+    <!-- OEM Help -->
+    <string name="oem_help_title">অ্যাপ চালু রাখার গাইড</string>
+    <string name="oem_help_subtitle">ঘুমের সময় ফোন যেন অ্যাপ বন্ধ না করে তার জন্য আপনার ব্র্যান্ডের ধাপগুলো দেখুন।</string>
+    <string name="oem_detected_device">শনাক্তকৃত ফোন: %1$s %2$s</string>
+    <string name="oem_battery_settings">ব্যাটারি সেটিংস</string>
+    <string name="oem_app_info">অ্যাপ তথ্য</string>
+
+    <!-- Settings -->
+    <string name="settings_title">সেটিংস</string>
+    <string name="settings_section_alarm">অ্যালার্ম সাউন্ড ও ভাইব্রেশন</string>
+    <string name="settings_alarm_tone">অ্যালার্ম টোন</string>
+    <string name="settings_default_alarm_tone">ডিফল্ট অ্যালার্ম</string>
+    <string name="settings_change">পরিবর্তন</string>
+    <string name="settings_select_tone_title">অ্যালার্ম টোন বাছাই করুন</string>
+    <string name="settings_volume">ভলিউম: %1$d%%</string>
+    <string name="settings_vibration_pattern">ভাইব্রেশন ধরন</string>
+    <string name="settings_vib_strong">শক্তিশালী পালস</string>
+    <string name="settings_vib_continuous">একটানা</string>
+    <string name="settings_vib_gentle">হালকা</string>
+    <string name="settings_vib_off">বন্ধ</string>
+    <string name="settings_gradual_title">ধীরে ধীরে ভলিউম বাড়বে</string>
+    <string name="settings_gradual_sub">১৫ সেকেন্ডে ৩০%% থেকে পূর্ণ ভলিউমে উঠবে (৬০ সে. পর সর্বোচ্চ)</string>
+    <string name="settings_prewarning_title">২ গুণ দূরত্বে আগাম সতর্কতা</string>
+    <string name="settings_prewarning_sub">মূল অ্যালার্মের আগে হালকা সতর্কবার্তা দিবে</string>
+    <string name="settings_section_display">প্রদর্শন, ভাষা ও ম্যাপ</string>
+    <string name="settings_language">Language / ভাষা</string>
+    <string name="settings_lang_en">English</string>
+    <string name="settings_lang_bn">বাংলা (Bangla)</string>
+    <string name="settings_theme">থিম</string>
+    <string name="settings_theme_system">সিস্টেম</string>
+    <string name="settings_theme_dark">ডার্ক (রাতের বাস)</string>
+    <string name="settings_theme_light">লাইট</string>
+    <string name="settings_units">দূরত্বের একক</string>
+    <string name="settings_unit_auto">অটো (মি / কিমি)</string>
+    <string name="settings_unit_meters">মিটার (m)</string>
+    <string name="settings_unit_km">কিলোমিটার (km)</string>
+    <string name="settings_map_provider">ম্যাপ প্রোভাইডার</string>
+    <string name="settings_map_osm">ওপেনস্ট্রিটম্যাপ (ফ্রি)</string>
+    <string name="settings_map_google">গুগল ম্যাপস</string>
+    <string name="settings_map_google_no_key">গুগল (বন্ধ / কী নেই)</string>
+    <string name="settings_section_reliability">ব্যাকগ্রাউন্ড নির্ভরযোগ্যতা</string>
+    <string name="settings_permissions_checklist">অনুমতি ও ব্যাটারি চেকলিস্ট</string>
+
+    <!-- Common -->
+    <string name="action_back">ফিরে যান</string>
+    <string name="action_clear">মুছুন</string>
+    <string name="action_save">সংরক্ষণ</string>
+    <string name="action_remove">সরান</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="action_continue">এগিয়ে যান</string>
+    <string name="action_not_now">এখন নয়</string>
+    <string name="action_fix">ঠিক করুন</string>
+    <string name="action_delete">মুছুন</string>
 </resources>

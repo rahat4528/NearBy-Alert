@@ -45,15 +45,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.destinationalarm.app.R
 import com.destinationalarm.app.domain.model.AppLanguage
 import com.destinationalarm.app.domain.model.DistanceUnit
 import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.model.ThemeMode
 import com.destinationalarm.app.domain.model.VibrationPattern
-import com.destinationalarm.app.ui.i18n.LocalAppStrings
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,7 +68,9 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val settings = state.settings
     val context = LocalContext.current
-    val strings = LocalAppStrings.current
+
+    val defaultToneTitle = stringResource(R.string.settings_default_alarm_tone)
+    val pickerTitle = stringResource(R.string.settings_select_tone_title)
 
     val ringtonePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -84,7 +87,7 @@ fun SettingsScreen(
             }
             val title = uri?.let {
                 RingtoneManager.getRingtone(context, it)?.getTitle(context)
-            } ?: "Default Alarm"
+            } ?: defaultToneTitle
             viewModel.setAlarmTone(uri?.toString(), title)
         }
     }
@@ -92,12 +95,12 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(strings.settingsTitle) },
+                title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back"
+                            contentDescription = stringResource(R.string.action_back)
                         )
                     }
                 }
@@ -122,23 +125,25 @@ fun SettingsScreen(
                     Icon(Icons.Default.NotificationsActive, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = strings.testAlarm,
+                        text = stringResource(R.string.home_test_alarm),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
 
-            // Alarm Audio & Vibration
             item {
-                SettingsSectionCard(title = "Alarm Sound & Vibration") {
+                SettingsSectionCard(title = stringResource(R.string.settings_section_alarm)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Alarm Tone", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                text = stringResource(R.string.settings_alarm_tone),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
                             Text(
                                 text = settings.alarmToneTitle,
                                 style = MaterialTheme.typography.bodySmall,
@@ -149,7 +154,7 @@ fun SettingsScreen(
                             onClick = {
                                 val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                                     putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Select Wake-Up Alarm Tone")
+                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, pickerTitle)
                                     putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                                     putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                                     settings.alarmToneUri?.let {
@@ -161,19 +166,25 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Default.MusicNote, contentDescription = null)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Change")
+                            Text(stringResource(R.string.settings_change))
                         }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("Volume: ${settings.alarmVolumePercent}%", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(R.string.settings_volume, settings.alarmVolumePercent),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Slider(
                         value = settings.alarmVolumePercent / 100f,
                         onValueChange = { viewModel.setAlarmVolumePercent((it * 100).roundToInt()) },
                         valueRange = 0.2f..1.0f
                     )
 
-                    Text("Vibration Pattern", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(R.string.settings_vibration_pattern),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -182,10 +193,10 @@ fun SettingsScreen(
                     ) {
                         VibrationPattern.entries.forEach { pattern ->
                             val label = when (pattern) {
-                                VibrationPattern.STRONG_PULSE -> "Strong Pulse"
-                                VibrationPattern.CONTINUOUS -> "Continuous"
-                                VibrationPattern.GENTLE -> "Gentle"
-                                VibrationPattern.OFF -> "Off"
+                                VibrationPattern.STRONG_PULSE -> stringResource(R.string.settings_vib_strong)
+                                VibrationPattern.CONTINUOUS -> stringResource(R.string.settings_vib_continuous)
+                                VibrationPattern.GENTLE -> stringResource(R.string.settings_vib_gentle)
+                                VibrationPattern.OFF -> stringResource(R.string.settings_vib_off)
                             }
                             FilterChip(
                                 selected = settings.vibrationPattern == pattern,
@@ -196,49 +207,54 @@ fun SettingsScreen(
                     }
 
                     SettingsToggleRow(
-                        title = "Gradual volume increase",
-                        subtitle = "Ramps from 30% to target volume over 15s (escalates at 60s)",
+                        title = stringResource(R.string.settings_gradual_title),
+                        subtitle = stringResource(R.string.settings_gradual_sub),
                         checked = settings.gradualVolumeIncrease,
                         onCheckedChange = viewModel::setGradualVolume
                     )
 
                     SettingsToggleRow(
-                        title = "Pre-warning at 2x radius",
-                        subtitle = "Gentle approaching alert before entering wake-up circle",
+                        title = stringResource(R.string.settings_prewarning_title),
+                        subtitle = stringResource(R.string.settings_prewarning_sub),
                         checked = settings.preWarningEnabled,
                         onCheckedChange = viewModel::setPreWarningEnabled
                     )
                 }
             }
 
-            // Units, Language, Theme, Map
             item {
-                SettingsSectionCard(title = "Display, Language & Map") {
-                    Text("Language / ভাষা", style = MaterialTheme.typography.bodyMedium)
+                SettingsSectionCard(title = stringResource(R.string.settings_section_display)) {
+                    Text(
+                        text = stringResource(R.string.settings_language),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = settings.language == AppLanguage.ENGLISH,
                             onClick = { viewModel.setLanguage(AppLanguage.ENGLISH) },
-                            label = { Text("English") }
+                            label = { Text(stringResource(R.string.settings_lang_en)) }
                         )
                         FilterChip(
                             selected = settings.language == AppLanguage.BANGLA,
                             onClick = { viewModel.setLanguage(AppLanguage.BANGLA) },
-                            label = { Text("বাংলা (Bangla)") }
+                            label = { Text(stringResource(R.string.settings_lang_bn)) }
                         )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Theme", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(R.string.settings_theme),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         ThemeMode.entries.forEach { mode ->
                             val label = when (mode) {
-                                ThemeMode.SYSTEM -> "System"
-                                ThemeMode.DARK -> "Dark (Night Bus)"
-                                ThemeMode.LIGHT -> "Light"
+                                ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+                                ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+                                ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
                             }
                             FilterChip(
                                 selected = settings.themeMode == mode,
@@ -249,16 +265,19 @@ fun SettingsScreen(
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Distance Units", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(R.string.settings_units),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         DistanceUnit.entries.forEach { unit ->
                             val label = when (unit) {
-                                DistanceUnit.AUTO_METRIC -> "Auto (m / km)"
-                                DistanceUnit.METERS_ONLY -> "Meters (m)"
-                                DistanceUnit.KILOMETERS_ONLY -> "Kilometers (km)"
+                                DistanceUnit.AUTO_METRIC -> stringResource(R.string.settings_unit_auto)
+                                DistanceUnit.METERS_ONLY -> stringResource(R.string.settings_unit_meters)
+                                DistanceUnit.KILOMETERS_ONLY -> stringResource(R.string.settings_unit_km)
                             }
                             FilterChip(
                                 selected = settings.distanceUnit == unit,
@@ -269,7 +288,10 @@ fun SettingsScreen(
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Map Provider", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = stringResource(R.string.settings_map_provider),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -278,14 +300,18 @@ fun SettingsScreen(
                             selected = settings.mapProvider == MapProviderPreference.OPEN_STREET_MAP ||
                                 settings.mapProvider == MapProviderPreference.AUTO,
                             onClick = { viewModel.setMapProvider(MapProviderPreference.OPEN_STREET_MAP) },
-                            label = { Text("OpenStreetMap (Free)") }
+                            label = { Text(stringResource(R.string.settings_map_osm)) }
                         )
                         FilterChip(
                             selected = settings.mapProvider == MapProviderPreference.GOOGLE_MAPS,
                             onClick = { viewModel.setMapProvider(MapProviderPreference.GOOGLE_MAPS) },
                             label = {
                                 Text(
-                                    if (state.hasGoogleMapsKey) "Google Maps" else "Google (Needs Key)"
+                                    if (state.hasGoogleMapsKey) {
+                                        stringResource(R.string.settings_map_google)
+                                    } else {
+                                        stringResource(R.string.settings_map_google_no_key)
+                                    }
                                 )
                             }
                         )
@@ -293,16 +319,15 @@ fun SettingsScreen(
                 }
             }
 
-            // Reliability Tools
             item {
-                SettingsSectionCard(title = "Background Reliability") {
+                SettingsSectionCard(title = stringResource(R.string.settings_section_reliability)) {
                     OutlinedButton(
                         onClick = onOpenOnboarding,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(Icons.Default.Security, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Permissions & Battery Checklist")
+                        Text(stringResource(R.string.settings_permissions_checklist))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(
@@ -311,7 +336,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.PhoneAndroid, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(strings.oemHelpTitle)
+                        Text(stringResource(R.string.oem_help_title))
                     }
                 }
             }

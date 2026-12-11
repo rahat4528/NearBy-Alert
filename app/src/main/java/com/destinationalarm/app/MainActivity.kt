@@ -6,11 +6,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.destinationalarm.app.domain.model.AppSettings
 import com.destinationalarm.app.domain.repository.SettingsRepository
-import com.destinationalarm.app.ui.i18n.AppStringsProvider
-import com.destinationalarm.app.ui.i18n.LocalAppStrings
+import com.destinationalarm.app.ui.i18n.localizedFor
 import com.destinationalarm.app.ui.navigation.DestinationAlarmNavHost
 import com.destinationalarm.app.ui.navigation.Routes
 import com.destinationalarm.app.ui.theme.DestinationAlarmTheme
@@ -31,9 +33,15 @@ class MainActivity : ComponentActivity() {
                 initialValue = null
             )
             val settings = loadedSettings ?: AppSettings()
-            val strings = AppStringsProvider.forLanguage(settings.language)
+            val baseContext = LocalContext.current
+            val localizedContext = remember(settings.language, baseContext) {
+                baseContext.localizedFor(settings.language)
+            }
 
-            CompositionLocalProvider(LocalAppStrings provides strings) {
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedContext.resources.configuration
+            ) {
                 DestinationAlarmTheme(themeMode = settings.themeMode) {
                     loadedSettings?.let { resolved ->
                         val startRoute = if (resolved.onboardingCompleted) {
