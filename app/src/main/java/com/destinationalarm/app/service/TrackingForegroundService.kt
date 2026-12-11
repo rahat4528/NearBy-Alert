@@ -1,0 +1,400 @@
+package com.destinationalarm.app.service
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.os.Build
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.PowerManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.destinationalarm.app.MainActivity
+import com.destinationalarm.app.R
+import com.destinationalarm.app.data.tracking.TrackingSessionManager
+import com.destinationalarm.app.domain.model.Destination
+import com.destinationalarm.app.domain.repository.DestinationRepository
+import com.destinationalarm.app.domain.repository.SettingsRepository
+import com.destinationalarm.app.domain.tracking.AdaptiveLocationPolicy
+import com.destinationalarm.app.domain.tracking.AdaptiveLocationRequestSpec
+import com.destinationalarm.app.domain.tracking.AlarmDispatcher
+import com.destinationalarm.app.domain.tracking.AlarmTriggerEngine
+import com.destinationalarm.app.domain.tracking.EtaCalculator
+import com.destinationalarm.app.domain.tracking.LocationFix
+import com.destinationalarm.app.domain.tracking.LocationPriorityTier
+import com.destinationalarm.app.domain.tracking.TrackingState
+import com.destinationalarm.app.domain.tracking.TrackingStatus
+import com.destinationalarm.app.domain.tracking.TriggerConfig
+import com.destinationalarm.app.domain.tracking.TriggerEvent
+import com.destinationalarm.app.domain.tracking.TriggerState
+import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.google.android.gms.location.FusedLocationProviderClient
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
+import com.google.android.gms.location.Priority
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class TrackingForegroundService : Service() {
+
+    @Inject lateinit var fusedLocationClient: FusedLocationProviderClient
+    @Inject lateinit var destinationRepository: DestinationRepository
+    @Inject lateinit var settingsRepository: SettingsRepository
+    @Inject lateinit var sessionManager: TrackingSessionManager
+    @Inject lateinit var alarmDispatcher: AlarmDispatcher
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val triggerEngine = AlarmTriggerEngine()
+    private val etaCalculator = EtaCalculator()
+
+    private var handlerThread: HandlerThread? = null
+    private var locationCallback: LocationCallback? = null
+    private var activeDestination: Destination? = null
+    private var triggerState = TriggerState()
+    private var currentTier: LocationPriorityTier? = null
+    private var lastNotificationUpdateMs: Long = 0L
+
+    private val notificationManager by lazy {
+        getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    }
+    private val powerManager by lazy {
+        getSystemService(Context.POWER_SERVICE) as PowerManager
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureTrackingChannel()
+        handlerThread = HandlerThread("TrackingLocationThread").apply { start() }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopTrackingAndSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_START, null -> {
+                val destId = intent?.getLongExtra(EXTRA_DESTINATION_ID, -1L) ?: -1L
+                // Immediately enter foreground to satisfy Android 8+ requirements
+                startInForeground("Starting trip tracking...", "Waiting for GPS fix")
+                serviceScope.launch {
+                    val destination = if (destId > 0L) {
+                        destinationRepository.getDestinationById(destId)
+                    } else {
+                        destinationRepository.observeActiveAlarm().first()
+                    }
+                    if (destination == null) {
+                        stopTrackingAndSelf()
+                    } else {
+                        beginTracking(destination)
+                    }
+                }
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        stopLocationUpdates()
+        handlerThread?.quitSafely()
+        handlerThread = null
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun beginTracking(destination: Destination) {
+        activeDestination = destination
+        triggerState = TriggerState()
+        etaCalculator.reset()
+        currentTier = null
+        alarmDispatcher.clearAlerts()
+
+        sessionManager.updateState {
+            TrackingState(
+                isTracking = true,
+                destination = destination,
+                status = TrackingStatus.TRACKING
+            )
+        }
+
+        val initialSpec = AdaptiveLocationPolicy.specForDistance(
+            remainingDistanceMeters = null,
+            radiusMeters = destination.radiusMeters
+        )
+        applyLocationSpec(initialSpec)
+        updatePersistentNotification(
+            title = "Tracking to ${destination.name}",
+            content = "Waiting for GPS fix • Radius ${
+                DistanceCalculator.formatRadiusLabel(destination.radiusMeters)
+            }"
+        )
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun applyLocationSpec(spec: AdaptiveLocationRequestSpec) {
+        if (!hasLocationPermission()) {
+            sessionManager.updateState { it.copy(status = TrackingStatus.SIGNAL_WEAK) }
+            updatePersistentNotification(
+                title = "Tracking paused",
+                content = "Location permission missing. Tap to grant permission."
+            )
+            return
+        }
+        if (currentTier == spec.tier && locationCallback != null) return
+
+        currentTier = spec.tier
+        stopLocationUpdates()
+
+        val priority = if (spec.useHighAccuracy) {
+            Priority.PRIORITY_HIGH_ACCURACY
+        } else {
+            Priority.PRIORITY_BALANCED_POWER_ACCURACY
+        }
+
+        val request = LocationRequest.Builder(priority, spec.intervalMs)
+            .setMinUpdateIntervalMillis(spec.minUpdateIntervalMs)
+            .setWaitForAccurateLocation(false)
+            .build()
+
+        val callback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val location = result.lastLocation ?: return
+                serviceScope.launch {
+                    handleLocationUpdate(location)
+                }
+            }
+        }
+        locationCallback = callback
+        val looper = handlerThread?.looper ?: mainLooper
+        fusedLocationClient.requestLocationUpdates(request, callback, looper)
+    }
+
+    private fun stopLocationUpdates() {
+        locationCallback?.let { cb ->
+            fusedLocationClient.removeLocationUpdates(cb)
+        }
+        locationCallback = null
+    }
+
+    private suspend fun handleLocationUpdate(location: Location) {
+        val destination = activeDestination ?: return
+        val fix = LocationFix(
+            latitude = location.latitude,
+            longitude = location.longitude,
+            accuracyMeters = if (location.hasAccuracy()) location.accuracy else 999f,
+            speedMetersPerSecond = if (location.hasSpeed()) location.speed else 0f,
+            timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
+        )
+
+        val config = TriggerConfig(
+            target = destination.geoPoint,
+            radiusMeters = destination.radiusMeters
+        )
+        val evaluation = triggerEngine.evaluate(fix, config, triggerState)
+        triggerState = evaluation.updatedState
+
+        if (evaluation.ignoredReason != null || evaluation.distanceMeters == null) {
+            return
+        }
+
+        if (fix.speedMetersPerSecond > 0f) {
+            etaCalculator.recordSpeed(fix.speedMetersPerSecond)
+        }
+        val etaSeconds = etaCalculator.estimateEtaSeconds(
+            remainingDistanceMeters = evaluation.distanceMeters,
+            instantaneousSpeedMps = fix.speedMetersPerSecond
+        )
+
+        val nextSpec = AdaptiveLocationPolicy.specForDistance(
+            remainingDistanceMeters = evaluation.distanceMeters,
+            radiusMeters = destination.radiusMeters
+        )
+        applyLocationSpec(nextSpec)
+
+        val nextStatus = when {
+            triggerState.hasFiredFinalAlarm -> TrackingStatus.ALARM_TRIGGERED
+            triggerState.hasFiredApproachingWarning -> TrackingStatus.APPROACHING
+            else -> TrackingStatus.TRACKING
+        }
+
+        sessionManager.updateState {
+            it.copy(
+                isTracking = true,
+                destination = destination,
+                currentLocation = fix.point,
+                remainingDistanceMeters = evaluation.distanceMeters,
+                etaSeconds = etaSeconds,
+                accuracyMeters = fix.accuracyMeters,
+                speedMps = fix.speedMetersPerSecond,
+                locationTier = nextSpec.tier,
+                status = nextStatus,
+                lastValidFixTimestampMs = fix.timestampMs,
+                consecutiveInRadiusCount = triggerState.consecutiveInRadiusCount,
+                approachingWarningSent = triggerState.hasFiredApproachingWarning,
+                alarmTriggered = triggerState.hasFiredFinalAlarm
+            )
+        }
+
+        val unit = settingsRepository.settings.first().distanceUnit
+        val formattedDist = DistanceCalculator.formatDistance(evaluation.distanceMeters, unit)
+        val etaText = EtaCalculator.formatEta(etaSeconds)
+
+        val now = System.currentTimeMillis()
+        if (now - lastNotificationUpdateMs >= 1_500L || evaluation.event != TriggerEvent.None) {
+            lastNotificationUpdateMs = now
+            updatePersistentNotification(
+                title = "Tracking to ${destination.name} • $formattedDist left",
+                content = "ETA $etaText • Radius ${
+                    DistanceCalculator.formatRadiusLabel(destination.radiusMeters, unit)
+                }"
+            )
+        }
+
+        when (val event = evaluation.event) {
+            is TriggerEvent.ApproachingWarning -> {
+                acquireBriefWakeLock()
+                alarmDispatcher.dispatchApproachingWarning(
+                    destination = destination,
+                    distanceMeters = event.distanceMeters,
+                    etaSeconds = event.etaSeconds
+                )
+            }
+            is TriggerEvent.FinalAlarm -> {
+                acquireBriefWakeLock()
+                alarmDispatcher.dispatchFinalAlarm(
+                    destination = destination,
+                    distanceMeters = event.distanceMeters
+                )
+                // Stop rapid GPS polling once alarm has fired once for this trip
+                stopLocationUpdates()
+                updatePersistentNotification(
+                    title = "Arrived near ${destination.name}!",
+                    content = "$formattedDist away • Wake-up alarm triggered"
+                )
+            }
+            TriggerEvent.None -> Unit
+        }
+    }
+
+    private fun acquireBriefWakeLock() {
+        runCatching {
+            val wl = powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "DestinationAlarm::TriggerWakeLock"
+            )
+            wl.acquire(10_000L)
+        }
+    }
+
+    private fun stopTrackingAndSelf() {
+        stopLocationUpdates()
+        alarmDispatcher.clearAlerts()
+        sessionManager.reset()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    private fun startInForeground(title: String, content: String) {
+        val notification = buildTrackingNotification(title, content)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(
+                TRACKING_NOTIFICATION_ID,
+                notification,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+            )
+        } else {
+            startForeground(TRACKING_NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun updatePersistentNotification(title: String, content: String) {
+        notificationManager.notify(
+            TRACKING_NOTIFICATION_ID,
+            buildTrackingNotification(title, content)
+        )
+    }
+
+    private fun buildTrackingNotification(title: String, content: String): Notification {
+        val openAppIntent = PendingIntent.getActivity(
+            this,
+            0,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val cancelIntent = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, TrackingForegroundService::class.java).apply {
+                action = ACTION_STOP
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        return NotificationCompat.Builder(this, TRACKING_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
+            .setContentIntent(openAppIntent)
+            .addAction(0, "Stop Tracking", cancelIntent)
+            .build()
+    }
+
+    private fun ensureTrackingChannel() {
+        val channel = NotificationChannel(
+            TRACKING_CHANNEL_ID,
+            "Active Trip Tracking",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Persistent notification showing distance left to your bus stop"
+            setShowBadge(false)
+        }
+        notificationManager.createNotificationChannel(channel)
+    }
+
+    private fun hasLocationPermission(): Boolean {
+        val fine = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
+
+    companion object {
+        const val ACTION_START = "com.destinationalarm.app.action.START_TRACKING"
+        const val ACTION_STOP = "com.destinationalarm.app.action.STOP_TRACKING"
+        const val EXTRA_DESTINATION_ID = "extra_destination_id"
+        private const val TRACKING_CHANNEL_ID = "tracking_foreground_channel"
+        private const val TRACKING_NOTIFICATION_ID = 2001
+    }
+}

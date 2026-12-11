@@ -1,0 +1,9 @@
+<resources>
+    <string name="home_set_destination">Set Destination</string>
+    <string name="home_favorites">Favorites</string>
+    <string name="home_recent">Recent Stops</string>
+    <string name="picker_title">Pick Destination</string>
+    <string name="picker_search_hint">Search Dhaka stop, area, or landmark</string>
+    <string name="picker_tap_hint">Tap or long-press map to drop pin</string>
+    <string name="picker_confirm_alarm">Set Destination Alarm</string>
+</resources>

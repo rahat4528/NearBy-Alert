@@ -1,0 +1,4 @@
+# Copy to local.properties (which is gitignored) and fill in your local paths/keys.
+sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
+# Optional: Google Maps & Places API key. Leave blank to run in free OpenStreetMap (OSMDroid + Nominatim) mode.
+MAPS_API_KEY=

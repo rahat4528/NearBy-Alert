@@ -1,0 +1,359 @@
+package com.destinationalarm.app.ui.tracking
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.GpsFixed
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ElevatedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.destinationalarm.app.domain.model.GeoPoint
+import com.destinationalarm.app.domain.tracking.EtaCalculator
+import com.destinationalarm.app.domain.tracking.LocationPriorityTier
+import com.destinationalarm.app.domain.tracking.TrackingStatus
+import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.ui.map.MapProviderResolver
+import com.destinationalarm.app.ui.map.MapViewportState
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActiveTrackingScreen(
+    viewModel: ActiveTrackingViewModel,
+    onNavigateBack: () -> Unit
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val tracking = state.tracking
+    val destination = tracking.destination
+
+    var cameraVersion by remember { mutableIntStateOf(1) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { _ -> }
+
+    LaunchedEffect(Unit) {
+        viewModel.ensureTrackingStarted(context)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    LaunchedEffect(tracking.currentLocation == null) {
+        if (tracking.currentLocation != null) {
+            cameraVersion += 1
+        }
+    }
+
+    val mapProvider = MapProviderResolver.resolve(
+        preference = state.settings.mapProvider,
+        hasGoogleMapsKey = state.hasGoogleMapsKey
+    )
+
+    val hasLocationPermission = ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_FINE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+        context,
+        Manifest.permission.ACCESS_COARSE_LOCATION
+    ) == PackageManager.PERMISSION_GRANTED
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = destination?.name ?: "Active Trip",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "Map: ${mapProvider.displayName}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onNavigateBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back to Home"
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                val cameraTarget = tracking.currentLocation
+                    ?: destination?.geoPoint
+                    ?: GeoPoint.DHAKA_CENTER
+
+                mapProvider.RenderMap(
+                    modifier = Modifier.fillMaxSize(),
+                    state = MapViewportState(
+                        cameraTarget = cameraTarget,
+                        cameraMoveVersion = cameraVersion,
+                        pinnedLocation = destination?.geoPoint,
+                        pinnedTitle = destination?.name.orEmpty(),
+                        radiusMeters = destination?.radiusMeters ?: 500,
+                        userLocation = tracking.currentLocation,
+                        showUserDestinationLine = true,
+                        hasLocationPermission = hasLocationPermission
+                    ),
+                    onMapClick = null
+                )
+
+                val statusBadge = when (tracking.status) {
+                    TrackingStatus.APPROACHING -> "APPROACHING STOP"
+                    TrackingStatus.ALARM_TRIGGERED -> "WAKE-UP ALARM TRIGGERED"
+                    TrackingStatus.SIGNAL_WEAK -> "GPS SIGNAL WEAK"
+                    TrackingStatus.TRACKING -> when (tracking.locationTier) {
+                        LocationPriorityTier.NEAR_HIGH_ACCURACY -> "HIGH PRECISION (1.5s)"
+                        LocationPriorityTier.MID_BALANCED -> "TRACKING (10s)"
+                        LocationPriorityTier.FAR_RELAXED -> "BATTERY SAVER (30s)"
+                    }
+                    TrackingStatus.IDLE -> "STARTING..."
+                }
+
+                val badgeColor = when (tracking.status) {
+                    TrackingStatus.ALARM_TRIGGERED -> MaterialTheme.colorScheme.error
+                    TrackingStatus.APPROACHING -> MaterialTheme.colorScheme.secondary
+                    else -> MaterialTheme.colorScheme.primary
+                }
+                val badgeTextColor = when (tracking.status) {
+                    TrackingStatus.ALARM_TRIGGERED -> MaterialTheme.colorScheme.onError
+                    TrackingStatus.APPROACHING -> MaterialTheme.colorScheme.onSecondary
+                    else -> MaterialTheme.colorScheme.onPrimary
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 12.dp),
+                    shape = RoundedCornerShape(50),
+                    color = badgeColor,
+                    shadowElevation = 6.dp
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NotificationsActive,
+                            contentDescription = null,
+                            tint = badgeTextColor,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = statusBadge,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = badgeTextColor
+                        )
+                    }
+                }
+            }
+
+            Surface(
+                tonalElevation = 8.dp,
+                shadowElevation = 12.dp,
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Column {
+                            Text(
+                                text = "Distance Left",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = tracking.remainingDistanceMeters?.let {
+                                    DistanceCalculator.formatDistance(it, state.settings.distanceUnit)
+                                } ?: "Waiting for GPS...",
+                                style = MaterialTheme.typography.headlineLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        Column(horizontalAlignment = Alignment.End) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Schedule,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "ETA",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                text = EtaCalculator.formatEta(tracking.etaSeconds),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        MetricPill(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.Speed,
+                            label = "Bus Speed",
+                            value = tracking.speedMps?.let {
+                                "${(it * 3.6f).roundToInt()} km/h"
+                            } ?: "-- km/h"
+                        )
+                        MetricPill(
+                            modifier = Modifier.weight(1f),
+                            icon = Icons.Default.GpsFixed,
+                            label = "GPS Accuracy",
+                            value = tracking.accuracyMeters?.let {
+                                "±${it.roundToInt()} m"
+                            } ?: "--"
+                        )
+                    }
+
+                    ElevatedButton(
+                        onClick = {
+                            viewModel.cancelTrip(context, onNavigateBack)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.elevatedButtonColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    ) {
+                        Icon(Icons.Default.Close, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Cancel Tracking",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetricPill(
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String
+) {
+    Surface(
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
