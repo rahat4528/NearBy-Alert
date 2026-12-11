@@ -75,6 +75,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.destinationalarm.app.domain.model.PlaceSearchResult
 import com.destinationalarm.app.domain.model.PlaceSource
 import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.ui.i18n.LocalAppStrings
 import com.destinationalarm.app.ui.map.MapProviderResolver
 import com.destinationalarm.app.ui.map.MapViewportState
 
@@ -89,6 +90,7 @@ fun DestinationPickerScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val snackbarHostState = remember { SnackbarHostState() }
+    val strings = LocalAppStrings.current
 
     var hasLocationPermission by remember {
         mutableStateOf(hasAnyLocationPermission(context))
@@ -190,7 +192,7 @@ fun DestinationPickerScreen(
                                     .onFocusChanged { if (it.isFocused) viewModel.onSearchFocused() },
                                 placeholder = {
                                     Text(
-                                        text = "Search Dhaka stop or area...",
+                                        text = strings.searchStopHint,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -252,7 +254,7 @@ fun DestinationPickerScreen(
                         color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.88f)
                     ) {
                         Text(
-                            text = "Tap or long-press map to drop stop pin",
+                            text = strings.tapMapHint,
                             color = MaterialTheme.colorScheme.inverseOnSurface,
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
@@ -356,7 +358,7 @@ fun DestinationPickerScreen(
 
                     // Preset Distance Chips (1 km, 500 m, 300 m, 100 m, 10 m)
                     Text(
-                        text = "Wake-up Radius: ${
+                        text = "${strings.wakeupRadius}: ${
                             DistanceCalculator.formatRadiusLabel(
                                 state.radiusMeters,
                                 state.settings.distanceUnit
@@ -432,7 +434,7 @@ fun DestinationPickerScreen(
                         Icon(Icons.Default.Check, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (state.isSaving) "Saving..." else "Set Destination Alarm",
+                            text = if (state.isSaving) "Saving..." else strings.setDestinationAlarm,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )

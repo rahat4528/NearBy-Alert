@@ -10,18 +10,27 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.destinationalarm.app.domain.model.AppLanguage
 import com.destinationalarm.app.service.TrackingForegroundService
+import com.destinationalarm.app.ui.help.OemHelpScreen
 import com.destinationalarm.app.ui.home.HomeScreen
 import com.destinationalarm.app.ui.home.HomeViewModel
+import com.destinationalarm.app.ui.onboarding.OnboardingScreen
+import com.destinationalarm.app.ui.onboarding.OnboardingViewModel
 import com.destinationalarm.app.ui.picker.DestinationPickerScreen
 import com.destinationalarm.app.ui.picker.DestinationPickerViewModel
+import com.destinationalarm.app.ui.settings.SettingsScreen
+import com.destinationalarm.app.ui.settings.SettingsViewModel
 import com.destinationalarm.app.ui.tracking.ActiveTrackingScreen
 import com.destinationalarm.app.ui.tracking.ActiveTrackingViewModel
 
 object Routes {
+    const val ONBOARDING = "onboarding"
     const val HOME = "home"
     const val PICKER = "picker?destinationId={destinationId}"
     const val ACTIVE_TRACKING = "tracking"
+    const val SETTINGS = "settings"
+    const val OEM_HELP = "oem_help"
 
     fun pickerRoute(destinationId: Long? = null): String =
         if (destinationId != null && destinationId > 0L) {
@@ -32,14 +41,36 @@ object Routes {
 }
 
 @Composable
-fun DestinationAlarmNavHost() {
+fun DestinationAlarmNavHost(
+    startDestination: String = Routes.HOME,
+    language: AppLanguage = AppLanguage.ENGLISH
+) {
     val navController = rememberNavController()
     val context = LocalContext.current
 
     NavHost(
         navController = navController,
-        startDestination = Routes.HOME
+        startDestination = startDestination
     ) {
+        composable(Routes.ONBOARDING) {
+            val viewModel: OnboardingViewModel = hiltViewModel()
+            OnboardingScreen(
+                viewModel = viewModel,
+                canNavigateBack = navController.previousBackStackEntry != null,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
+                onCompleted = {
+                    if (navController.previousBackStackEntry != null) {
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.ONBOARDING) { inclusive = true }
+                        }
+                    }
+                }
+            )
+        }
+
         composable(Routes.HOME) {
             val viewModel: HomeViewModel = hiltViewModel()
             HomeScreen(
@@ -49,7 +80,10 @@ fun DestinationAlarmNavHost() {
                 },
                 onOpenActiveTracking = {
                     navController.navigate(Routes.ACTIVE_TRACKING)
-                }
+                },
+                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
+                onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) }
             )
         }
 
@@ -86,6 +120,23 @@ fun DestinationAlarmNavHost() {
                 onNavigateBack = {
                     navController.popBackStack(Routes.HOME, inclusive = false)
                 }
+            )
+        }
+
+        composable(Routes.SETTINGS) {
+            val viewModel: SettingsViewModel = hiltViewModel()
+            SettingsScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
+                onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) }
+            )
+        }
+
+        composable(Routes.OEM_HELP) {
+            OemHelpScreen(
+                language = language,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
     }

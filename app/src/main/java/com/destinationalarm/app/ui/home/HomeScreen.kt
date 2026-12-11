@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -60,16 +62,21 @@ import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.TrackingState
 import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.ui.i18n.LocalAppStrings
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
     onOpenPicker: (destinationId: Long?) -> Unit,
-    onOpenActiveTracking: () -> Unit
+    onOpenActiveTracking: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenOemHelp: () -> Unit,
+    onOpenOnboarding: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
 
     Scaffold(
         topBar = {
@@ -81,43 +88,25 @@ fun HomeScreen(
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = "Wake up before your stop",
+                            text = strings.appSubtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
                 actions = {
-                    AssistChip(
-                        onClick = viewModel::triggerTestAlarm,
-                        label = { Text("Test Alarm") },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.NotificationsActive,
-                                contentDescription = "Test Alarm",
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    val mapLabel = when (state.settings.mapProvider) {
-                        MapProviderPreference.OPEN_STREET_MAP,
-                        MapProviderPreference.AUTO -> "OSM Free"
-                        MapProviderPreference.GOOGLE_MAPS ->
-                            if (state.hasGoogleMapsKey) "Google" else "OSM (No Key)"
+                    IconButton(onClick = onOpenOemHelp) {
+                        Icon(
+                            imageVector = Icons.Default.Security,
+                            contentDescription = strings.oemHelpTitle
+                        )
                     }
-                    AssistChip(
-                        onClick = viewModel::cycleMapProvider,
-                        label = { Text(mapLabel) },
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Map,
-                                contentDescription = "Map Provider",
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = strings.settingsTitle
+                        )
+                    }
                 }
             )
         }
@@ -131,8 +120,40 @@ fun HomeScreen(
         ) {
             item {
                 SetDestinationHeroButton(
+                    title = strings.setDestination,
+                    subtitle = strings.setDestinationSub,
                     onClick = { onOpenPicker(null) }
                 )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AssistChip(
+                        onClick = viewModel::triggerTestAlarm,
+                        label = { Text(strings.testAlarm) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                    AssistChip(
+                        onClick = onOpenOnboarding,
+                        label = { Text(strings.onboardingTitle) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Default.Security,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    )
+                }
             }
 
             item {
@@ -156,7 +177,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Favorites",
+                        text = strings.favorites,
                         style = MaterialTheme.typography.titleMedium
                     )
                     val unitLabel = when (state.settings.distanceUnit) {
@@ -174,8 +195,8 @@ fun HomeScreen(
             if (state.favorites.isEmpty()) {
                 item {
                     EmptyHintCard(
-                        title = "No saved favorites yet",
-                        subtitle = "Pin Home, Office, or University on the map to wake up in 1 tap."
+                        title = strings.noFavorites,
+                        subtitle = strings.noFavoritesSub
                     )
                 }
             } else {
@@ -201,7 +222,7 @@ fun HomeScreen(
             if (state.recents.isNotEmpty()) {
                 item {
                     Text(
-                        text = "Recent Stops",
+                        text = strings.recentStops,
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -222,7 +243,11 @@ fun HomeScreen(
 }
 
 @Composable
-private fun SetDestinationHeroButton(onClick: () -> Unit) {
+private fun SetDestinationHeroButton(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
     Button(
         onClick = onClick,
         modifier = Modifier
@@ -242,12 +267,12 @@ private fun SetDestinationHeroButton(onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(12.dp))
         Column {
             Text(
-                text = "Set Destination",
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Tap map or search any Dhaka stop",
+                text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
             )

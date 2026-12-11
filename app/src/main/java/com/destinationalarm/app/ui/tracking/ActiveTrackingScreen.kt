@@ -63,6 +63,7 @@ import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.LocationPriorityTier
 import com.destinationalarm.app.domain.tracking.TrackingStatus
 import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.ui.i18n.LocalAppStrings
 import com.destinationalarm.app.ui.map.MapProviderResolver
 import com.destinationalarm.app.ui.map.MapViewportState
 import kotlin.math.roundToInt
@@ -75,6 +76,7 @@ fun ActiveTrackingScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     val tracking = state.tracking
     val destination = tracking.destination
 
@@ -275,7 +277,7 @@ fun ActiveTrackingScreen(
                     ) {
                         Column {
                             Text(
-                                text = "Distance Left",
+                                text = strings.distanceLeft,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -299,7 +301,7 @@ fun ActiveTrackingScreen(
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
-                                    text = "ETA",
+                                    text = strings.etaLabel,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -319,7 +321,7 @@ fun ActiveTrackingScreen(
                         MetricPill(
                             modifier = Modifier.weight(1f),
                             icon = Icons.Default.Speed,
-                            label = "Bus Speed",
+                            label = strings.busSpeed,
                             value = tracking.speedMps?.let {
                                 "${(it * 3.6f).roundToInt()} km/h"
                             } ?: "-- km/h"
@@ -327,7 +329,7 @@ fun ActiveTrackingScreen(
                         MetricPill(
                             modifier = Modifier.weight(1f),
                             icon = Icons.Default.GpsFixed,
-                            label = "GPS Accuracy",
+                            label = strings.gpsAccuracy,
                             value = tracking.accuracyMeters?.let {
                                 "±${it.roundToInt()} m"
                             } ?: "--"
@@ -350,7 +352,7 @@ fun ActiveTrackingScreen(
                         Icon(Icons.Default.Close, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Cancel Tracking",
+                            text = strings.cancelTracking,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )

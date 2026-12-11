@@ -1,0 +1,9 @@
+<resources>
+    <string name="home_set_destination">গন্তব্য নির্ধারণ করুন</string>
+    <string name="home_favorites">প্রিয় স্টপ</string>
+    <string name="home_recent">সাম্প্রতিক স্টপ</string>
+    <string name="picker_title">গন্তব্য বাছাই করুন</string>
+    <string name="picker_search_hint">ঢাকার স্টপ বা এলাকা খুঁজুন</string>
+    <string name="picker_tap_hint">পিন বসাতে ম্যাপে ট্যাপ বা চাপ দিয়ে ধরুন</string>
+    <string name="picker_confirm_alarm">অ্যালার্ম চালু করুন</string>
+</resources>

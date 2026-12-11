@@ -5,6 +5,7 @@
 *.jks
 *.keystore
 /.idea/
+/.vscode/
 /captures
 .externalNativeBuild
 .cxx

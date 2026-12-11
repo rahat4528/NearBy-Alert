@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,9 +51,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.destinationalarm.app.data.alarm.AlarmStateHolder
+import com.destinationalarm.app.domain.model.AppSettings
 import com.destinationalarm.app.domain.model.ThemeMode
+import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import com.destinationalarm.app.service.AlarmPlaybackService
+import com.destinationalarm.app.ui.i18n.AppStringsProvider
+import com.destinationalarm.app.ui.i18n.LocalAppStrings
 import com.destinationalarm.app.ui.theme.DestinationAlarmTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -61,6 +66,7 @@ import javax.inject.Inject
 class AlarmActivity : ComponentActivity() {
 
     @Inject lateinit var alarmStateHolder: AlarmStateHolder
+    @Inject lateinit var settingsRepository: SettingsRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,22 +81,28 @@ class AlarmActivity : ComponentActivity() {
 
         setContent {
             val runtime by alarmStateHolder.state.collectAsStateWithLifecycle()
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle(
+                initialValue = AppSettings()
+            )
             val name = runtime.destinationName.ifBlank { initialName }
             val address = runtime.destinationAddress.ifBlank { initialAddress }
             val distance = if (runtime.isRinging) runtime.distanceMeters else initialDistance
             val isTest = if (runtime.isRinging) runtime.isTestAlarm else initialTest
+            val strings = AppStringsProvider.forLanguage(settings.language)
 
-            DestinationAlarmTheme(themeMode = ThemeMode.DARK) {
-                LockScreenAlarmContent(
-                    destinationName = name,
-                    destinationAddress = address,
-                    distanceMeters = distance,
-                    elapsedSeconds = runtime.elapsedSeconds,
-                    isEscalated = runtime.isEscalated,
-                    isTestAlarm = isTest,
-                    onStopAlarm = ::handleStopAlarm,
-                    onSnoozeOneMinute = ::handleSnooze
-                )
+            CompositionLocalProvider(LocalAppStrings provides strings) {
+                DestinationAlarmTheme(themeMode = ThemeMode.DARK) {
+                    LockScreenAlarmContent(
+                        destinationName = name,
+                        destinationAddress = address,
+                        distanceMeters = distance,
+                        elapsedSeconds = runtime.elapsedSeconds,
+                        isEscalated = runtime.isEscalated,
+                        isTestAlarm = isTest,
+                        onStopAlarm = ::handleStopAlarm,
+                        onSnoozeOneMinute = ::handleSnooze
+                    )
+                }
             }
         }
     }
@@ -145,6 +157,7 @@ private fun LockScreenAlarmContent(
     onStopAlarm: () -> Unit,
     onSnoozeOneMinute: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val pulseTransition = rememberInfiniteTransition(label = "alarm_pulse")
     val pulseScale by pulseTransition.animateFloat(
         initialValue = 0.94f,
@@ -179,7 +192,7 @@ private fun LockScreenAlarmContent(
                 text = when {
                     isTestAlarm -> "TEST ALARM PREVIEW"
                     isEscalated -> "ESCALATED ALARM (${elapsedSeconds}s)"
-                    else -> "WAKE UP • APPROACHING STOP"
+                    else -> strings.approachingAlertLabel
                 },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
@@ -273,7 +286,7 @@ private fun LockScreenAlarmContent(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "I'm Awake / Stop Alarm",
+                    text = strings.stopAlarmBtn,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -296,7 +309,7 @@ private fun LockScreenAlarmContent(
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
-                    text = "Snooze 1 min",
+                    text = strings.snoozeBtn,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
