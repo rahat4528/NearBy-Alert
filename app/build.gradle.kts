@@ -33,7 +33,7 @@ val enableGoogleMaps: Boolean =
         ?.trim()?.toBooleanStrictOrNull() ?: true
 val appTitle: String =
     (project.findProperty("APP_TITLE") as? String)?.trim()
-        ?.takeIf { it.isNotEmpty() } ?: "DestinationAlarm"
+        ?.takeIf { it.isNotEmpty() } ?: "NearBy Alert"
 
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps =
@@ -54,8 +54,8 @@ android {
         applicationId = "com.destinationalarm.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.0-rc1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey

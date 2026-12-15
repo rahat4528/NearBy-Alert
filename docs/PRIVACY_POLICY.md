@@ -1,6 +1,7 @@
-# Privacy Policy — NearBy Alert (DestinationAlarm)
+# Privacy Policy — NearBy Alert
 
-**Effective Date:** December 11, 2026
+**Effective Date:** December 15, 2026
+**Package ID:** `com.destinationalarm.app`
 
 NearBy Alert ("the App") is an offline-first GPS bus-stop alarm built with strict privacy protections. Your core alarm works without accounts, without analytics SDKs, without advertisements, and without sending your live location trail to any server. An optional crowd-sourced Dhaka Bus Stops database can be toggled OFF anytime in Settings (sending 0 bytes when disabled or unconfigured). For the complete Play Console hostable version, see [docs/release/PRIVACY_POLICY.md](release/PRIVACY_POLICY.md).
 

@@ -164,7 +164,7 @@
     <string name="settings_vib_gentle">হালকা</string>
     <string name="settings_vib_off">বন্ধ</string>
     <string name="settings_gradual_title">ধীরে ধীরে ভলিউম বাড়বে</string>
-    <string name="settings_gradual_sub">১৫ সেকেন্ডে ৩০%% থেকে পূর্ণ ভলিউমে উঠবে (৬০ সে. পর সর্বোচ্চ)</string>
+    <string name="settings_gradual_sub">চালু থাকলে ৫ সেকেন্ডে ৩০%% থেকে পূর্ণ ভলিউমে উঠবে (বন্ধ থাকলে শুরু থেকেই পূর্ণ শব্দ; ৬০ সে. পর সর্বোচ্চ)</string>
     <string name="settings_prewarning_title">আগাম সতর্কবার্তা (মূল অ্যালার্মের আগে)</string>
     <string name="settings_prewarning_sub">নির্বাচিত দূরত্বের দ্বিগুণ আগে হালকা সতর্ক করে যাতে ঘুম ভেঙে নামার প্রস্তুতি নিতে পারেন</string>
     <string name="settings_section_display">প্রদর্শন, ভাষা ও ম্যাপ</string>

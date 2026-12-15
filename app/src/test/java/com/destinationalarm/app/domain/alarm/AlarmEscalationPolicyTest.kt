@@ -6,7 +6,7 @@ import org.junit.Test
 
 class AlarmEscalationPolicyTest {
     @Test
-    fun `gradual volume ramps from 30 percent up to configured volume over 15s`() {
+    fun `gradual volume ramps from 30 percent up to configured volume within 5s`() {
         val start =
             AlarmEscalationPolicy.evaluate(
                 elapsedSeconds = 0L,
@@ -19,7 +19,7 @@ class AlarmEscalationPolicyTest {
 
         val mid =
             AlarmEscalationPolicy.evaluate(
-                elapsedSeconds = 7L,
+                elapsedSeconds = 2L,
                 targetVolumePercent = 80,
                 gradualIncrease = true,
                 configuredVibration = VibrationPattern.STRONG_PULSE,
@@ -29,13 +29,14 @@ class AlarmEscalationPolicyTest {
 
         val steady =
             AlarmEscalationPolicy.evaluate(
-                elapsedSeconds = 15L,
+                elapsedSeconds = 5L,
                 targetVolumePercent = 80,
                 gradualIncrease = true,
                 configuredVibration = VibrationPattern.STRONG_PULSE,
             )
         assertThat(steady.volumeScalar).isWithin(0.001f).of(0.8f)
         assertThat(steady.isEscalated).isFalse()
+        assertThat(AlarmEscalationPolicy.RAMP_DURATION_SECONDS).isAtMost(5L)
     }
 
     @Test

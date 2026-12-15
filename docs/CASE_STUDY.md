@@ -7,7 +7,7 @@ Across Dhaka city buses and intercity coaches from Cumilla, Gazipur, or Sylhet, 
 1. **Verbal stop calls happen once—or never reach the back.** Amidst street noise, headphones, or sleep on 3-hour coach rides, passengers easily miss a conductor's single call.
 2. **Routes detour constantly without warning.** Construction, VIP roadblocks, VIP escorts, and waterlogging routinely push buses onto parallel alleys and flyovers. An alarm tied to a predicted map polyline breaks the moment a bus leaves that road.
 
-Existing stop alarms also tend to assume uninterrupted LTE connectivity, clean Pixel-like background execution, or cloud trip logging. **NearBy Alert (`DestinationAlarm`)** was designed around the opposite reality.
+Existing stop alarms also tend to assume uninterrupted LTE connectivity, clean Pixel-like background execution, or cloud trip logging. **NearBy Alert** (`com.destinationalarm.app`) was designed around the opposite reality.
 
 ---
 
@@ -33,7 +33,7 @@ To test safety rules in milliseconds on the JVM instead of waiting on slow emula
 Rather than trusting a single API, tracking pairs `TrackingForegroundService` (`START_STICKY`, `foregroundServiceType="location"`) with an independent Play Services **Geofence** backup, a 15-min WorkManager / 5-min AlarmManager **watchdog**, and boot restoration. Whenever Android 12+ background-launch restrictions prevent reviving the service automatically, the app posts `"Tap to resume your trip"` and displays a red `"TRACKING STOPPED"` banner on `HomeScreen` so users are never misled.
 
 ### Spoken Bangla (`bn-BD`) Cues & Optional Community Stops
-To wake drowsy riders faster, `NumberToBanglaFormatter` converts distances into natural Bangla phrases (`৫০০ মিটার` → `"পাঁচশ মিটার"`, `১৫০০ মিটার` → `"দেড় কিলোমিটার"`), spoken via Android `TextToSpeech` in `AlarmVoicePlayer` (`USAGE_ALARM`) when `bn-BD` voice data is installed. Bundled `res/raw/*.wav` placeholders remain debug-only (`BuildConfig.DEBUG`) until replaced by native-speaker recordings (`docs/VOICE_ASSETS.md`).
+To wake drowsy riders faster, `NumberToBanglaFormatter` converts distances into natural Bangla phrases (`৫০০ মিটার` → `"পাঁচশ মিটার"`, `১৫০০ মিটার` → `"দেড় কিলোমিটার"`), spoken via Android `TextToSpeech` in `AlarmVoicePlayer` (`USAGE_ALARM`) when `bn-BD` voice data is installed. Placeholder `voice_*.wav` clips are isolated to `app/src/debug/res/raw/` (`DebugVoiceFallbackPlayer`), while release builds bind `NoOpVoiceFallbackPlayer` with zero placeholder audio packaged ([docs/VOICE_ASSETS.md](VOICE_ASSETS.md)).
 
 For informal Dhaka bus stops missing from global maps, an optional **Supabase (Postgres + PostGIS + `pg_trgm` + RLS + Anonymous Auth)** backend syncs incrementally into Room (`community_stops`, `pending_stop_actions`) via metered-aware `WorkManager`. Switching Community Stops **OFF** reduces network traffic to **0 bytes**.
 
@@ -59,7 +59,7 @@ For informal Dhaka bus stops missing from global maps, an optional **Supabase (P
 
 - **Automated JVM & Lint Suite (`ktlintCheck`, `lintDebug`, `testDebugUnitTest`, `koverXmlReport`, `assembleDebug`)**:
   - **79 unit tests passing** (`74` in `:app`, `5` in `:shared`; `0 skipped`, `0 failures`, `0 errors`), covering `AlarmTriggerEngine`, `BackupGeofencePolicy`, 1,500-trial randomized property tests + CSV replay in `LocationPolicyTest` / `SimulatedPolicyCsvReplayTest`, `StopDeduplicatorTest`, `StopSyncPlannerTest`, `StopRepositoryOfflineFallbackTest`, `NumberToBanglaFormatterTest`, `VoiceAnnouncementSchedulerTest`, `TripControlUseCaseTest`, `GlanceWidgetStateMapperTest`, `WearBridgeTest`, and `WearProtocolCodecTest`.
-  - **Kover Coverage (`:app`)**: Overall `20.6%` line (`1743/8475`), Core Logic packages (`domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder`) `93.7%` line (`725/774`) via `./gradlew koverCoreLogicReport`.
+  - **Kover Coverage (`:app`)**: Overall `20.2%` line (`1743/8622`), Core Logic packages (`domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder`) `93.7%` line (`725/774`) via `./gradlew koverCoreLogicReport`.
 - **Debug Telemetry Isolation**: Built `src/debug` `RoomTripRecorder` + CSV/GPX exporter + Python charts (`tools/report.py`), cleanly excluded from `src/release` via `NoOpTripRecorder`.
 - **Measured Hardware Results (Pending Device Runs)**:
   - Fixed vs. adaptive battery drain (`%/hr`, `mAh`): **`[MEASURE ME]`** per [BATTERY_BENCHMARK.md](BATTERY_BENCHMARK.md).
@@ -77,4 +77,4 @@ For informal Dhaka bus stops missing from global maps, an optional **Supabase (P
 ### Next Steps
 1. Record physical Dhaka city & highway bus rides using the debug Trip Recorder (`docs/FIELD_TEST_PROTOCOL.md`) and publish charts to `docs/field-tests/`.
 2. Execute 3+3 fixed vs. adaptive `dumpsys batterystats` runs (`docs/BATTERY_BENCHMARK.md`) to populate `[MEASURE ME]` benchmarks.
-3. Replace synthesized placeholder WAVs in `app/src/main/res/raw/` with native Bangla voice recordings (`docs/VOICE_ASSETS.md`) before enabling offline raw playback in release, and cut `v1.0.0` via [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+3. Record native Bangla voice clips to enable offline pre-recorded fallback (`docs/VOICE_ASSETS.md`) and cut production Play release via [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).

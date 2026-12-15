@@ -1,5 +1,6 @@
-# NearBy Alert (`DestinationAlarm`)
+# NearBy Alert
 
+[![Android CI](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml/badge.svg)](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml)
 [![Website & Easy Guide](https://img.shields.io/badge/Website-Live%20Guide%20%26%20Demo-0EA5E9?logo=githubpages&logoColor=white)](https://rahat4528.github.io/NearBy-Alert/)
 [![Download Android APK](https://img.shields.io/badge/Download%20APK-v1.0.0%20(4.8MB)-22C55E?logo=android&logoColor=white)](https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -18,80 +19,83 @@
 
 1. **Download the APK**: [**NearBy-Alert-v1.0.0.apk (4.8 MB)**](https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk) (or visit [**GitHub Release v1.0.0**](https://github.com/rahat4528/NearBy-Alert/releases/tag/v1.0.0) with `SHA-256: 48d91472750b231a4ce7cb3f20b9346e9ae1fbac362732d235cb79d50969dad1`).
 2. **Tap & Install**: Open the downloaded APK on your phone, allow *"Install unknown apps"* for your browser if prompted once, and tap **Install**.
-3. **3-Tap Ride Setup**: Open NearBy Alert -> tap **Set Destination** (or save Home/Office) -> choose **500 m / 1 km** -> lock your screen and rest. Also open **How to Use** & **Keep It Working** inside the app if you use Xiaomi, Oppo, Vivo, Realme, or Samsung.
+3. **3-Tap Ride Setup**: Open NearBy Alert -> tap **Set Destination** (or save Home/Office) -> choose **500 m / 1 km** -> lock your screen and rest. Open **How to Use** & **Keep It Working** inside the app if you use Xiaomi, Oppo, Vivo, Realme, or Samsung.
 
 ---
 
 ## The Problem Story
 
-On highways into Dhaka and crowded local buses across the city, a conductor often announces a stop only once—or takes an unannounced detour around construction or congestion. When you fall asleep on a 3-hour ride from Cumilla or Gazipur, or lose track of landmarks in heavy traffic at night, turn-by-turn navigation isn't what you need: you need an alarm that watches **straight-line distance to your chosen stop radius**, survives aggressive Xiaomi/Oppo/Vivo/Infinix background task killers with your screen locked in your pocket, speaks approaching cues in Bangla (`bn-BD`), and wakes you up **even with zero mobile data and your phone on silent**.
+On highways into Dhaka and crowded local buses across the city, a conductor often announces a stop only once—or takes an unannounced detour around construction or congestion. When you fall asleep on a long ride or lose track of landmarks in heavy traffic at night, turn-by-turn navigation isn't what you need: you need an alarm that watches **straight-line distance to your chosen stop radius**, survives Xiaomi/Oppo/Vivo/Infinix background task killers with your screen locked in your pocket, optionally speaks approaching cues in Bangla, and wakes you up **even with mobile data off and your phone on silent**.
 
 ---
 
-## Demo & Screenshots
+## Demo & Screenshots (`images/` Placeholders)
 
-> **Demo GIF / Video Placeholder**: `[Insert docs/field-tests/demo.gif recorded following docs/DEMO_SCRIPT.md]`
+> **All files currently in [`images/`](images/README.md) are clearly labeled placeholders** so the layout renders cleanly until real phone screenshots and screen recordings are captured following [docs/release/SCREENSHOT_PLAN.md](docs/release/SCREENSHOT_PLAN.md) and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
-| Screen | What It Does | Screenshot Slot |
+![Demo GIF Placeholder](images/demo.gif)
+
+| Screen | What It Does | Preview (Placeholder) |
 | :--- | :--- | :---: |
-| **1. Home (3-Tap Entry)** | Big **Set Destination** button, honest **Live Tracking / Stopped** status banner, 1-tap Favorites (`Home`, `Office`, `University`), Recent stops, **Test Alarm**, **Reliability Setup** | `[screenshot_home.png]` |
-| **2. Map, Search & Radius Picker** | Free **OpenStreetMap** (`OsmMapProvider`) or build-flagged Google Maps, cached search (community Dhaka stops + Nominatim + offline hubs), tap/long-press pin, suggest/confirm/report community stops, `10 m–20 km` radius circle | `[screenshot_picker.png]` |
-| **3. Active Tracking & Duty-Cycle Pill** | Live straight-line map overlay, remaining distance, smoothed ETA, speed & accuracy pills, live duty-cycle badge (`LocationPolicy`), and health warning banners (`GPS off`, `Battery < 15%`, `2+ min stale fix`) | `[screenshot_tracking.png]` |
-| **4. Lock-Screen Wake-Up Alarm** | Pulsing full-screen `AlarmActivity` over lock screen, `USAGE_ALARM` siren + escalating vibration, complementary spoken Bangla (`bn-BD`) arrival cue, big **I'm Awake / Stop Alarm** and **Snooze 1 min** buttons | `[screenshot_alarm.png]` |
-| **5. Onboarding, OEM Help & Settings** | Prominent background-location disclosure, `ACTIVITY_RECOGNITION` battery-saver rationale, 6-brand **Keep It Working** guide, EN/বাংলা switcher, Voice & Community DB controls | `[screenshot_settings.png]` |
+| **1. Home (3-Tap Entry)** | Big **Set Destination** button, honest **Alarm Active / Paused** status card, 3-step guide + **How to Use**, 1-tap Favorites & Recent stops, **Test Alarm** | ![Home Screen Placeholder](images/screenshot_home.png) |
+| **2. Map, Search & Radius Picker** | Free **OpenStreetMap** (`OsmMapProvider`) or build-flagged Google Maps, cached search (offline hubs + Nominatim + optional community stops), pin drop, `10 m–20 km` circle (`< 100 m` accuracy notice) | ![Map Picker Placeholder](images/screenshot_picker.png) |
+| **3. Active Tracking & Health Status** | Live straight-line map overlay, remaining distance, smoothed ETA, speed & accuracy pills, live duty-cycle badge (`LocationPolicy`), and health warnings (`GPS off`, `Battery < 15%`, `2+ min stale fix`) | ![Live Tracking Placeholder](images/screenshot_tracking.png) |
+| **4. Lock-Screen Wake-Up Alarm** | Full-screen `AlarmActivity` over lock screen, `USAGE_ALARM` siren + escalating vibration, optional spoken Bangla cue, big **I'm Awake / Stop Alarm** and **Snooze 1 min** buttons | ![Lock-Screen Alarm Placeholder](images/screenshot_alarm.png) |
+| **5. Setup, OEM Help & Settings** | Background-location disclosure, 6-brand **Keep It Working** guide, English/বাংলা toggle, Voice, Community DB opt-in, Smartwatch toggle, and **How to Use Guide** | ![Settings & OEM Help Placeholder](images/screenshot_settings.png) |
 
 ---
 
 ## Core Features
 
-- **3-Tap Destination Setup**: Search cached places, pick a favorite/recent stop, or tap/long-press anywhere on OpenStreetMap; set preset (`1 km / 500 m / 300 m / 100 m / 10 m`) or custom (`10 m–20 km`) radius with live circle overlay and a non-blocking accuracy recommendation whenever `< 100 m` is chosen.
+- **3-Tap Destination Setup + Built-In User Guide**: Search cached places, pick a favorite/recent stop, or tap/long-press on OpenStreetMap; choose preset (`1 km / 500 m / 300 m / 100 m / 10 m`) or custom (`10 m–20 km`) radius with non-blocking accuracy guidance when `< 100 m` is chosen, plus a plain-language **How to Use** guide (`UserGuideScreen`).
 - **Route-Independent Pure Trigger Engine (`AlarmTriggerEngine`) & Geofence Guard (`BackupGeofencePolicy`)**:
   - Haversine straight-line distance (unaffected by bus route detours).
-  - Filters out noisy cell-tower fixes (`accuracy <= 0` or `> 100 m`) without breaking streaks.
-  - Double confirmation (**2 consecutive in-radius fixes**) prevents false triggers.
-  - Speed-aware early warning (`speed * 60 s > radius`) alerts fast highway buses early.
-  - Fires the final alarm **strictly once per trip**.
-  - Play Services Geofencing registers at `max(radius, 150 m)`: for `< 100 m` stops it fires the `"Approaching"` warning and boosts/restarts `TrackingForegroundService` in high-accuracy mode (leaving the final trigger to the live GPS service); for `>= 100 m` it acts as an independent final-alarm backup.
+  - Filters noisy fixes (`accuracy <= 0` or `> 100 m`) without resetting streak prematurely.
+  - Requires **2 consecutive in-radius fixes** to avoid false alarms from GPS jumps.
+  - Speed-aware early warning (`speed * 60 s > radius`) alerts fast highway buses earlier.
+  - Fires the final alarm **once per trip** (`TripControlUseCase` / `TrackingForegroundService`).
+  - Play Services Geofencing registers at `max(radius, 150 m)`: for `< 100 m` stops it posts `"Approaching"` and boosts `TrackingForegroundService` into high accuracy rather than firing the final alarm early; for `>= 100 m` it acts as an independent backup trigger.
 - **Activity-Aware, Speed-Aware GPS Duty Cycling (`LocationPolicy`)**:
-  - Uses Play Services Activity Recognition transitions (`IN_VEHICLE`, `STILL`, `WALKING`, `ON_BICYCLE`) with full fallback to speed + distance if declined.
-  - Enforces a mathematical safety ceiling based on `100 km/h` worst-case speed with a `2x` margin so distant/stationary relaxation (`45 s` only when `> 10 km` and stationary) never misses a stop.
-  - Never disables GPS on `STILL` (traffic jams) and applies asymmetric hysteresis (`2` consecutive steps to downgrade, immediate upgrade).
-- **Multi-Layer Reliability & Recovery**:
-  - Foreground location service (`foregroundServiceType="location"`) paired with an independent Play Services **Geofencing API backup**, **WorkManager/AlarmManager watchdog**, and **Boot receiver** (posts `"Tap to resume your trip"` if Android blocks background start).
-  - Honest UI: never pretends tracking is active if the OS kills it.
-- **Spoken Bangla (`bn-BD`) & English Voice Layer (`AlarmVoicePlayer`)**:
-  - Reads pure Kotlin Bangla distance words (`NumberToBanglaFormatter`: `১০০`, `৫০০`, `১ কিলোমিটার`, `দেড় কিলোমিটার`) via Android `TextToSpeech` (`bn-BD` / `en-US` voice data when installed) on `USAGE_ALARM` with temporary siren ducking and call-interruption handling. Bundled `res/raw/voice_*.wav` clips are synthesized debug-only placeholders disabled in release (`BuildConfig.DEBUG`) until studio recordings replace them (`docs/VOICE_ASSETS.md`).
-- **Optional Crowd-Sourced Dhaka Bus Stops (Supabase + PostGIS)**:
-  - Passwordless Anonymous Auth only; never uploads GPS tracks, trips, or PII.
-  - Room offline cache (`community_stops`, `pending_stop_actions`, `sync_regions`), bilingual duplicate detection (`StopDeduplicator`), `WorkManager` unmetered/battery-aware background sync, and a complete Settings opt-out toggle.
+  - Uses optional Play Services Activity Recognition transitions (`IN_VEHICLE`, `STILL`, `WALKING`, `ON_BICYCLE`) with full speed + distance fallback if declined.
+  - Enforces a safety ceiling based on `100 km/h` worst-case bus speed with a `2x` margin (`maxSafeIntervalMs`), never turns off tracking on traffic `STILL`, and applies asymmetric hysteresis.
+- **Multi-Layer Recovery**: Foreground service (`foregroundServiceType="location"`) + Play Services geofence backup + WorkManager/AlarmManager watchdog + Boot recovery notification (`"Tap to resume your trip"`).
 
-- **Optional Wear OS Companion (`:shared` + `:wear`)**: Mirrors live distance, `APPROACHING`, and `ARRIVED` wrist vibrations (`VibrationEffect`) over Wearable Data Layer (`MessageClient`, `DataClient`, `CapabilityClient`), with remote **Stop** / **Snooze** back to the phone. Zero phone dependency when no watch is paired.
-- **One-Tap Quick Access (Widget, Tile, Shortcuts)**: Jetpack Glance home-screen widget (small/medium, light/dark, EN/বাংলা, `~30 s` throttled active sync), Quick Settings `TileService` (`unlockAndRun` when locked), and top-3 dynamic launcher shortcuts sharing a single `TripControlUseCase`.
+---
+
+## Privacy & Network Behavior (Matches Actual Code)
+
+- **Active Trips Stay 100% Local**: Live GPS tracking coordinates, active trips, favorites, recents, and settings stay strictly in local Room and Preferences DataStore. The app contains **no ads**, **no user accounts**, and **no analytics SDKs**.
+- **Outbound Network Requests in `app/src/main/`** (only when triggered by optional/online actions, never required once tracking starts):
+  1. **Map Tiles**: `OsmMapProvider` fetches OpenStreetMap tiles only when viewing maps online; `GoogleMapProvider` loads Google Maps SDK tiles only when built with `ENABLE_GOOGLE_MAPS=true` and `MAPS_API_KEY`.
+  2. **Online Stop Search / Reverse Geocoding**: `CompositeGeocodingProvider` queries OSM Nominatim (rate-limited at `1,100 ms`) or Google Places (`MAPS_API_KEY`) and caches results in Room (`cached_geocodes`); offline hubs and saved stops require zero internet.
+  3. **Optional Community Dhaka Bus Stops**: Off or unconfigured by default unless `SUPABASE_URL`/`SUPABASE_ANON_KEY` are configured and enabled in Settings (`OkHttpSupabaseStopService`, `SupabaseAuthManager`). When enabled and online, it sends coarse map bounding boxes, voluntary stop additions/votes/reports, and a passwordless anonymous auth UUID—never trip tracks or personal info. Switching it off in Settings stops all community sync (`0` bytes uploaded) and works offline from Room.
 
 ---
 
 ## Architecture Overview
 
-Built on Clean Architecture layers across 3 Gradle modules (`:app`, `:shared`, `:wear`):
+Built with **MVVM + Clean Architecture** across **3 Gradle modules**, strictly separating the offline core alarm pipeline from optional enhancements:
 
-```text
-app/src/main/java/com/destinationalarm/app/
-├── domain/        # Pure Kotlin (0 Android deps): AlarmTriggerEngine, LocationPolicy,
-│                  # StopDeduplicator, StopSyncPlanner, NumberToBanglaFormatter,
-│                  # VoiceAnnouncementScheduler, TrackingHealthEvaluator, TripControlUseCase
-├── data/          # Room, DataStore, OkHttp Supabase REST/RPC, PlayServicesWearBridge, Quick Access
-├── service/       # TrackingForegroundService, AlarmPlaybackService, AlarmVoicePlayer,
-│                  # GeofenceManager, TrackingWatchdogWorker, TripQuickSettingsTileService,
-│                  # WearPhoneListenerService, ActivityRecognitionManager, BootCompletedReceiver
-├── quickaccess/   # NearByGlanceWidget (Jetpack Glance AppWidget)
-├── ui/            # Jetpack Compose Material 3 screens + ViewModels + MapProvider abstraction
-└── di/            # Hilt SingletonComponent bindings
-shared/            # Pure Wear Data Layer protocol constants, codec, and deduplicator (:shared)
-wear/              # Optional Compose for Wear OS companion (:wear)
-```
+### Modules
+| Module | Role | Min SDK | Key Contents |
+| :--- | :--- | :---: | :--- |
+| **`:app`** | Primary Android phone app | 26 | `domain/` (pure Kotlin logic), `data/` (Room, DataStore, OkHttp, Wear bridge), `service/`, `quickaccess/`, `ui/` (Jetpack Compose Material 3 + `MapProvider`), `di/` (Hilt), plus `src/debug` Trip Recorder vs `src/release` no-op bindings |
+| **`:shared`** | Shared Wear Data Layer protocol | 26 | `WearContract` paths/capabilities, `WearProtocolCodec`, `WearEventDeduplicator` (pure JVM-testable contracts shared by phone and watch) |
+| **`:wear`** | Optional Wear OS companion app | 30 | `WearAlertListenerService`, `WearHapticController`, `WearMainActivity`, `WearPhoneCommandSender` (phone works identically when no watch exists) |
 
-- **Deep Dive & 5 Mermaid Diagrams**: See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-- **Architectural Decision Records**: See [docs/decisions/](docs/decisions/README.md) and [DECISIONS.md](DECISIONS.md).
+### Core Offline Pipeline vs. Optional Modules
+- **Required Offline Alarm Pipeline**: `DestinationPickerScreen` / `TripControlUseCase` -> Room (`DestinationEntity`) -> `TrackingForegroundService` (`FusedLocationProviderClient` + `LocationPolicy` + `AlarmTriggerEngine`) + `GeofenceManager` (`BackupGeofencePolicy`) + `TrackingWatchdogWorker` -> `AlarmPlaybackService` (`USAGE_ALARM`) + `AlarmActivity`. Works with zero network, locked screen, and all optional toggles off.
+- **Optional / Toggleable Modules** (zero impact on core reliability when absent, denied, or disabled):
+  - **Google Maps / Places (`ENABLE_GOOGLE_MAPS`)**: Build-flagged alternative behind `MapProvider` / `GeocodingProvider`; defaults cleanly to OSMDroid + offline hubs.
+  - **Community Bus Stops (`settings.communityStopsEnabled`)**: Room cache + background `CommunityStopSyncWorker` (`UNMETERED` + battery-not-low constraints) to optional Supabase/PostGIS RPCs.
+  - **Spoken Bangla & English Voice (`AlarmVoicePlayer`)**: Optional Android `TextToSpeech` (`bn-BD` / `en-US`) with `NumberToBanglaFormatter` + `VoiceAnnouncementScheduler`. Synthesized placeholder `.wav` clips live only in `app/src/debug/res/raw/` (`DebugVoiceFallbackPlayer`), while release builds bind `NoOpVoiceFallbackPlayer` with zero placeholder audio clips packaged ([docs/VOICE_ASSETS.md](docs/VOICE_ASSETS.md)).
+  - **Activity Recognition (`ACTIVITY_RECOGNITION`)**: Optional permission checked by `ActivityRecognitionManager`; falls back to speed/distance polling if declined.
+  - **Wear OS Companion (`WearBridge`)**: `CapabilityClient` check mirrors `APPROACHING` / `ARRIVED` / distance only if a paired Wear device is reachable, failing silently after short retry.
+  - **Quick-Access Surfaces**: Jetpack Glance `NearByGlanceWidget`, `TripQuickSettingsTileService` (`unlockAndRun`), and top-3 launcher shortcuts sharing `TripControlUseCase`.
+  - **Debug Trip Recorder (`src/debug` only)**: `RoomTripRecorder` + `TripLogScreen` + CSV/GPX exporter for `tools/report.py` (`NoOpTripRecorder` in release builds).
+
+- **Deep Dive & 5 Mermaid Diagrams**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Architectural Decisions**: [docs/decisions/](docs/decisions/README.md) & [DECISIONS.md](DECISIONS.md)
 
 ---
 
@@ -100,12 +104,12 @@ wear/              # Optional Compose for Wear OS companion (:wear)
 | Layer | Technology |
 | :--- | :--- |
 | **Language & UI** | Kotlin (`2.0.21`), Jetpack Compose (Material 3), English (`values`) + বাংলা (`values-bn`) |
-| **Architecture & DI** | MVVM + Clean Architecture packages, Hilt (`2.52`), Kotlin Coroutines & StateFlow |
+| **Architecture & DI** | MVVM + Clean Architecture packages (`:app`, `:shared`, `:wear`), Hilt (`2.52`), Coroutines & StateFlow |
 | **Location & Activity** | `FusedLocationProviderClient`, Geofencing API, Activity Recognition Transition API |
 | **Maps & Geocoding** | Swappable `MapProvider` (OSMDroid `6.1.20` default, optional Google Maps SDK), cached OSM Nominatim (`1,100 ms` throttle) + offline Dhaka presets |
-| **Persistence & Background** | Room (`2.6.1`), Preferences DataStore (`1.1.1`), WorkManager (`2.10.0`), AlarmManager |
+| **Persistence & Background** | Room (`2.6.1`), Preferences DataStore (`1.1.1`), WorkManager (`2.10.0`), AlarmManager, Jetpack Glance |
 | **Optional Community Backend** | Supabase (PostgreSQL + PostGIS + `pg_trgm` + Row Level Security + Anonymous Auth), OkHttp (`4.12.0`) |
-| **Speech & Audio** | Android `TextToSpeech` (`bn-BD` / `en-US`), `AudioAttributes.USAGE_ALARM`, `MediaPlayer` + `VibrationEffect` (debug-only `res/raw` placeholders disabled in release) |
+| **Speech & Audio** | Android `TextToSpeech` (`bn-BD` / `en-US`), `AudioAttributes.USAGE_ALARM`, `MediaPlayer` + `VibrationEffect` (debug-only raw placeholders isolated from release) |
 | **Quality & Tooling** | JUnit4, MockK, Google Truth, Turbine, Coroutines Test, ktlint (`12.1.2`), Kover (`0.9.1`), Android Lint, Python (`tools/report.py`) |
 
 ---
@@ -113,61 +117,47 @@ wear/              # Optional Compose for Wear OS companion (:wear)
 ## Build, Run & Test
 
 ### 1. Prerequisites & Configuration
-- JDK 17 (Temurin 17 recommended) and Android SDK (`compileSdk = 35`, `minSdk = 26`).
-- Copy [local.properties.example](local.properties.example) to gitignored `local.properties` and set `sdk.dir`. Leave `MAPS_API_KEY`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` blank to run completely offline with free OpenStreetMap.
-- Rename the app from a single config property (`APP_TITLE`) or toggle Google Maps (`ENABLE_GOOGLE_MAPS`) in `gradle.properties`. See [docs/SETUP_AND_RELEASE.md](docs/SETUP_AND_RELEASE.md) and [supabase/README.md](supabase/README.md).
+- JDK 17 and Android SDK (`compileSdk = 35`, `minSdk = 26`).
+- Copy [local.properties.example](local.properties.example) to gitignored `local.properties` and set `sdk.dir`. Leave `MAPS_API_KEY`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY` blank to run offline with free OpenStreetMap.
+- Change the app title from a single config property (`APP_TITLE`) or toggle Google Maps (`ENABLE_GOOGLE_MAPS`) in `gradle.properties`. See [docs/SETUP_AND_RELEASE.md](docs/SETUP_AND_RELEASE.md) and [supabase/README.md](supabase/README.md).
 
 ### 2. Verification Commands
 ```bash
 # Style check, Android Lint, all unit tests, Kover dual coverage reports, and debug APK
-./gradlew ktlintCheck lintDebug testDebugUnitTest koverXmlReport koverCoreLogicReport assembleDebug --no-daemon
+./gradlew ktlintCheck lintDebug testDebugUnitTest :shared:testDebugUnitTest koverXmlReport koverCoreLogicReport assembleDebug --no-daemon
 
-# End-to-end mock-GPS instrumentation test (requires emulator or real phone; see docs/TESTING_CHECKLIST.md)
+# End-to-end mock-GPS instrumentation test (requires emulator or real phone; see TESTING.md)
 ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.destinationalarm.app.MockLocationTripTest --no-daemon
 
-# Python field-test report parser tests
+# Python field-test report parser tests (requires tools/requirements.txt)
 python -m unittest discover -s tools -p "test_*.py" -v
 
-# Signed release bundle (requires keystore.properties)
-./gradlew bundleRelease
+# Signed release APK / bundle (requires gitignored keystore.properties)
+./gradlew assembleRelease bundleRelease
 ```
 
 ---
 
-## Field-Test & Battery Benchmark Summary
+## Test, Coverage & Measurement Summary
 
-All empirical field rides and on-device battery runs are marked `[MEASURE ME]` until recorded on physical hardware using the debug-only Trip Recorder (`tools/report.py`) and `adb shell dumpsys batterystats`:
-
-| Check / Artifact | Measured Result | Protocol / Evidence |
+| Check / Benchmark | Latest Observed Result | Procedure / Evidence |
 | :--- | :--- | :--- |
-| **Automated JVM Suite** | **79 unit tests passing** (`74` in `:app`, `5` in `:shared`; `0` skipped, `0 failures`, `0 errors`), `ktlintCheck` + `lintDebug` + `assembleDebug` + `assembleRelease` green | Latest local Gradle run on `main` |
-| **Kover Coverage (Overall `:app`)** | **`20.2%` line** (`1743/8622`), **`18.5%` branch** (`514/2777`) | All non-generated classes across `ui/`, `service/`, `data/`, `quickaccess/`, `debug/`, and `domain/` (excludes Hilt/Room/`R`/`BuildConfig` generated code only) |
-| **Kover Coverage (Core Logic)** | **`93.7%` line** (`725/774`), **`85.4%` branch** (`276/323`) | `./gradlew koverCoreLogicReport` aggregating `domain/tracking` (`93.0%`), `domain/util` (`95.7%`), `domain/voice` (`96.3%`), and `domain/recorder` (`92.1%`) |
-| **Instrumented E2E (`MockLocationTripTest`)** | `[UNVERIFIED ON DEVICE]` (compiles cleanly via `:app:compileDebugAndroidTestKotlin`) | Drives real `TrackingForegroundService` + `WatchdogRecoveryHelper` (`docs/TESTING_CHECKLIST.md`) |
-| **Fixed vs. Adaptive Battery Drain (`%/hr`)** | `[MEASURE ME]` | [docs/BATTERY_BENCHMARK.md](docs/BATTERY_BENCHMARK.md) |
-| **Real Dhaka Bus Ride Lead Time & Gaps** | `[MEASURE ME]` (JVM policy CSV replay verified in `SimulatedPolicyCsvReplayTest`) | [docs/FIELD_TEST_PROTOCOL.md](docs/FIELD_TEST_PROTOCOL.md) |
-| **OEM Kill-Survival Matrix (6 Brands)** | `[MEASURE ME]` per physical device (`docs/TESTING_CHECKLIST.md`) | [docs/TESTING_CHECKLIST.md](docs/TESTING_CHECKLIST.md) |
-
----
-
-## Roadmap
-
-- Execute multi-ride physical field tests across Dhaka city routes & intercity corridors (`docs/FIELD_TEST_PROTOCOL.md`) and publish charts in `docs/field-tests/`.
-- Run 3+3 fixed vs. adaptive battery benchmarks using `dumpsys batterystats` & Perfetto (`docs/BATTERY_BENCHMARK.md`).
-- Replace synthesized fallback chimes in `app/src/main/res/raw/` with native Bangla studio voice clips (`docs/VOICE_ASSETS.md`).
-- Deploy production Supabase + PostGIS project (`supabase/`) and ship `v1.0.0` via [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md).
+| **Automated JVM Unit Tests** | **81 passing** (`76` in `:app`, `5` in `:shared`; `0` skipped, `0` failures, `0` errors) | `./gradlew testDebugUnitTest :shared:testDebugUnitTest` |
+| **Code Quality & Builds** | **`ktlintCheck`, `lintDebug`, `lintVitalRelease`, `assembleDebug`, `assembleRelease`, `bundleRelease` green** | Signed `1.0.0-rc1` APK (`4.7 MB`, `0` placeholder `.wav` files bundled) |
+| **Kover Coverage (Overall `:app`)** | **`20.6%` line** (`1778/8636`), **`18.9%` branch** (`514/2725`) | `./gradlew koverXmlReport` (excludes generated Hilt/Room/`R`/`BuildConfig` classes) |
+| **Kover Coverage (Core Logic)** | **`93.7%` line** (`725/774`), **`85.4%` branch** (`276/323`) | `./gradlew koverCoreLogicReport` (`domain/tracking` `93.0%`, `domain/util` `95.7%`, `domain/voice` `96.3%`, `domain/recorder` `92.1%`) |
+| **Instrumented E2E (`MockLocationTripTest`)** | **Not yet run on device/emulator** (compiles cleanly via `compileDebugAndroidTestKotlin`) | See [TESTING.md](TESTING.md) |
+| **Battery Drain (`% / hr`, Fixed vs. Adaptive)** | **Not yet measured** | Run `adb shell dumpsys batterystats --reset` before a 1-hr+ screen-off trip, then extract `adb shell dumpsys batterystats --charged com.destinationalarm.app` per [TESTING.md](TESTING.md#6-battery-usage-measurement-procedure) and [docs/BATTERY_BENCHMARK.md](docs/BATTERY_BENCHMARK.md) |
+| **Real Dhaka Bus Ride Field Metrics & OEM Matrix** | **Not yet measured** (`tools/` Python tests require `matplotlib` / `pandas` installed from `tools/requirements.txt`) | [docs/FIELD_TEST_PROTOCOL.md](docs/FIELD_TEST_PROTOCOL.md) & [docs/TESTING_CHECKLIST.md](docs/TESTING_CHECKLIST.md) |
 
 ---
 
 ## Documentation Index
 
-- [Architecture & Mermaid Diagrams](docs/ARCHITECTURE.md)
-- [Case Study (~1,200 words)](docs/CASE_STUDY.md)
-- [Architecture Decision Records (`docs/decisions/`)](docs/decisions/README.md) & [Full Decision Log](DECISIONS.md)
-- [Privacy, Data Model & Threat Model](docs/PRIVACY.md) | [Play Store Privacy Policy](docs/PRIVACY_POLICY.md) | [Background Location & FSI Justification](docs/PLAY_STORE_BACKGROUND_LOCATION.md)
-- [Battery Benchmark Protocol](docs/BATTERY_BENCHMARK.md) | [Field-Test Ride Protocol](docs/FIELD_TEST_PROTOCOL.md) | [Voice Assets & Audio Checklist](docs/VOICE_ASSETS.md)
-- [90s Demo Video Script](docs/DEMO_SCRIPT.md) | [Portfolio & Resume Copy](docs/PORTFOLIO_COPY.md) | [Technical Interview Prep](docs/INTERVIEW_PREP.md)
-- [Release Checklist (`v1.0.0`)](docs/RELEASE_CHECKLIST.md) | [Setup & Release Guide](docs/SETUP_AND_RELEASE.md) | [Contributing](CONTRIBUTING.md)
+- [Architecture & Mermaid Diagrams](docs/ARCHITECTURE.md) | [Decision Log](DECISIONS.md) | [ADRs](docs/decisions/README.md)
+- [Testing Guide & Battery Measurement Procedure](TESTING.md) | [Battery Benchmark Protocol](docs/BATTERY_BENCHMARK.md) | [Field-Test Protocol](docs/FIELD_TEST_PROTOCOL.md)
+- [Privacy & Threat Model](docs/PRIVACY.md) | [Play Store Release Docs](docs/release/RELEASE_CHECKLIST.md) | [Voice Assets](docs/VOICE_ASSETS.md)
+- [Case Study](docs/CASE_STUDY.md) | [90s Demo Script](docs/DEMO_SCRIPT.md) | [Contributing](CONTRIBUTING.md) | [Changelog](CHANGELOG.md)
 
 ## License
 
