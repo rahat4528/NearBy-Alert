@@ -4,34 +4,32 @@ Everything automated (code, unit tests, R8 build checks, documentation honesty s
 
 ---
 
-## 1. Authorize GitHub Actions CI (2 Minutes)
-Because GitHub OAuth requires the `workflow` scope to push `.github/workflows/*.yml`:
+## 1. Authorize GitHub Actions CI & Tag Release Workflow (2 Minutes)
+Because GitHub OAuth requires the `workflow` scope to push `.github/workflows/*.yml` (`.github/workflows/ci.yml` and `.github/workflows/release.yml` are already committed locally on `release-candidate`):
 1. In your terminal:
    ```powershell
    gh auth refresh -h github.com -s workflow
-   git checkout release-candidate
-   git checkout hardening-2 -- .github/workflows/ci.yml .github/workflows/release.yml
-   git commit -m "ci: enable GitHub Actions CI and tag release workflows"
    git push origin release-candidate
    ```
-2. Wait for **Android CI** to go green on Pull Request **#8** (`repo-polish` / `release-candidate` -> `main`), then merge to `main`.
+2. Wait for **Android CI** to go green on Pull Request **#9** (`release-candidate` -> `main`), then merge to `main`.
 
 ---
 
-## 2. Supply Your Permanent Release Upload Keystore
-*(Never commit `.jks` or `keystore.properties` — both are gitignored.)*
-1. Generate or copy your permanent upload `.jks` outside the repo backup directory (see [`docs/SETUP_AND_RELEASE.md`](SETUP_AND_RELEASE.md)):
+## 2. Create & Wire Your Permanent Release Upload Keystore
+*(Follow full details, backup rules, and Play App Signing notes in [`docs/SIGNING.md`](SIGNING.md) — never commit `.jks` or `keystore.properties`.)*
+1. Create your real upload `.jks` **outside** this repo folder (interactive prompt keeps passwords out of shell history):
    ```powershell
-   keytool -genkeypair -v -keystore release-keystore.jks -storetype PKCS12 -alias nearby_alert_upload -keyalg RSA -keysize 2048 -validity 10000
+   New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.android-keys" | Out-Null
+   keytool -genkeypair -v -keystore "$env:USERPROFILE\.android-keys\nearby-alert-upload.jks" -storetype PKCS12 -alias nearby_alert_upload -keyalg RSA -keysize 4096 -validity 10000
    ```
-2. Update `keystore.properties` (from [`keystore.properties.example`](../keystore.properties.example)) with your real `storeFile`, `storePassword`, `keyAlias`, and `keyPassword`.
-3. Build signed AAB & APK + SHA-256:
+2. Export public fingerprints to `%USERPROFILE%\.android-keys\nearby-alert-fingerprints.txt`, copy `keystore.properties.example` -> `keystore.properties`, and fill in your external `.jks` path + credentials. (Also remove any old temporary test `.jks` file from your working directory if unused.)
+3. Build signed AAB & APK locally and verify signatures with `scripts/verify-signing.ps1`:
    ```powershell
-   .\gradlew.bat bundleRelease assembleRelease --no-daemon
-   Get-FileHash app\build\outputs\apk\release\app-release.apk -Algorithm SHA256
+   .\gradlew.bat bundleRelease assembleRelease -PREQUIRE_RELEASE_SIGNING=true --no-daemon
+   .\scripts\verify-signing.ps1 app\build\outputs\apk\release\app-release.apk
+   .\scripts\verify-signing.ps1 app\build\outputs\bundle\release\app-release.aab
    ```
-4. If using GitHub tag releases (`release.yml`), add secrets in **GitHub -> Settings -> Secrets and variables -> Actions**:
-   `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (and optional `MAPS_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`).
+4. For automated GitHub tag releases (`v*`), add secrets `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` under **GitHub -> Settings -> Secrets and variables -> Actions** (and optionally `MAPS_API_KEY`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`). See [`docs/SIGNING.md`](SIGNING.md#6-github-actions-secrets-v-tag-releases) to copy base64 directly to clipboard.
 
 ---
 

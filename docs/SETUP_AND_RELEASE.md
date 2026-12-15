@@ -32,19 +32,22 @@ This automatically updates `resValue("string", "app_name", ...)` and `BuildConfi
 
 ## 2. Generate a Release Upload Keystore
 
-Run once (store the `.jks` file and passwords safely outside Git):
-```bash
-keytool -genkeypair -v \
-  -keystore release-keystore.jks \
-  -alias nearby_alert_upload \
-  -keyalg RSA \
-  -keysize 2048 \
+*(Full backup, Play App Signing, and fingerprint instructions live in [`docs/SIGNING.md`](SIGNING.md).)*  
+Run once **outside the Git repo folder** (interactive prompt keeps passwords out of shell history):
+```powershell
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.android-keys" | Out-Null
+keytool -genkeypair -v `
+  -keystore "$env:USERPROFILE\.android-keys\nearby-alert-upload.jks" `
+  -storetype PKCS12 `
+  -alias nearby_alert_upload `
+  -keyalg RSA `
+  -keysize 4096 `
   -validity 10000
 ```
 
 Create `keystore.properties` (gitignored) from `keystore.properties.example`:
 ```properties
-storeFile=release-keystore.jks
+storeFile=C:/Users/YOUR_USER/.android-keys/nearby-alert-upload.jks
 storePassword=YOUR_STORE_PASSWORD
 keyAlias=nearby_alert_upload
 keyPassword=YOUR_KEY_PASSWORD
