@@ -135,6 +135,7 @@ class SystemHealthMonitor
                     lastValidFixTimestampMs = trackingState.lastValidFixTimestampMs,
                     trackingStartedTimestampMs = trackingStartedTimestampMs,
                     nowMs = System.currentTimeMillis(),
+                    canUseFullScreenIntent = status.canUseFullScreenIntent,
                 ),
             )
         }

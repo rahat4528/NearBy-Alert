@@ -7,11 +7,19 @@ import com.destinationalarm.app.data.repository.CompositeGeocodingProvider
 import com.destinationalarm.app.data.repository.DestinationRepositoryImpl
 import com.destinationalarm.app.data.repository.SettingsRepositoryImpl
 import com.destinationalarm.app.data.repository.StopRepositoryImpl
+import com.destinationalarm.app.data.trip.AndroidQuickAccessSyncGateway
+import com.destinationalarm.app.data.trip.AndroidTripRuntimeGateway
+import com.destinationalarm.app.data.wear.PlayServicesWearBridge
+import com.destinationalarm.app.data.wear.PlayServicesWearDataLayerGateway
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.GeocodingProvider
 import com.destinationalarm.app.domain.repository.LocationProvider
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.repository.StopRepository
+import com.destinationalarm.app.domain.trip.QuickAccessSyncGateway
+import com.destinationalarm.app.domain.trip.TripRuntimeGateway
+import com.destinationalarm.app.domain.wear.WearBridge
+import com.destinationalarm.app.domain.wear.WearDataLayerGateway
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -44,4 +52,20 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindStopRepository(impl: StopRepositoryImpl): StopRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindWearDataLayerGateway(impl: PlayServicesWearDataLayerGateway): WearDataLayerGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindWearBridge(impl: PlayServicesWearBridge): WearBridge
+
+    @Binds
+    @Singleton
+    abstract fun bindTripRuntimeGateway(impl: AndroidTripRuntimeGateway): TripRuntimeGateway
+
+    @Binds
+    @Singleton
+    abstract fun bindQuickAccessSyncGateway(impl: AndroidQuickAccessSyncGateway): QuickAccessSyncGateway
 }

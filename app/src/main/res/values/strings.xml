@@ -113,7 +113,8 @@
     <string name="onboarding_action_open_settings">Open Settings</string>
     <string name="onboarding_continue">Continue to App</string>
     <string name="onboarding_bg_disclosure_title">Background Location Disclosure</string>
-    <string name="onboarding_bg_disclosure_body">NearBy Alert collects location data in the background to monitor your distance to your chosen bus stop and trigger your wake-up alarm even when the screen is off, the phone is in your pocket, or the app is not open on screen.\n\nAll location data stays strictly on your device and is never shared or uploaded.</string>
+    <string name="onboarding_bg_disclosure_body">NearBy Alert collects precise and background location data ONLY while a bus trip alarm is active, so it can monitor distance to your chosen stop and trigger your wake-up alarm even when the screen is off, the phone is in your pocket, or the app is not open on screen.\n\nAll location tracking data stays strictly on your device and is never shared or uploaded.</string>
+    <string name="onboarding_bg_disclosure_body_with_community">NearBy Alert collects precise and background location data ONLY while a bus trip alarm is active, to monitor distance to your chosen stop and trigger your wake-up alarm even when the screen is off or in your pocket.\n\nYour trip GPS trail stays strictly on your device and is never uploaded. Only if you keep the optional Community Bus Stops database enabled are coarse map bounding boxes and voluntary stop suggestions sent anonymously (disable anytime in Settings).</string>
 
     <!-- OEM Help -->
     <string name="oem_help_title">Keep It Working</string>
@@ -184,6 +185,28 @@
     <string name="settings_map_google_no_key">Google (Disabled / No Key)</string>
     <string name="settings_section_reliability">Background Reliability</string>
     <string name="settings_permissions_checklist">Permissions &amp; Battery Checklist</string>
+    <string name="settings_wear_title">Alert My Watch (Wear OS)</string>
+    <string name="settings_wear_sub">Vibrates a paired Wear OS watch on approach and arrival. Phone alarm always works even without a watch.</string>
+
+    <!-- Spoken Voice Announcements (Native-speaker review: edit spoken templates freely) -->
+    <string name="voice_spoken_threshold_bn">আপনার গন্তব্য %1$s দূরে</string>
+    <string name="voice_spoken_threshold_en">Your destination is %1$s away</string>
+    <string name="voice_spoken_arrival_bn">আপনার গন্তব্য এসে গেছে। নামার জন্য প্রস্তুত হোন।</string>
+    <string name="voice_spoken_arrival_en">You have arrived at your destination. Please get ready to get off.</string>
+    <string name="voice_spoken_preview_bn">আপনার গন্তব্য পাঁচশ মিটার দূরে। নামার জন্য প্রস্তুত থাকুন।</string>
+    <string name="voice_spoken_preview_en">Voice preview: your destination is 500 meters away. Please get ready to get off.</string>
+    <string name="settings_section_voice">Voice Announcements</string>
+    <string name="settings_voice_toggle">Spoken Stop Announcements</string>
+    <string name="settings_voice_sub">Plays Bangla or English voice cues alongside the alarm &amp; vibration (never replaces the alarm).</string>
+    <string name="settings_voice_language">Announcement Language</string>
+    <string name="settings_voice_lang_bn">Bangla (bn-BD)</string>
+    <string name="settings_voice_lang_en">English</string>
+    <string name="settings_voice_rate">Speech Rate: %1$s</string>
+    <string name="settings_voice_thresholds">Announcement Thresholds</string>
+    <string name="settings_voice_preview">Preview Voice</string>
+    <string name="settings_voice_bn_ready">Bangla offline TTS voice ready</string>
+    <string name="settings_voice_bn_missing">Bangla TTS voice missing — tap below to install (bundled audio fallback active offline)</string>
+    <string name="settings_voice_install_data">Install Bangla TTS Voice Data</string>
 
     <!-- Debug Trip Recorder -->
     <string name="settings_debug_trip_log">Debug: Trip Recorder &amp; Log</string>
@@ -207,4 +230,28 @@
     <string name="action_not_now">Not Now</string>
     <string name="action_fix">Fix</string>
     <string name="action_delete">Delete</string>
+    <string name="safety_disclaimer_note">Do not rely on this app as your only way to reach your stop.</string>
+
+    <!-- Quick Access: Widget, Quick Settings Tile, Shortcuts -->
+    <string name="widget_name">NearBy Quick Stop</string>
+    <string name="widget_description">Start a favorite bus stop alarm or cancel an active trip in one tap.</string>
+    <string name="widget_permissions_needed">Permissions needed — tap to grant location</string>
+    <string name="widget_gps_disabled">GPS is off — tap to enable location</string>
+    <string name="widget_paused_title">Paused: %1$s</string>
+    <string name="widget_paused_tap">Tracking stopped — tap to resume</string>
+    <string name="widget_empty_favorites">Tap to set destination</string>
+    <string name="widget_cancel">Cancel</string>
+    <string name="widget_resume">Resume</string>
+    <string name="tile_label">Bus Alarm</string>
+    <string name="tile_set_destination">Set destination</string>
+    <string name="tile_start_favorite">Start: %1$s</string>
+    <string name="tile_unavailable">Location needed</string>
+    <string name="tile_cancel_dialog_title">Cancel Bus Stop Alarm?</string>
+    <string name="tile_cancel_dialog_body">Stop live GPS tracking for %1$s?</string>
+    <string name="tile_cancel_confirm">Cancel Trip</string>
+    <string name="tile_keep_tracking">Keep Tracking</string>
+    <string name="settings_add_qs_tile">Add Quick Settings Tile</string>
+    <string name="settings_add_qs_tile_manual">Swipe down Quick Settings twice, tap Edit (pencil), and drag "Bus Alarm" into active tiles.</string>
+    <string name="settings_add_qs_tile_added">Quick Settings tile added!</string>
+    <string name="shortcut_long_label">Start alarm: %1$s</string>
 </resources>

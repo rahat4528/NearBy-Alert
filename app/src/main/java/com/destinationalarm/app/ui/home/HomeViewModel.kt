@@ -12,6 +12,9 @@ import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.tracking.TrackingState
+import com.destinationalarm.app.domain.trip.QuickAccessSyncGateway
+import com.destinationalarm.app.domain.trip.StartTripResult
+import com.destinationalarm.app.domain.trip.TripControlUseCase
 import com.destinationalarm.app.service.ProductionAlarmDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,6 +41,8 @@ class HomeViewModel
         private val settingsRepository: SettingsRepository,
         private val sessionManager: TrackingSessionManager,
         private val alarmDispatcher: ProductionAlarmDispatcher,
+        private val tripControlUseCase: TripControlUseCase,
+        private val quickAccessSyncGateway: QuickAccessSyncGateway,
     ) : ViewModel() {
         val uiState: StateFlow<HomeUiState> =
             combine(
@@ -67,9 +72,14 @@ class HomeViewModel
             onStarted: () -> Unit,
         ) {
             viewModelScope.launch {
-                val savedId = destinationRepository.setActiveAlarm(destination)
-                sessionManager.startTrackingService(context, savedId)
-                onStarted()
+                val res =
+                    tripControlUseCase.startTrip(
+                        destinationId = destination.id,
+                        useLastUsedRadius = false,
+                    )
+                if (res is StartTripResult.Started || res is StartTripResult.RequiresForegroundUiRoute) {
+                    onStarted()
+                }
             }
         }
 
@@ -77,7 +87,12 @@ class HomeViewModel
             context: Context,
             destination: Destination,
         ) {
-            sessionManager.startTrackingService(context, destination.id)
+            viewModelScope.launch {
+                tripControlUseCase.startTrip(
+                    destinationId = destination.id,
+                    useLastUsedRadius = false,
+                )
+            }
         }
 
         fun triggerTestAlarm() {
@@ -86,8 +101,7 @@ class HomeViewModel
 
         fun clearActiveAlarm(context: Context) {
             viewModelScope.launch {
-                sessionManager.stopTrackingService(context)
-                destinationRepository.clearActiveAlarm()
+                tripControlUseCase.cancelTrip()
             }
         }
 
@@ -98,12 +112,14 @@ class HomeViewModel
                     isFavorite = false,
                     label = null,
                 )
+                quickAccessSyncGateway.refreshQuickAccessSurfaces()
             }
         }
 
         fun deleteDestination(destination: Destination) {
             viewModelScope.launch {
                 destinationRepository.deleteDestination(destination.id)
+                quickAccessSyncGateway.refreshQuickAccessSurfaces()
             }
         }
 

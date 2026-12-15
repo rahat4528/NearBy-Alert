@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NearBy Watch</string>
+    <string name="wear_standby_title">NearBy Watch</string>
+    <string name="wear_standby_subtitle">Start an alarm on your phone to mirror alerts on your wrist.</string>
+    <string name="wear_status_tracking">TRACKING</string>
+    <string name="wear_status_approaching">APPROACHING</string>
+    <string name="wear_status_arrived">ARRIVED</string>
+    <string name="wear_status_disconnected">BT LOST • CHECK PHONE</string>
+    <string name="wear_battery_low">Watch battery %1$d%%</string>
+    <string name="wear_stop">STOP</string>
+    <string name="wear_snooze">Snooze 1m</string>
+    <string name="wear_phone_unreachable">Phone out of Bluetooth range — stop alarm on phone too</string>
+    <string name="wear_distance_m">%1$d m left</string>
+    <string name="wear_distance_km">%1$.1f km left</string>
+    <string name="wear_waiting_gps">Waiting for distance…</string>
+</resources>

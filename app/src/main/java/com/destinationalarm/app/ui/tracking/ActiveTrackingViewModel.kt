@@ -11,15 +11,13 @@ import com.destinationalarm.app.domain.model.AppSettings
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.tracking.TrackingState
-import com.destinationalarm.app.service.GeofenceManager
-import com.destinationalarm.app.service.TrackingWatchdogScheduler
+import com.destinationalarm.app.domain.trip.TripControlUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -40,8 +38,7 @@ class ActiveTrackingViewModel
         private val destinationRepository: DestinationRepository,
         settingsRepository: SettingsRepository,
         private val systemHealthMonitor: SystemHealthMonitor,
-        private val geofenceManager: GeofenceManager,
-        private val watchdogScheduler: TrackingWatchdogScheduler,
+        private val tripControlUseCase: TripControlUseCase,
     ) : ViewModel() {
         private val liveWarnings = MutableStateFlow<List<HealthWarning>>(emptyList())
 
@@ -91,11 +88,14 @@ class ActiveTrackingViewModel
 
         fun ensureTrackingStarted(context: Context) {
             viewModelScope.launch {
-                val current = sessionManager.trackingState.value
-                if (!current.isTracking) {
-                    val active = destinationRepository.observeActiveAlarm().first()
-                    if (active != null) {
-                        sessionManager.startTrackingService(context, active.id)
+                val tripState = tripControlUseCase.getTripState()
+                if (!tripState.isTracking) {
+                    val activeId = tripState.activeDestination?.id
+                    if (activeId != null) {
+                        tripControlUseCase.startTrip(
+                            destinationId = activeId,
+                            useLastUsedRadius = false,
+                        )
                     }
                 }
                 refreshHealthWarnings()
@@ -107,10 +107,7 @@ class ActiveTrackingViewModel
             onCancelled: () -> Unit,
         ) {
             viewModelScope.launch {
-                sessionManager.stopTrackingService(context)
-                geofenceManager.unregisterBackupGeofence()
-                watchdogScheduler.cancelWatchdog()
-                destinationRepository.clearActiveAlarm()
+                tripControlUseCase.cancelTrip()
                 onCancelled()
             }
         }

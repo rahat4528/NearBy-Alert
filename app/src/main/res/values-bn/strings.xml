@@ -113,7 +113,8 @@
     <string name="onboarding_action_open_settings">সেটিংস খুলুন</string>
     <string name="onboarding_continue">অ্যাপে প্রবেশ করুন</string>
     <string name="onboarding_bg_disclosure_title">ব্যাকগ্রাউন্ড লোকেশন তথ্য</string>
-    <string name="onboarding_bg_disclosure_body">স্ক্রিন বন্ধ থাকা অবস্থায় বা ফোন পকেটে থাকলেও আপনার নির্বাচিত বাস স্টপের দূরত্ব পর্যবেক্ষণ করে অ্যালার্ম বাজানোর জন্য NearBy Alert ব্যাকগ্রাউন্ডে লোকেশন ব্যবহার করে।\n\nআপনার সব লোকেশন তথ্য শুধুমাত্র আপনার ফোনেই থাকে এবং কোথাও আপলোড বা শেয়ার করা হয় না।</string>
+    <string name="onboarding_bg_disclosure_body">স্ক্রিন বন্ধ থাকা অবস্থায় বা ফোন পকেটে থাকলেও আপনার নির্বাচিত বাস স্টপের দূরত্ব পর্যবেক্ষণ করে অ্যালার্ম বাজানোর জন্য NearBy Alert শুধুমাত্র যাত্রা চালু থাকা অবস্থায় ব্যাকগ্রাউন্ডে লোকেশন ব্যবহার করে।\n\nআপনার সব লোকেশন তথ্য শুধুমাত্র আপনার ফোনেই থাকে এবং কোথাও আপলোড বা শেয়ার করা হয় না।</string>
+    <string name="onboarding_bg_disclosure_body_with_community">স্ক্রিন বন্ধ থাকা অবস্থায় বা পকেটে থাকলেও নির্বাচিত স্টপের দূরত্ব মাপতে NearBy Alert শুধুমাত্র যাত্রা চালু থাকা অবস্থায় ব্যাকগ্রাউন্ডে লোকেশন ব্যবহার করে।\n\nআপনার লাইভ যাত্রার তথ্য ফোনের বাইরে যায় না। কেবল ঐচ্ছিক কমিউনিটি স্টপ ডেটাবেস চালু রাখলে ম্যাপ এলাকার সাধারণ অংশ এবং আপনার স্বেচ্ছায় পাঠানো স্টপ বেনামে সিঙ্ক হয় (সেটিংস থেকে যেকোনো সময় বন্ধ করা যায়)।</string>
 
     <!-- OEM Help -->
     <string name="oem_help_title">অ্যাপ চালু রাখার গাইড</string>
@@ -184,6 +185,28 @@
     <string name="settings_map_google_no_key">গুগল (বন্ধ / কী নেই)</string>
     <string name="settings_section_reliability">ব্যাকগ্রাউন্ড নির্ভরযোগ্যতা</string>
     <string name="settings_permissions_checklist">অনুমতি ও ব্যাটারি চেকলিস্ট</string>
+    <string name="settings_wear_title">আমার ঘড়িতে সতর্কতা (Wear OS)</string>
+    <string name="settings_wear_sub">কাছে এলে ও পৌঁছালে পেয়ার করা Wear OS ঘড়ি ভাইব্রেট করবে। ঘড়ি না থাকলেও ফোনের অ্যালার্ম স্বাভাবিকভাবে বাজবে।</string>
+
+    <!-- Spoken Voice Announcements (Native-speaker review: edit spoken templates freely) -->
+    <string name="voice_spoken_threshold_bn">আপনার গন্তব্য %1$s দূরে</string>
+    <string name="voice_spoken_threshold_en">Your destination is %1$s away</string>
+    <string name="voice_spoken_arrival_bn">আপনার গন্তব্য এসে গেছে। নামার জন্য প্রস্তুত হোন।</string>
+    <string name="voice_spoken_arrival_en">You have arrived at your destination. Please get ready to get off.</string>
+    <string name="voice_spoken_preview_bn">আপনার গন্তব্য পাঁচশ মিটার দূরে। নামার জন্য প্রস্তুত থাকুন।</string>
+    <string name="voice_spoken_preview_en">Voice preview: your destination is 500 meters away. Please get ready to get off.</string>
+    <string name="settings_section_voice">ভয়েস ঘোষণা</string>
+    <string name="settings_voice_toggle">ভয়েস ঘোষণা চালু রাখুন</string>
+    <string name="settings_voice_sub">মূল অ্যালার্ম ও ভাইব্রেশনের পাশাপাশি বাংলা বা ইংরেজিতে দূরত্ব জানিয়ে দেবে।</string>
+    <string name="settings_voice_language">ঘোষণার ভাষা</string>
+    <string name="settings_voice_lang_bn">বাংলা (bn-BD)</string>
+    <string name="settings_voice_lang_en">ইংরেজি (English)</string>
+    <string name="settings_voice_rate">কথার গতি: %1$s</string>
+    <string name="settings_voice_thresholds">ঘোষণার দূরত্বসমূহ</string>
+    <string name="settings_voice_preview">ভয়েস টেস্ট করুন</string>
+    <string name="settings_voice_bn_ready">বাংলা অফলাইন ভয়েস প্রস্তুত</string>
+    <string name="settings_voice_bn_missing">বাংলা TTS ভয়েস ইনস্টল নেই — নিচ থেকে ডাউনলোড করুন (আপাতত অফলাইন অডিও ব্যাকআপ চালু থাকবে)</string>
+    <string name="settings_voice_install_data">বাংলা ভয়েস প্যাক ইনস্টল করুন</string>
 
     <!-- Debug Trip Recorder -->
     <string name="settings_debug_trip_log">ডিবাগ: ট্রিপ রেকর্ডার ও লগ</string>
@@ -207,4 +230,28 @@
     <string name="action_not_now">এখন নয়</string>
     <string name="action_fix">ঠিক করুন</string>
     <string name="action_delete">মুছুন</string>
+    <string name="safety_disclaimer_note">শুধুমাত্র এই অ্যাপের ওপর নির্ভর করে আপনার স্টপে পৌঁছানোর চেষ্টা করবেন না।</string>
+
+    <!-- Quick Access: Widget, Quick Settings Tile, Shortcuts -->
+    <string name="widget_name">NearBy কুইক স্টপ</string>
+    <string name="widget_description">এক ট্যাপে প্রিয় স্টপ অ্যালার্ম চালু করুন বা চলমান যাত্রা বাতিল করুন।</string>
+    <string name="widget_permissions_needed">অনুমতি প্রয়োজন — ট্যাপ করে লোকেশন দিন</string>
+    <string name="widget_gps_disabled">GPS বন্ধ — ট্যাপ করে চালু করুন</string>
+    <string name="widget_paused_title">বিরতি: %1$s</string>
+    <string name="widget_paused_tap">ট্র্যাকিং বন্ধ — চালু করতে ট্যাপ করুন</string>
+    <string name="widget_empty_favorites">গন্তব্য ঠিক করতে ট্যাপ করুন</string>
+    <string name="widget_cancel">বাতিল</string>
+    <string name="widget_resume">চালু করুন</string>
+    <string name="tile_label">বাস অ্যালার্ম</string>
+    <string name="tile_set_destination">গন্তব্য ঠিক করুন</string>
+    <string name="tile_start_favorite">শুরু: %1$s</string>
+    <string name="tile_unavailable">লোকেশন প্রয়োজন</string>
+    <string name="tile_cancel_dialog_title">বাস স্টপ অ্যালার্ম বাতিল করবেন?</string>
+    <string name="tile_cancel_dialog_body">%1$s-এর লাইভ ট্র্যাকিং বন্ধ করবেন?</string>
+    <string name="tile_cancel_confirm">যাত্রা বাতিল</string>
+    <string name="tile_keep_tracking">চালু রাখুন</string>
+    <string name="settings_add_qs_tile">কুইক সেটিংস টাইল যোগ করুন</string>
+    <string name="settings_add_qs_tile_manual">উপর থেকে দুবার সোয়াইপ করে Edit (পেন্সিল) চাপুন এবং "বাস অ্যালার্ম" টেনে সক্রিয় করুন।</string>
+    <string name="settings_add_qs_tile_added">কুইক সেটিংস টাইল যোগ হয়েছে!</string>
+    <string name="shortcut_long_label">অ্যালার্ম চালু: %1$s</string>
 </resources>

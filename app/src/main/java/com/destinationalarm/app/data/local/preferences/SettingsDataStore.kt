@@ -5,7 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.destinationalarm.app.domain.model.AppLanguage
@@ -16,8 +18,11 @@ import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.model.ThemeMode
 import com.destinationalarm.app.domain.model.VibrationPattern
 import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
+import com.destinationalarm.app.domain.voice.VoiceLanguage
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,6 +51,14 @@ class SettingsDataStore
             val TRIP_RECORDER_ENABLED = booleanPreferencesKey("trip_recorder_enabled")
             val COMMUNITY_STOPS_ENABLED = booleanPreferencesKey("community_stops_enabled")
             val COMMUNITY_CONTRIBUTION_COUNT = intPreferencesKey("community_contribution_count")
+            val VOICE_ENABLED = booleanPreferencesKey("voice_enabled")
+            val VOICE_LANGUAGE = stringPreferencesKey("voice_language")
+            val VOICE_SPEECH_RATE = floatPreferencesKey("voice_speech_rate")
+            val VOICE_THRESHOLDS_CSV = stringPreferencesKey("voice_thresholds_csv")
+            val VOICE_STATE_DEST_ID = longPreferencesKey("voice_state_dest_id")
+            val VOICE_STATE_SPOKEN_CSV = stringPreferencesKey("voice_state_spoken_csv")
+            val VOICE_STATE_FINAL_SPOKEN = booleanPreferencesKey("voice_state_final_spoken")
+            val WEAR_WATCH_ALERT_ENABLED = booleanPreferencesKey("wear_watch_alert_enabled")
         }
 
         val settingsFlow: Flow<AppSettings> =
@@ -84,6 +97,15 @@ class SettingsDataStore
                     tripRecorderEnabled = prefs[Keys.TRIP_RECORDER_ENABLED] ?: false,
                     communityStopsEnabled = prefs[Keys.COMMUNITY_STOPS_ENABLED] ?: true,
                     communityContributionCount = (prefs[Keys.COMMUNITY_CONTRIBUTION_COUNT] ?: 0).coerceAtLeast(0),
+                    voiceEnabled = prefs[Keys.VOICE_ENABLED] ?: true,
+                    voiceLanguage =
+                        prefs[Keys.VOICE_LANGUAGE]
+                            ?.let { runCatching { VoiceLanguage.valueOf(it) }.getOrNull() }
+                            ?: VoiceLanguage.BANGLA,
+                    voiceSpeechRate = (prefs[Keys.VOICE_SPEECH_RATE] ?: 0.95f).coerceIn(0.6f, 1.5f),
+                    voiceThresholdsMeters =
+                        VoiceAnnouncementScheduler.parseThresholds(prefs[Keys.VOICE_THRESHOLDS_CSV]),
+                    wearWatchAlertEnabled = prefs[Keys.WEAR_WATCH_ALERT_ENABLED] ?: true,
                 )
             }
 
@@ -160,5 +182,53 @@ class SettingsDataStore
                 val current = prefs[Keys.COMMUNITY_CONTRIBUTION_COUNT] ?: 0
                 prefs[Keys.COMMUNITY_CONTRIBUTION_COUNT] = current + 1
             }
+        }
+
+        suspend fun updateVoiceEnabled(enabled: Boolean) {
+            context.dataStore.edit { it[Keys.VOICE_ENABLED] = enabled }
+        }
+
+        suspend fun updateVoiceLanguage(language: VoiceLanguage) {
+            context.dataStore.edit { it[Keys.VOICE_LANGUAGE] = language.name }
+        }
+
+        suspend fun updateVoiceSpeechRate(rate: Float) {
+            context.dataStore.edit { it[Keys.VOICE_SPEECH_RATE] = rate.coerceIn(0.6f, 1.5f) }
+        }
+
+        suspend fun updateVoiceThresholds(thresholdsMeters: List<Int>) {
+            context.dataStore.edit {
+                it[Keys.VOICE_THRESHOLDS_CSV] =
+                    VoiceAnnouncementScheduler.serializeThresholds(thresholdsMeters)
+            }
+        }
+
+        suspend fun getVoiceSchedulerState(destinationId: Long): VoiceAnnouncementScheduler.SchedulerState {
+            val prefs = context.dataStore.data.first()
+            val storedDest = prefs[Keys.VOICE_STATE_DEST_ID] ?: -1L
+            if (storedDest != destinationId) {
+                return VoiceAnnouncementScheduler.SchedulerState(destinationId = destinationId)
+            }
+            val spoken =
+                VoiceAnnouncementScheduler.parseThresholds(prefs[Keys.VOICE_STATE_SPOKEN_CSV]).toSet()
+            val finalAnnounced = prefs[Keys.VOICE_STATE_FINAL_SPOKEN] ?: false
+            return VoiceAnnouncementScheduler.SchedulerState(
+                destinationId = destinationId,
+                spokenThresholds = spoken,
+                finalArrivalAnnounced = finalAnnounced,
+            )
+        }
+
+        suspend fun saveVoiceSchedulerState(state: VoiceAnnouncementScheduler.SchedulerState) {
+            context.dataStore.edit { prefs ->
+                prefs[Keys.VOICE_STATE_DEST_ID] = state.destinationId
+                prefs[Keys.VOICE_STATE_SPOKEN_CSV] =
+                    VoiceAnnouncementScheduler.serializeThresholds(state.spokenThresholds.toList())
+                prefs[Keys.VOICE_STATE_FINAL_SPOKEN] = state.finalArrivalAnnounced
+            }
+        }
+
+        suspend fun updateWearWatchAlertEnabled(enabled: Boolean) {
+            context.dataStore.edit { it[Keys.WEAR_WATCH_ALERT_ENABLED] = enabled }
         }
     }

@@ -11,6 +11,7 @@ enum class HealthIssueType {
     NO_GPS_FIX_TOO_LONG,
     LOW_BATTERY,
     BACKGROUND_LOCATION_MISSING,
+    FULL_SCREEN_INTENT_MISSING,
 }
 
 data class HealthWarning(
@@ -30,6 +31,7 @@ data class HealthCheckInput(
     val lastValidFixTimestampMs: Long?,
     val trackingStartedTimestampMs: Long?,
     val nowMs: Long,
+    val canUseFullScreenIntent: Boolean = true,
 )
 
 /**
@@ -69,6 +71,17 @@ object TrackingHealthEvaluator {
                     severity = HealthSeverity.WARNING,
                     title = "Background location not set to Always",
                     message = "Allow \"All the time\" location so backup geofences work if killed.",
+                )
+        }
+
+        if (input.isTrackingActive && !input.canUseFullScreenIntent) {
+            warnings +=
+                HealthWarning(
+                    type = HealthIssueType.FULL_SCREEN_INTENT_MISSING,
+                    severity = HealthSeverity.WARNING,
+                    title = "Lock-screen pop-up disabled",
+                    message =
+                        "Notification alarm still rings, but enable Full-Screen Intent to wake your lock screen.",
                 )
         }
 

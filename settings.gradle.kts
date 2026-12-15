@@ -22,3 +22,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "DestinationAlarm"
 include(":app")
+include(":shared")
+include(":wear")

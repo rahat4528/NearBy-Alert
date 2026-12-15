@@ -12,6 +12,10 @@ import com.destinationalarm.app.domain.model.ThemeMode
 import com.destinationalarm.app.domain.model.VibrationPattern
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.repository.StopRepository
+import com.destinationalarm.app.domain.voice.TtsAvailability
+import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
+import com.destinationalarm.app.domain.voice.VoiceLanguage
+import com.destinationalarm.app.service.AlarmVoicePlayer
 import com.destinationalarm.app.service.CommunityStopSyncScheduler
 import com.destinationalarm.app.service.ProductionAlarmDispatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +34,7 @@ data class SettingsUiState(
     val lastSyncUpdatedCount: Int? = null,
     val lastSyncUploadedCount: Int? = null,
     val lastSyncWasOnline: Boolean? = null,
+    val ttsAvailability: Map<VoiceLanguage, TtsAvailability> = emptyMap(),
 )
 
 @HiltViewModel
@@ -40,18 +45,29 @@ class SettingsViewModel
         private val alarmDispatcher: ProductionAlarmDispatcher,
         private val stopRepository: StopRepository,
         private val communitySyncScheduler: CommunityStopSyncScheduler,
+        private val alarmVoicePlayer: AlarmVoicePlayer,
     ) : ViewModel() {
         private val isSyncing = MutableStateFlow(false)
         private val syncSummary = MutableStateFlow<Triple<Boolean, Int, Int>?>(null)
 
+        init {
+            alarmVoicePlayer.warmUpAndCheckAvailability()
+        }
+
         val uiState: StateFlow<SettingsUiState> =
-            combine(settingsRepository.settings, isSyncing, syncSummary) { settings, syncing, summary ->
+            combine(
+                settingsRepository.settings,
+                isSyncing,
+                syncSummary,
+                alarmVoicePlayer.availability,
+            ) { settings, syncing, summary, ttsAvail ->
                 SettingsUiState(
                     settings = settings,
                     isSyncingCommunityStops = syncing,
                     lastSyncWasOnline = summary?.first,
                     lastSyncUpdatedCount = summary?.second,
                     lastSyncUploadedCount = summary?.third,
+                    ttsAvailability = ttsAvail,
                 )
             }.stateIn(
                 scope = viewModelScope,
@@ -130,5 +146,48 @@ class SettingsViewModel
                     )
                 isSyncing.value = false
             }
+        }
+
+        fun setVoiceEnabled(enabled: Boolean) {
+            viewModelScope.launch { settingsRepository.updateVoiceEnabled(enabled) }
+        }
+
+        fun setVoiceLanguage(language: VoiceLanguage) {
+            viewModelScope.launch { settingsRepository.updateVoiceLanguage(language) }
+        }
+
+        fun setVoiceSpeechRate(rate: Float) {
+            viewModelScope.launch { settingsRepository.updateVoiceSpeechRate(rate) }
+        }
+
+        fun toggleVoiceThreshold(thresholdMeters: Int) {
+            val current = uiState.value.settings.voiceThresholdsMeters.toMutableSet()
+            if (!current.add(thresholdMeters)) {
+                current.remove(thresholdMeters)
+            }
+            viewModelScope.launch {
+                settingsRepository.updateVoiceThresholds(
+                    VoiceAnnouncementScheduler.serializeThresholds(current.toList())
+                        .let(VoiceAnnouncementScheduler::parseThresholds),
+                )
+            }
+        }
+
+        fun previewVoice() {
+            val s = uiState.value.settings
+            alarmVoicePlayer.previewVoice(
+                language = s.voiceLanguage,
+                speechRate = s.voiceSpeechRate,
+            )
+        }
+
+        fun refreshVoiceAvailability() {
+            alarmVoicePlayer.refreshAvailability()
+        }
+
+        fun buildInstallTtsDataIntent() = alarmVoicePlayer.buildInstallTtsDataIntent()
+
+        fun setWearWatchAlertEnabled(enabled: Boolean) {
+            viewModelScope.launch { settingsRepository.updateWearWatchAlertEnabled(enabled) }
         }
     }

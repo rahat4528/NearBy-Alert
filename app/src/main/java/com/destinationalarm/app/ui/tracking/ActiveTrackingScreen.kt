@@ -301,6 +301,20 @@ fun ActiveTrackingScreen(
                                         ),
                                     )
                                 }
+                                HealthIssueType.FULL_SCREEN_INTENT_MISSING -> {
+                                    val intent =
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                            Intent(
+                                                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                                Uri.fromParts("package", context.packageName, null),
+                                            )
+                                        } else {
+                                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                            }
+                                        }
+                                    runCatching { context.startActivity(intent) }
+                                }
                                 HealthIssueType.LOW_BATTERY,
                                 HealthIssueType.NO_GPS_FIX_TOO_LONG,
                                 -> {
@@ -416,6 +430,12 @@ fun ActiveTrackingScreen(
                             fontWeight = FontWeight.Bold,
                         )
                     }
+
+                    Text(
+                        text = stringResource(R.string.safety_disclaimer_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
         }

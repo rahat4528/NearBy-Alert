@@ -247,7 +247,9 @@ class OkHttpSupabaseStopService
         ): SupabaseHttpException {
             val isDup = body.contains("DUPLICATE_STOP", ignoreCase = true) || statusCode == 409
             val isRateLimited = body.contains("RATE_LIMIT_EXCEEDED", ignoreCase = true) || statusCode == 429
-            val isPermanent = isDup || (statusCode in 400..499 && statusCode != 401 && statusCode != 408 && !isRateLimited)
+            val isPermanent =
+                isDup ||
+                    (statusCode in 400..499 && statusCode != 401 && statusCode != 408 && !isRateLimited)
             return SupabaseHttpException(
                 statusCode = statusCode,
                 message = body.ifBlank { "HTTP $statusCode" },

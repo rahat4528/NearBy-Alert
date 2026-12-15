@@ -2,6 +2,7 @@ package com.destinationalarm.app.ui.navigation
 
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -45,11 +46,21 @@ object Routes {
 @Composable
 fun DestinationAlarmNavHost(
     startDestination: String = Routes.HOME,
+    externalRouteRequest: String? = null,
+    onExternalRouteConsumed: () -> Unit = {},
     language: AppLanguage = AppLanguage.ENGLISH,
     tripLogScreenProvider: TripLogScreenProvider? = null,
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
+
+    LaunchedEffect(externalRouteRequest) {
+        val route = externalRouteRequest ?: return@LaunchedEffect
+        navController.navigate(route) {
+            launchSingleTop = true
+        }
+        onExternalRouteConsumed()
+    }
 
     NavHost(
         navController = navController,

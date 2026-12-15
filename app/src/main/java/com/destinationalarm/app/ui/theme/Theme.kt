@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.destinationalarm.app.domain.model.ThemeMode
 
-private val DarkColorScheme =
+val DarkColorScheme =
     darkColorScheme(
         primary = Color(0xFF90CAF9),
         onPrimary = Color(0xFF002F6C),
@@ -29,7 +29,7 @@ private val DarkColorScheme =
         errorContainer = Color(0xFF93000A),
     )
 
-private val LightColorScheme =
+val LightColorScheme =
     lightColorScheme(
         primary = TransitBlue,
         onPrimary = Color.White,

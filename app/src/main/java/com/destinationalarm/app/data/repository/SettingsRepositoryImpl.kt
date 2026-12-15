@@ -8,6 +8,8 @@ import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.model.ThemeMode
 import com.destinationalarm.app.domain.model.VibrationPattern
 import com.destinationalarm.app.domain.repository.SettingsRepository
+import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
+import com.destinationalarm.app.domain.voice.VoiceLanguage
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -56,6 +58,23 @@ class SettingsRepositoryImpl
         override suspend fun updateCommunityContributionCount(count: Int) =
             dataStore.updateCommunityContributionCount(count)
 
-        override suspend fun incrementCommunityContributionCount() =
-            dataStore.incrementCommunityContributionCount()
+        override suspend fun incrementCommunityContributionCount() = dataStore.incrementCommunityContributionCount()
+
+        override suspend fun updateVoiceEnabled(enabled: Boolean) = dataStore.updateVoiceEnabled(enabled)
+
+        override suspend fun updateVoiceLanguage(language: VoiceLanguage) = dataStore.updateVoiceLanguage(language)
+
+        override suspend fun updateVoiceSpeechRate(rate: Float) = dataStore.updateVoiceSpeechRate(rate)
+
+        override suspend fun updateVoiceThresholds(thresholdsMeters: List<Int>) =
+            dataStore.updateVoiceThresholds(thresholdsMeters)
+
+        override suspend fun getVoiceSchedulerState(destinationId: Long) =
+            dataStore.getVoiceSchedulerState(destinationId)
+
+        override suspend fun saveVoiceSchedulerState(state: VoiceAnnouncementScheduler.SchedulerState) =
+            dataStore.saveVoiceSchedulerState(state)
+
+        override suspend fun updateWearWatchAlertEnabled(enabled: Boolean) =
+            dataStore.updateWearWatchAlertEnabled(enabled)
     }

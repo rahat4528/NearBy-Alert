@@ -67,4 +67,14 @@ class TrackingHealthEvaluatorTest {
             )
         assertThat(stale.map { it.type }).containsExactly(HealthIssueType.NO_GPS_FIX_TOO_LONG)
     }
+
+    @Test
+    fun `flags warning when full screen intent permission is revoked while tracking`() {
+        val fsiDenied =
+            TrackingHealthEvaluator.evaluate(
+                baseHealthyInput().copy(canUseFullScreenIntent = false),
+            )
+        assertThat(fsiDenied.map { it.type }).containsExactly(HealthIssueType.FULL_SCREEN_INTENT_MISSING)
+        assertThat(fsiDenied.first().severity).isEqualTo(HealthSeverity.WARNING)
+    }
 }

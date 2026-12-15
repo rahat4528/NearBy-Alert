@@ -162,6 +162,27 @@ class StopRepositoryOfflineFallbackTest {
                             communityContributionCount = flow.value.communityContributionCount + 1,
                         )
                 }
+
+                override suspend fun updateVoiceEnabled(enabled: Boolean) = Unit
+
+                override suspend fun updateVoiceLanguage(
+                    language: com.destinationalarm.app.domain.voice.VoiceLanguage,
+                ) = Unit
+
+                override suspend fun updateVoiceSpeechRate(rate: Float) = Unit
+
+                override suspend fun updateVoiceThresholds(thresholdsMeters: List<Int>) = Unit
+
+                override suspend fun getVoiceSchedulerState(destinationId: Long) =
+                    com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler.SchedulerState(destinationId)
+
+                override suspend fun saveVoiceSchedulerState(
+                    state: com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler.SchedulerState,
+                ) = Unit
+
+                override suspend fun updateWearWatchAlertEnabled(enabled: Boolean) {
+                    flow.value = flow.value.copy(wearWatchAlertEnabled = enabled)
+                }
             }
         return repo to flow
     }

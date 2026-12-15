@@ -1,5 +1,8 @@
 package com.destinationalarm.app.domain.model
 
+import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
+import com.destinationalarm.app.domain.voice.VoiceLanguage
+
 enum class DistanceUnit {
     AUTO_METRIC,
     METERS_ONLY,
@@ -46,4 +49,9 @@ data class AppSettings(
     val tripRecorderEnabled: Boolean = false,
     val communityStopsEnabled: Boolean = true,
     val communityContributionCount: Int = 0,
+    val voiceEnabled: Boolean = true,
+    val voiceLanguage: VoiceLanguage = VoiceLanguage.BANGLA,
+    val voiceSpeechRate: Float = 0.95f,
+    val voiceThresholdsMeters: List<Int> = VoiceAnnouncementScheduler.DEFAULT_THRESHOLDS_METERS,
+    val wearWatchAlertEnabled: Boolean = true,
 )

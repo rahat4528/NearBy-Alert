@@ -46,7 +46,11 @@ import com.destinationalarm.app.domain.tracking.TrackingStatus
 import com.destinationalarm.app.domain.tracking.TriggerConfig
 import com.destinationalarm.app.domain.tracking.TriggerEvent
 import com.destinationalarm.app.domain.tracking.TriggerState
+import com.destinationalarm.app.domain.trip.QuickAccessSyncGateway
 import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
+import com.destinationalarm.app.domain.voice.VoicePromptKind
+import com.destinationalarm.app.domain.wear.WearBridge
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
@@ -86,20 +90,29 @@ class TrackingForegroundService : Service() {
 
     @Inject lateinit var activityRecognitionManager: ActivityRecognitionManager
 
+    @Inject lateinit var alarmVoicePlayer: AlarmVoicePlayer
+
+    @Inject lateinit var wearBridge: WearBridge
+
+    @Inject lateinit var quickAccessSyncGateway: QuickAccessSyncGateway
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val triggerEngine = AlarmTriggerEngine()
     private val etaCalculator = EtaCalculator()
     private val locationPolicy = LocationPolicy()
+    private val voiceScheduler = VoiceAnnouncementScheduler()
 
     private var handlerThread: HandlerThread? = null
     private var locationCallback: LocationCallback? = null
     private var healthMonitorJob: Job? = null
     private var activeDestination: Destination? = null
     private var triggerState = TriggerState()
+    private var voiceSchedulerState = VoiceAnnouncementScheduler.SchedulerState()
     private var policyState = LocationPolicyState.INITIAL
     private var currentAppliedIntervalMs: Long? = null
     private var currentAppliedUseHighAccuracy: Boolean? = null
     private var lastNotificationUpdateMs: Long = 0L
+    private var lastWidgetUpdateMs: Long = 0L
     private var trackingStartedMs: Long? = null
     private var gpsLostLogged: Boolean = false
 
@@ -154,6 +167,7 @@ class TrackingForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        isServiceRunning = false
         healthMonitorJob?.cancel()
         stopLocationUpdates()
         handlerThread?.quitSafely()
@@ -163,17 +177,20 @@ class TrackingForegroundService : Service() {
     }
 
     private fun beginTracking(destination: Destination) {
+        isServiceRunning = true
         activeDestination = destination
         triggerState = TriggerState()
         policyState = LocationPolicyState.INITIAL
         etaCalculator.reset()
         currentAppliedIntervalMs = null
         currentAppliedUseHighAccuracy = null
+        lastWidgetUpdateMs = 0L
         trackingStartedMs = System.currentTimeMillis()
         gpsLostLogged = false
         alarmDispatcher.clearAlerts()
 
         serviceScope.launch {
+            voiceSchedulerState = settingsRepository.getVoiceSchedulerState(destination.id)
             if (tripRecorder.currentActiveTripId() == null) {
                 tripRecorder.startTrip(destination)
             }
@@ -191,6 +208,14 @@ class TrackingForegroundService : Service() {
         geofenceManager.registerBackupGeofence(destination)
         watchdogScheduler.startWatchdog()
         activityRecognitionManager.startMonitoring()
+        wearBridge.notifyTripStarted(
+            tripId = destination.id,
+            destinationName = destination.name,
+            radiusMeters = destination.radiusMeters,
+        )
+        serviceScope.launch {
+            quickAccessSyncGateway.refreshQuickAccessSurfaces()
+        }
         startHealthMonitorLoop()
 
         val initialDecision =
@@ -505,6 +530,13 @@ class TrackingForegroundService : Service() {
         val etaText = EtaCalculator.formatEta(etaSeconds)
 
         val now = System.currentTimeMillis()
+        wearBridge.notifyOngoingDistance(
+            tripId = destination.id,
+            destinationName = destination.name,
+            remainingMeters = evaluation.distanceMeters,
+            radiusMeters = destination.radiusMeters,
+            etaSeconds = etaSeconds,
+        )
         if (now - lastNotificationUpdateMs >= 1_500L || evaluation.event != TriggerEvent.None) {
             lastNotificationUpdateMs = now
             updatePersistentNotification(
@@ -513,6 +545,36 @@ class TrackingForegroundService : Service() {
                     DistanceCalculator.formatRadiusLabel(destination.radiusMeters, unit)
                 }",
             )
+        }
+        // Refresh Glance widget & Quick Settings tile only on state changes or every ~30 s
+        if (now - lastWidgetUpdateMs >= WIDGET_SYNC_INTERVAL_MS || evaluation.event != TriggerEvent.None) {
+            lastWidgetUpdateMs = now
+            quickAccessSyncGateway.refreshQuickAccessSurfaces()
+        }
+
+        val voiceEval =
+            voiceScheduler.evaluate(
+                voiceEnabled = settings.voiceEnabled,
+                destinationId = destination.id,
+                distanceMeters = evaluation.distanceMeters,
+                alarmRadiusMeters = destination.radiusMeters,
+                configuredThresholdsMeters = settings.voiceThresholdsMeters,
+                triggerEvent = evaluation.event,
+                state = voiceSchedulerState,
+            )
+        if (voiceEval.updatedState != voiceSchedulerState) {
+            voiceSchedulerState = voiceEval.updatedState
+            settingsRepository.saveVoiceSchedulerState(voiceSchedulerState)
+        }
+        voiceEval.command?.let { cmd ->
+            if (cmd.kind == VoicePromptKind.THRESHOLD_APPROACHING) {
+                acquireBriefWakeLock()
+                alarmVoicePlayer.speakThreshold(
+                    language = settings.voiceLanguage,
+                    distanceMeters = cmd.distanceMeters,
+                    speechRate = settings.voiceSpeechRate,
+                )
+            }
         }
 
         when (val event = evaluation.event) {
@@ -535,6 +597,13 @@ class TrackingForegroundService : Service() {
                     distanceMeters = event.distanceMeters,
                     etaSeconds = event.etaSeconds,
                 )
+                wearBridge.notifyApproaching(
+                    tripId = destination.id,
+                    destinationName = destination.name,
+                    remainingMeters = event.distanceMeters,
+                    radiusMeters = destination.radiusMeters,
+                    etaSeconds = event.etaSeconds,
+                )
             }
             is TriggerEvent.FinalAlarm -> {
                 acquireBriefWakeLock()
@@ -552,6 +621,12 @@ class TrackingForegroundService : Service() {
                 alarmDispatcher.dispatchFinalAlarm(
                     destination = destination,
                     distanceMeters = event.distanceMeters,
+                )
+                wearBridge.notifyArrived(
+                    tripId = destination.id,
+                    destinationName = destination.name,
+                    remainingMeters = event.distanceMeters,
+                    radiusMeters = destination.radiusMeters,
                 )
                 // Stop rapid GPS polling and backup layers once alarm has fired once for this trip
                 healthMonitorJob?.cancel()
@@ -580,6 +655,12 @@ class TrackingForegroundService : Service() {
     }
 
     private fun stopTrackingAndSelf() {
+        isServiceRunning = false
+        activeDestination?.let { dest ->
+            if (!triggerState.hasFiredFinalAlarm) {
+                wearBridge.notifyTripCancelled(dest.id, dest.name)
+            }
+        }
         healthMonitorJob?.cancel()
         stopLocationUpdates()
         activityRecognitionManager.stopMonitoring()
@@ -589,6 +670,7 @@ class TrackingForegroundService : Service() {
         sessionManager.reset()
         serviceScope.launch {
             tripRecorder.endActiveTrip()
+            quickAccessSyncGateway.refreshQuickAccessSurfaces()
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -686,11 +768,16 @@ class TrackingForegroundService : Service() {
     }
 
     companion object {
+        @Volatile
+        var isServiceRunning: Boolean = false
+            private set
+
         const val ACTION_START = "com.destinationalarm.app.action.START_TRACKING"
         const val ACTION_STOP = "com.destinationalarm.app.action.STOP_TRACKING"
         const val ACTION_RE_EVALUATE_POLICY = "com.destinationalarm.app.action.RE_EVALUATE_POLICY"
         const val EXTRA_DESTINATION_ID = "extra_destination_id"
         private const val TRACKING_CHANNEL_ID = "tracking_foreground_channel"
         private const val TRACKING_NOTIFICATION_ID = 2001
+        private const val WIDGET_SYNC_INTERVAL_MS = 30_000L
     }
 }

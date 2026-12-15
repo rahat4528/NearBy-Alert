@@ -1,7 +1,10 @@
 package com.destinationalarm.app.ui.settings
 
 import android.app.Activity
+import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -28,7 +31,9 @@ import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +49,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,6 +65,12 @@ import com.destinationalarm.app.domain.model.DistanceUnit
 import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.model.ThemeMode
 import com.destinationalarm.app.domain.model.VibrationPattern
+import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.domain.voice.TtsAvailability
+import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
+import com.destinationalarm.app.domain.voice.VoiceLanguage
+import com.destinationalarm.app.service.TripQuickSettingsTileService
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -230,6 +244,114 @@ fun SettingsScreen(
                         checked = settings.preWarningEnabled,
                         onCheckedChange = viewModel::setPreWarningEnabled,
                     )
+                }
+            }
+
+            item {
+                SettingsSectionCard(title = stringResource(R.string.settings_section_voice)) {
+                    SettingsToggleRow(
+                        title = stringResource(R.string.settings_voice_toggle),
+                        subtitle = stringResource(R.string.settings_voice_sub),
+                        checked = settings.voiceEnabled,
+                        onCheckedChange = viewModel::setVoiceEnabled,
+                    )
+
+                    if (settings.voiceEnabled) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = stringResource(R.string.settings_voice_language),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = settings.voiceLanguage == VoiceLanguage.BANGLA,
+                                onClick = { viewModel.setVoiceLanguage(VoiceLanguage.BANGLA) },
+                                label = { Text(stringResource(R.string.settings_voice_lang_bn)) },
+                            )
+                            FilterChip(
+                                selected = settings.voiceLanguage == VoiceLanguage.ENGLISH,
+                                onClick = { viewModel.setVoiceLanguage(VoiceLanguage.ENGLISH) },
+                                label = { Text(stringResource(R.string.settings_voice_lang_en)) },
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        val rateLabel = String.format(Locale.US, "%.2fx", settings.voiceSpeechRate)
+                        Text(
+                            text = stringResource(R.string.settings_voice_rate, rateLabel),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Slider(
+                            value = settings.voiceSpeechRate,
+                            onValueChange = viewModel::setVoiceSpeechRate,
+                            valueRange = 0.7f..1.4f,
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = stringResource(R.string.settings_voice_thresholds),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Row(
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            VoiceAnnouncementScheduler.AVAILABLE_THRESHOLD_PRESETS_METERS.forEach { preset ->
+                                FilterChip(
+                                    selected = preset in settings.voiceThresholdsMeters,
+                                    onClick = { viewModel.toggleVoiceThreshold(preset) },
+                                    label = {
+                                        Text(
+                                            DistanceCalculator.formatRadiusLabel(preset, settings.distanceUnit),
+                                        )
+                                    },
+                                )
+                            }
+                        }
+
+                        val bnAvail = state.ttsAvailability[VoiceLanguage.BANGLA] ?: TtsAvailability.CHECKING
+                        Spacer(modifier = Modifier.height(8.dp))
+                        if (bnAvail == TtsAvailability.MISSING_VOICE_DATA ||
+                            bnAvail == TtsAvailability.UNSUPPORTED_OR_ERROR
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_voice_bn_missing),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(viewModel.buildInstallTtsDataIntent())
+                                    }
+                                    viewModel.refreshVoiceAvailability()
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.settings_voice_install_data))
+                            }
+                        } else if (bnAvail == TtsAvailability.READY) {
+                            Text(
+                                text = stringResource(R.string.settings_voice_bn_ready),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = viewModel::previewVoice,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.RecordVoiceOver, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.settings_voice_preview))
+                        }
+                    }
                 }
             }
 
@@ -408,6 +530,54 @@ fun SettingsScreen(
 
             item {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_reliability)) {
+                    SettingsToggleRow(
+                        title = stringResource(R.string.settings_wear_title),
+                        subtitle = stringResource(R.string.settings_wear_sub),
+                        checked = settings.wearWatchAlertEnabled,
+                        onCheckedChange = viewModel::setWearWatchAlertEnabled,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    var tileHintMessage by remember { mutableStateOf<String?>(null) }
+                    val tileAddedMsg = stringResource(R.string.settings_add_qs_tile_added)
+                    val tileManualMsg = stringResource(R.string.settings_add_qs_tile_manual)
+                    OutlinedButton(
+                        onClick = {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                val sbm = context.getSystemService(StatusBarManager::class.java)
+                                sbm?.requestAddTileService(
+                                    ComponentName(context, TripQuickSettingsTileService::class.java),
+                                    context.getString(R.string.tile_label),
+                                    Icon.createWithResource(context, R.drawable.ic_tile_bus),
+                                    context.mainExecutor,
+                                ) { result ->
+                                    tileHintMessage =
+                                        if (result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                                            result == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                                        ) {
+                                            tileAddedMsg
+                                        } else {
+                                            tileManualMsg
+                                        }
+                                }
+                            } else {
+                                tileHintMessage = tileManualMsg
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Default.Widgets, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_add_qs_tile))
+                    }
+                    tileHintMessage?.let { hint ->
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = hint,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = onOpenOnboarding,
                         modifier = Modifier.fillMaxWidth(),

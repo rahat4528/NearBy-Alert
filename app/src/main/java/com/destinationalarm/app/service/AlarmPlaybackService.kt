@@ -32,6 +32,7 @@ import com.destinationalarm.app.domain.model.VibrationPattern
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
 import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.domain.wear.WearBridge
 import com.destinationalarm.app.ui.alarm.AlarmActivity
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +59,10 @@ class AlarmPlaybackService : Service() {
 
     @Inject lateinit var snoozeScheduler: SnoozeScheduler
 
+    @Inject lateinit var alarmVoicePlayer: AlarmVoicePlayer
+
+    @Inject lateinit var wearBridge: WearBridge
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var escalationJob: Job? = null
     private var mediaPlayer: MediaPlayer? = null
@@ -65,6 +70,26 @@ class AlarmPlaybackService : Service() {
     private var audioFocusRequest: AudioFocusRequest? = null
     private var previousAlarmVolume: Int? = null
     private var currentVibrationPattern: VibrationPattern? = null
+    private var lastTargetVolumeScalar: Float = 0.3f
+    private var isVoiceDucking: Boolean = false
+    private var isCallAudioInterrupted: Boolean = false
+
+    private val focusChangeListener =
+        AudioManager.OnAudioFocusChangeListener { focusChange ->
+            when (focusChange) {
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK,
+                -> {
+                    isCallAudioInterrupted = true
+                    alarmVoicePlayer.stopSpeaking()
+                    applyLoopPlayerGain()
+                }
+                AudioManager.AUDIOFOCUS_GAIN -> {
+                    isCallAudioInterrupted = false
+                    applyLoopPlayerGain()
+                }
+            }
+        }
 
     private val notificationManager by lazy {
         getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -173,9 +198,30 @@ class AlarmPlaybackService : Service() {
             targetPercent = settings.alarmVolumePercent,
             forceMax = false,
         )
+        lastTargetVolumeScalar = initialSnapshot.volumeScalar
+        isVoiceDucking = false
+        isCallAudioInterrupted = false
         requestAlarmAudioFocus()
-        startMediaPlayer(settings.alarmToneUri, initialSnapshot.volumeScalar)
+        startMediaPlayer(settings.alarmToneUri, effectiveLoopGain())
         startVibration(initialSnapshot.effectiveVibration)
+        if (!isTestAlarm) {
+            wearBridge.notifyArrived(
+                tripId = destinationId,
+                destinationName = destinationName,
+                remainingMeters = distanceMeters,
+                radiusMeters = 0,
+            )
+        }
+        if (settings.voiceEnabled) {
+            alarmVoicePlayer.speakArrival(
+                language = settings.voiceLanguage,
+                speechRate = settings.voiceSpeechRate,
+                onDuckAlarmAudio = { duck ->
+                    isVoiceDucking = duck
+                    applyLoopPlayerGain()
+                },
+            )
+        }
         launchLockScreenUi(
             destinationName = destinationName,
             destinationAddress = destinationAddress,
@@ -196,11 +242,8 @@ class AlarmPlaybackService : Service() {
                             configuredVibration = settings.vibrationPattern,
                         )
 
-                    mediaPlayer?.let { player ->
-                        runCatching {
-                            player.setVolume(snapshot.volumeScalar, snapshot.volumeScalar)
-                        }
-                    }
+                    lastTargetVolumeScalar = snapshot.volumeScalar
+                    applyLoopPlayerGain()
 
                     if (snapshot.forceMaxSystemAlarmStream) {
                         ensureSystemAlarmStreamAudible(100, forceMax = true)
@@ -237,12 +280,14 @@ class AlarmPlaybackService : Service() {
     }
 
     private fun stopAlarmAndClearTrip() {
-        val wasTest = alarmStateHolder.state.value.isTestAlarm
+        val current = alarmStateHolder.state.value
+        val wasTest = current.isTestAlarm
         snoozeScheduler.cancelSnooze()
         stopPlaybackResources()
         alarmStateHolder.reset()
 
         if (!wasTest) {
+            wearBridge.notifyTripCancelled(current.destinationId, current.destinationName)
             serviceScope.launch {
                 destinationRepository.clearActiveAlarm()
             }
@@ -355,6 +400,9 @@ class AlarmPlaybackService : Service() {
     private fun stopPlaybackResources() {
         escalationJob?.cancel()
         escalationJob = null
+        alarmVoicePlayer.stopSpeaking()
+        isVoiceDucking = false
+        isCallAudioInterrupted = false
 
         mediaPlayer?.let { player ->
             runCatching {
@@ -402,10 +450,27 @@ class AlarmPlaybackService : Service() {
         }
     }
 
+    private fun effectiveLoopGain(): Float =
+        when {
+            isCallAudioInterrupted -> (lastTargetVolumeScalar * 0.15f).coerceAtMost(0.15f)
+            isVoiceDucking -> (lastTargetVolumeScalar * 0.25f).coerceAtLeast(0.08f)
+            else -> lastTargetVolumeScalar
+        }
+
+    private fun applyLoopPlayerGain() {
+        val gain = effectiveLoopGain()
+        mediaPlayer?.let { player ->
+            runCatching {
+                player.setVolume(gain, gain)
+            }
+        }
+    }
+
     private fun requestAlarmAudioFocus() {
         val req =
             AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(alarmAudioAttributes())
+                .setOnAudioFocusChangeListener(focusChangeListener)
                 .setWillPauseWhenDucked(false)
                 .build()
         audioFocusRequest = req
@@ -508,9 +573,17 @@ class AlarmPlaybackService : Service() {
                 isEscalated -> "URGENT: Wake up! $destinationName"
                 else -> "Wake up! Reaching $destinationName"
             }
+        val canFullScreen =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                notificationManager.canUseFullScreenIntent()
+            } else {
+                true
+            }
         val distText =
             if (isTestAlarm) {
                 "Test alarm ring — verify sound, vibration & lock screen"
+            } else if (!canFullScreen) {
+                "${DistanceCalculator.formatDistance(distanceMeters)} away • Tap to open Stop & Snooze"
             } else {
                 "You are ${DistanceCalculator.formatDistance(distanceMeters)} from your stop"
             }
@@ -539,21 +612,25 @@ class AlarmPlaybackService : Service() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
-        return NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(title)
-            .setContentText(distText)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setOngoing(true)
-            .setAutoCancel(false)
-            .setSilent(true) // Audio/vibration managed directly by AlarmPlaybackService via USAGE_ALARM
-            .setFullScreenIntent(fullScreenPending, true)
-            .setContentIntent(fullScreenPending)
-            .addAction(0, "Stop Alarm", stopPending)
-            .addAction(0, "Snooze 1 min", snoozePending)
-            .build()
+        val builder =
+            NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(title)
+                .setContentText(distText)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .setAutoCancel(false)
+                .setSilent(true) // Audio/vibration managed directly by AlarmPlaybackService via USAGE_ALARM
+                .setContentIntent(fullScreenPending)
+                .addAction(0, "Stop Alarm", stopPending)
+                .addAction(0, "Snooze 1 min", snoozePending)
+
+        if (canFullScreen) {
+            builder.setFullScreenIntent(fullScreenPending, true)
+        }
+        return builder.build()
     }
 
     private fun buildAlarmActivityIntent(

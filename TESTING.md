@@ -101,3 +101,9 @@ adb shell dumpsys batterystats --reset
 # Run 1-hour real or mock trip with screen off, then:
 adb shell dumpsys batterystats com.destinationalarm.app
 ```
+
+---
+
+## Voice Announcements & Audio Routing Checklist
+
+See the dedicated checklist and raw audio replacement guide in [`docs/VOICE_ASSETS.md`](docs/VOICE_ASSETS.md) covering missing Bangla TTS fallback, muted volume/DND, Bluetooth headphones, incoming call interruption, and locked-screen/process-death recovery.

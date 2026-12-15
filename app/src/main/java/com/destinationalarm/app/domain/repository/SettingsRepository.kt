@@ -6,6 +6,8 @@ import com.destinationalarm.app.domain.model.DistanceUnit
 import com.destinationalarm.app.domain.model.MapProviderPreference
 import com.destinationalarm.app.domain.model.ThemeMode
 import com.destinationalarm.app.domain.model.VibrationPattern
+import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
+import com.destinationalarm.app.domain.voice.VoiceLanguage
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -43,4 +45,18 @@ interface SettingsRepository {
     suspend fun updateCommunityContributionCount(count: Int)
 
     suspend fun incrementCommunityContributionCount()
+
+    suspend fun updateVoiceEnabled(enabled: Boolean)
+
+    suspend fun updateVoiceLanguage(language: VoiceLanguage)
+
+    suspend fun updateVoiceSpeechRate(rate: Float)
+
+    suspend fun updateVoiceThresholds(thresholdsMeters: List<Int>)
+
+    suspend fun getVoiceSchedulerState(destinationId: Long): VoiceAnnouncementScheduler.SchedulerState
+
+    suspend fun saveVoiceSchedulerState(state: VoiceAnnouncementScheduler.SchedulerState)
+
+    suspend fun updateWearWatchAlertEnabled(enabled: Boolean)
 }

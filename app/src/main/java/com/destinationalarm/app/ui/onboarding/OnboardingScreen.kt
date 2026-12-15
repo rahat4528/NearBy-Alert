@@ -64,6 +64,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.destinationalarm.app.BuildConfig
 import com.destinationalarm.app.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -286,14 +287,34 @@ fun OnboardingScreen(
                     )
                 }
             }
+
+            item {
+                Text(
+                    text = stringResource(R.string.safety_disclaimer_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
 
     if (showBackgroundDisclosureDialog) {
+        val showCommunityCopy =
+            state.settings.communityStopsEnabled && BuildConfig.SUPABASE_URL.isNotBlank()
         AlertDialog(
             onDismissRequest = { showBackgroundDisclosureDialog = false },
             title = { Text(stringResource(R.string.onboarding_bg_disclosure_title)) },
-            text = { Text(stringResource(R.string.onboarding_bg_disclosure_body)) },
+            text = {
+                Text(
+                    text =
+                        if (showCommunityCopy) {
+                            stringResource(R.string.onboarding_bg_disclosure_body_with_community)
+                        } else {
+                            stringResource(R.string.onboarding_bg_disclosure_body)
+                        },
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {

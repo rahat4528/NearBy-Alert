@@ -238,6 +238,15 @@ fun HomeScreen(
                     )
                 }
             }
+
+            item {
+                Text(
+                    text = stringResource(R.string.safety_disclaimer_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                )
+            }
         }
     }
 }

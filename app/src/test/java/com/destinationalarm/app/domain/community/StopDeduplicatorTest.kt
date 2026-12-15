@@ -32,7 +32,8 @@ class StopDeduplicatorTest {
             deduplicator.checkDuplicate(
                 candidateNameBn = "অন্য নাম",
                 candidateNameEn = "Farm Gate Stoppage",
-                candidateLat = 23.7564, // ~33 m away from stop-1
+                // ~33 m away from stop-1
+                candidateLat = 23.7564,
                 candidateLng = 90.3872,
                 existingStops = existingStops,
             )
@@ -48,7 +49,8 @@ class StopDeduplicatorTest {
             deduplicator.checkDuplicate(
                 candidateNameBn = "ফার্মগেট বাস",
                 candidateNameEn = "Tejgaon College Gate",
-                candidateLat = 23.7566, // ~55 m away from stop-1
+                // ~55 m away from stop-1
+                candidateLat = 23.7566,
                 candidateLng = 90.3872,
                 existingStops = existingStops,
             )
@@ -78,7 +80,8 @@ class StopDeduplicatorTest {
             deduplicator.checkDuplicate(
                 candidateNameBn = "ফার্মগেট বাস স্ট্যান্ড",
                 candidateNameEn = "Farmgate Bus Stand",
-                candidateLat = 23.7600, // ~430 m north
+                // ~430 m north
+                candidateLat = 23.7600,
                 candidateLng = 90.3872,
                 existingStops = existingStops,
             )
