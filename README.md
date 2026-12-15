@@ -70,10 +70,10 @@ On highways into Dhaka and crowded local buses across the city, a conductor ofte
 ## Privacy & Network Behavior (Matches Actual Code)
 
 - **Active Trips Stay 100% Local**: Live GPS tracking coordinates, active trips, favorites, recents, and settings stay strictly in local Room and Preferences DataStore. The app contains **no ads**, **no user accounts**, and **no analytics SDKs**.
-- **Outbound Network Requests in `app/src/main/`** (only when triggered by optional/online actions, never required once tracking starts):
-  1. **Map Tiles**: `OsmMapProvider` fetches OpenStreetMap tiles only when viewing maps online; `GoogleMapProvider` loads Google Maps SDK tiles only when built with `ENABLE_GOOGLE_MAPS=true` and `MAPS_API_KEY`.
-  2. **Online Stop Search / Reverse Geocoding**: `CompositeGeocodingProvider` queries OSM Nominatim (rate-limited at `1,100 ms`) or Google Places (`MAPS_API_KEY`) and caches results in Room (`cached_geocodes`); offline hubs and saved stops require zero internet.
-  3. **Optional Community Dhaka Bus Stops**: Off or unconfigured by default unless `SUPABASE_URL`/`SUPABASE_ANON_KEY` are configured and enabled in Settings (`OkHttpSupabaseStopService`, `SupabaseAuthManager`). When enabled and online, it sends coarse map bounding boxes, voluntary stop additions/votes/reports, and a passwordless anonymous auth UUID—never trip tracks or personal info. Switching it off in Settings stops all community sync (`0` bytes uploaded) and works offline from Room.
+- **Outbound Network Requests in `app/src/main/`** (never required once a trip is armed; turn mobile data off anytime during the ride):
+  1. **Map Tiles (`tile.openstreetmap.org` / optional `GoogleMapProvider`)**: `OsmMapProvider` loads viewport map tiles only while map UI (`DestinationPickerScreen` or `ActiveTrackingScreen`) is displayed online; `GoogleMapProvider` loads Google Maps SDK tiles only when built with `ENABLE_GOOGLE_MAPS=true` + `MAPS_API_KEY` AND chosen in Settings.
+  2. **Online Stop Search / Reverse Geocoding (`nominatim.openstreetmap.org`)**: `CompositeGeocodingProvider` queries Android's system `Geocoder` and throttled OSM Nominatim (`1,100 ms`) or Google Places (`MAPS_API_KEY`) only for typed search terms or tapped destination pins, caching results 30 days in Room (`cached_geocodes`); offline hubs and saved stops require zero internet.
+  3. **Optional Community Dhaka Bus Stops (`OkHttpSupabaseStopService`)**: `communityStopsEnabled` defaults `true` in `SettingsDataStore`, but `OkHttpSupabaseStopService.isConfigured()` stays `false` (`0` requests sent) whenever `SUPABASE_URL` / `SUPABASE_ANON_KEY` are blank (default standalone builds). When configured and left ON while online, it sends only coarse `~6 km` bounding boxes, voluntary stop additions/votes/reports, and a passwordless anonymous auth UUID—never trip tracks or personal info. Switching **Show Community Bus Stops** OFF in Settings cancels WorkManager sync immediately (`0` bytes uploaded) and falls back cleanly to Room.
 
 ---
 
@@ -161,7 +161,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
 
 - [Architecture & Mermaid Diagrams](docs/ARCHITECTURE.md) | [Decision Log](DECISIONS.md) | [ADRs](docs/decisions/README.md)
 - [Testing Guide & Battery Measurement Procedure](TESTING.md) | [Battery Benchmark Protocol](docs/BATTERY_BENCHMARK.md) | [Field-Test Protocol](docs/FIELD_TEST_PROTOCOL.md)
-- [Privacy & Threat Model](docs/PRIVACY.md) | [Play Store Release Docs](docs/release/RELEASE_CHECKLIST.md) | [Voice Assets](docs/VOICE_ASSETS.md)
+- [Privacy & Threat Model](docs/PRIVACY.md) | [Play Submission Pack](docs/release/PLAY_SUBMISSION.md) | [Play Release Checklist](docs/release/RELEASE_CHECKLIST.md) | [Voice Assets](docs/VOICE_ASSETS.md)
 - [Case Study](docs/CASE_STUDY.md) | [Capture Guide](docs/CAPTURE_GUIDE.md) | [Demo Shot List](docs/DEMO_SHOTLIST.md) | [Release Signing Guide](docs/SIGNING.md) | [Contributing](CONTRIBUTING.md) | [Changelog](CHANGELOG.md)
 
 ## License

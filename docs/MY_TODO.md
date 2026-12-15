@@ -85,5 +85,9 @@ Because GitHub OAuth requires the `workflow` scope to push `.github/workflows/*.
 
 ## 6. Google Play Console & Final GitHub Checks
 1. Update `[INSERT_SUPPORT_EMAIL]` inside [`docs/release/PRIVACY_POLICY.md`](release/PRIVACY_POLICY.md) and [`docs/release/privacy-policy.html`](release/privacy-policy.html), and paste [`https://rahat4528.github.io/NearBy-Alert/privacy.html`](https://rahat4528.github.io/NearBy-Alert/privacy.html) into Play Console -> Privacy Policy URL.
-2. Complete Play Console forms using [`docs/release/POLICY_DECLARATIONS.md`](release/POLICY_DECLARATIONS.md), [`docs/release/DATA_SAFETY.md`](release/DATA_SAFETY.md) (Mode A offline vs. Mode B Supabase), [`docs/release/LISTING_EN.md`](release/LISTING_EN.md), and [`docs/release/LISTING_BN.md`](release/LISTING_BN.md) (verify all `[VERIFY IN CONSOLE]` items including `targetSdk` timeline, 16 KB ELF status, and 12-tester / 14-day closed testing track).
-3. Update GitHub repository **Topics**, **Social Preview (`1280x640`)**, and pin **`NearBy-Alert`** on your GitHub profile.
+2. Complete Play Console forms using [`docs/release/PLAY_SUBMISSION.md`](release/PLAY_SUBMISSION.md) *(single copy-paste pack covering Store Listing EN+BN, App Content, Data Safety, Permission Disclosures, Closed Tester Invite & Feedback Form, Staged Rollout, Reviewer Notes, and Release Day Checklist)* — verify every `[VERIFY IN CONSOLE]` item including `targetSdk` timeline, 16 KB ELF status, and 12-tester / 14-day closed testing track.
+3. Before tagging any GitHub Release (`v1.0.0-rc1`, `v1.0.0`, or `v1.0.1`), run the mandatory pre-release gate (refuses tagging if anything fails):
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\pre-release-gate.ps1 -Tag v1.0.0-rc1
+   ```
+4. Update GitHub repository **Topics**, **Social Preview (`1280x640`)**, and pin **`NearBy-Alert`** on your GitHub profile.

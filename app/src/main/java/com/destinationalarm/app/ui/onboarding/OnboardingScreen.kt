@@ -301,7 +301,9 @@ fun OnboardingScreen(
 
     if (showBackgroundDisclosureDialog) {
         val showCommunityCopy =
-            state.settings.communityStopsEnabled && BuildConfig.SUPABASE_URL.isNotBlank()
+            state.settings.communityStopsEnabled &&
+                BuildConfig.SUPABASE_URL.isNotBlank() &&
+                BuildConfig.SUPABASE_ANON_KEY.isNotBlank()
         AlertDialog(
             onDismissRequest = { showBackgroundDisclosureDialog = false },
             title = { Text(stringResource(R.string.onboarding_bg_disclosure_title)) },

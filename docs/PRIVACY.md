@@ -19,11 +19,11 @@ NearBy Alert (`com.destinationalarm.app`) is **privacy-first and offline-first**
 | Feature | Default State | Network Endpoint | Exact Bytes Transmitted | Can Be Disabled? |
 | :--- | :--- | :--- | :--- | :--- |
 | **Core GPS Tracking & Alarm** | Enabled (Offline) | **None** | **0 bytes** | Always offline |
-| **Community Bus Stops Sync** | Enabled when configured (skip if no key or offline) | `SUPABASE_URL/rest/v1/rpc/stops_in_bbox` | Coarse map/device **bounding box** (`min_lat, min_lng, max_lat, max_lng`) + incremental `since_updated_at` timestamp + random anonymous JWT (`sub` UUID). **Never** exact user trace. | Yes (**Settings -> Enable Crowd-Sourced Bus Stops = OFF** -> stops all requests & WorkManager sync) |
+| **Community Bus Stops Sync** | Toggle starts `true`, inactive when keys blank or offline | `SUPABASE_URL/rest/v1/rpc/stops_in_bbox` | Coarse map/region **bounding box** (`min_lat, min_lng, max_lat, max_lng`) + incremental `since_updated_at` timestamp + random anonymous JWT (`sub` UUID). **Never** continuous user trace. | Yes (**Settings -> Show Community Bus Stops = OFF** -> stops all requests & WorkManager sync) |
 | **Suggest / Confirm / Report Stop** | User action only | `SUPABASE_URL/rest/v1/rpc/submit_community_stop`, `/rest/v1/stop_confirmations`, `/rest/v1/reports` | Only the **pinned stop's** `name_bn`, `name_en`, `(lat, lng)` OR `(stop_id, vote)` OR `(stop_id, reason)`, signed with your random anonymous UUID. | Yes (Settings toggle OR don't tap Suggest/Confirm/Report) |
-| **OpenStreetMap Tiles & Search** | Active when online | `tile.openstreetmap.org`, `nominatim.openstreetmap.org` | Standard HTTP tile coordinates or typed search query text. Offline presets & cached Room stops resolve locally without network. | Works offline with cached data |
+| **OpenStreetMap Tiles & Search** | Active when viewing maps / searching online | `tile.openstreetmap.org`, `nominatim.openstreetmap.org` | Viewport tile coords (`z/x/y`) while map screens are open online, plus typed search text or tapped destination pin coordinates (not continuous tracking). Offline presets & cached Room stops resolve locally without network. | Works offline with cached data |
 
-When **Enable Crowd-Sourced Bus Stops** is toggled **OFF** (or when `SUPABASE_URL` / `SUPABASE_ANON_KEY` are blank), **0 bytes** are sent to Supabase and `CommunityStopSyncScheduler` cancels all scheduled WorkManager sync jobs.
+When **Show Community Bus Stops** is toggled **OFF** (or when `SUPABASE_URL` / `SUPABASE_ANON_KEY` are blank), **0 bytes** are sent to Supabase and `CommunityStopSyncScheduler` cancels all scheduled WorkManager sync jobs.
 
 ---
 

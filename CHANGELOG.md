@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 - Pending physical device captures (`docs/images/*`), field rides, Play Console declarations review, and GitHub Actions workflow push (`workflow` OAuth scope).
 - Added repeatable real-device media capture kit (`docs/CAPTURE_GUIDE.md`, `docs/DEMO_SHOTLIST.md`, `scripts/adb-demo-mode.*`, `scripts/capture-screenshots.*`, `scripts/record-screen.*`, `scripts/convert-media.*`, `scripts/stage-demo-route.*`) and editable Play Store SVG templates under `docs/play-assets/`, removing synthetic placeholder PNGs/GIFs.
+- Prepared public GitHub Release & Play Store submission pack: updated `.github/workflows/release.yml` to output signed `NearBy-Alert-<tag>.apk/.aab` + Wear APK/AAB + `mapping.txt` + `SHA256SUMS.txt` and generate release notes from `CHANGELOG.md` with sideload instructions, supported Android versions, known limitations, and `#keep-it-working` link; added `scripts/pre-release-gate.{sh,ps1}` (refuses tagging on failed lint/tests/signed build/signature/`versionCode`/`versionName`); added `docs/release/PLAY_SUBMISSION.md`; aligned `OnboardingScreen.kt`, `website/privacy.html`, `docs/release/privacy-policy.html`, `PRIVACY_POLICY.md`, `DATA_SAFETY.md`, `PRIVACY.md`, `LISTING_EN.md`, `LISTING_BN.md`, and `README.md` with actual code & Play char limits.
 
 ## [1.0.0-rc1] - 2026-12-15
 ### Changed

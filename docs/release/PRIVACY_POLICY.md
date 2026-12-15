@@ -20,11 +20,12 @@ NearBy Alert ("the App") is an offline-first GPS bus-stop alarm built with stric
 ---
 
 ## 2. Optional Online Features (User-Controlled)
-1. **Map Tiles & Address Lookup (OpenStreetMap / Optional Google Maps)**:
-   - Default OpenStreetMap mode requests map tiles (`tile.openstreetmap.org`) and address searches (`nominatim.openstreetmap.org`, cached locally for 30 days) only when searching or browsing maps while online. Continuous live GPS tracking is never streamed to Nominatim.
-   - If you explicitly switch to Google Maps/Places in a build configured with an API key, those map tile and place requests are governed by [Google's Privacy Policy](https://policies.google.com/privacy).
+1. **OpenStreetMap Tiles, Address Lookup & Device Geocoder (Default Free Maps)**:
+   - When viewing map screens online, map tiles load around the visible area from `tile.openstreetmap.org`.
+   - When searching for a stop or tapping a pin online (if not already in offline hubs or the 30-day Room cache), typed search text or tapped pin coordinates are queried via Android's built-in `Geocoder` and OpenStreetMap Nominatim (`nominatim.openstreetmap.org`, throttled to <= 1 req / 1.1 s with `NearByAlert-Android/1.0`). Continuous live GPS tracking is never streamed to Nominatim, and once your stop is set you can turn off mobile data completely.
+   - If the build includes a Google Maps API key AND you explicitly select Google Maps in **Settings → Map Provider**, map tile and Places autocomplete/details requests go to Google and are governed by [Google's Privacy Policy](https://policies.google.com/privacy).
 2. **Optional Crowd-Sourced Dhaka Bus Stops (Supabase + PostGIS)**:
-   - Can be turned **completely OFF anytime** in **Settings → Enable Crowd-Sourced Bus Stops**. When disabled (or in builds without backend keys), **0 bytes** are sent to Supabase.
+   - In standard open-source/release builds where Supabase credentials are left blank, **0 bytes** leave your device for community stops. When configured at build time, the toggle starts enabled unless switched **OFF** anytime in **Settings → Show Community Bus Stops** (turning it OFF stops all WorkManager sync and backend requests immediately -> **0 bytes** sent).
    - When enabled and online:
      - **Syncing stops** sends only a coarse bounding box (~6 km) and last-sync timestamp to fetch community bus stop names and coordinates.
      - **Contributing a stop, confirmation vote, or report** uses **passwordless Anonymous Authentication** (a random device-generated UUID with **no email, phone number, name, or device ID**) and sends only the bus stop name (English/Bangla), pinned stop coordinate, vote (`+1`/`-1`), or report reason.
@@ -42,7 +43,7 @@ NearBy Alert ("the App") is an offline-first GPS bus-stop alarm built with stric
 
 ## 4. Data Retention, Control & Deletion
 - **On-device data**: Delete saved stops anytime inside the app, or clear all data by uninstalling NearBy Alert or clearing app storage in Android Settings.
-- **Opting out of network sync**: Toggle **Enable Crowd-Sourced Bus Stops** OFF inside Settings to halt all background WorkManager sync and future uploads immediately.
+- **Opting out of network sync**: Toggle **Show Community Bus Stops** OFF inside Settings to halt all background WorkManager sync and future uploads immediately.
 - **Community stop removal requests**: Because contributions are anonymous, individual user accounts carry no personal profile; to request hiding or removal of an inaccurate public bus stop record, use the in-app **Report** button on the stop or contact `[INSERT_SUPPORT_EMAIL]` with the stop name and coordinates.
 
 ---

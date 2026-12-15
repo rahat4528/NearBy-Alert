@@ -8,7 +8,7 @@ Verify character limits directly inside Play Console (`[VERIFY IN CONSOLE]`).
 
 | Option | Length | Notes |
 | :--- | :---: | :--- |
-| **`NearBy Alert: Bus Stop Alarm`** | 29 chars | Recommended: brandable + immediate utility |
+| **`NearBy Alert: Bus Stop Alarm`** | 28 chars | Recommended: brandable + immediate utility |
 | `NearBy Alert — Stop Alarm` | 25 chars | Clean spacing with em-dash |
 | `NearBy Alert` | 12 chars | Matches in-app launcher title |
 
@@ -33,7 +33,7 @@ NearBy Alert is built specifically for bus passengers in Dhaka and long-distance
 KEY FEATURES
 • Set an alarm in 3 taps: Pick your stop on free OpenStreetMap, search saved places, or tap/long-press anywhere to drop a pin.
 • Flexible wake-up radius: Quick presets (1 km, 500 m, 300 m, 100 m, 10 m) or custom range from 10 m to 20 km drawn directly on the map.
-• Route-independent offline tracking: Once your stop is set, GPS distance calculation, voice cues, and the alarm work completely without internet access.
+• Route-independent offline tracking: Once your stop is set, GPS distance calculation, backup geofencing, and the wake-up alarm work completely without internet access (spoken cues work offline once your phone's TTS voice pack is downloaded).
 • Smart wake-up protection: Ignores noisy urban GPS jumps (double-confirmation inside radius), sends an early approaching warning for fast highway buses, and plays loud audio over the alarm stream—even when your phone is in Silent or Do Not Disturb mode—paired with repeating vibration and oversized Stop / Snooze 1 min controls over the lock screen.
 • Bangla & English spoken voice cues: Optional distance and arrival announcements (when Android bn-BD / English TTS voice data is installed on your device) play alongside the primary alarm siren.
 • Battery-smart adaptive polling: Automatically slows GPS checks far away and stays awake safely on buses with activity recognition and clear warnings when GPS is off or battery drops under 15%.
