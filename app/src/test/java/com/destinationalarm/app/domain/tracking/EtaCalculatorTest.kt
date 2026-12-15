@@ -24,5 +24,23 @@ class EtaCalculatorTest {
         assertThat(EtaCalculator.formatEta(null)).isEqualTo("Calculating...")
         assertThat(EtaCalculator.formatEta(45L)).isEqualTo("< 1 min")
         assertThat(EtaCalculator.formatEta(5_100L)).isEqualTo("1h 25m")
+        assertThat(EtaCalculator.formatEta(3_600L)).isEqualTo("1h")
+    }
+
+    @Test
+    fun `rolling window evicts oldest speed, reset clears history, and uses instantaneous fallback`() {
+        val calc = EtaCalculator(windowSize = 2)
+        calc.recordSpeed(Float.NaN)
+        calc.recordSpeed(2f)
+        calc.recordSpeed(6f)
+        calc.recordSpeed(10f) // evicts 2f -> avg of 6f and 10f is 8f
+
+        assertThat(calc.averageSpeedMps()).isWithin(0.01f).of(8f)
+        assertThat(calc.estimateEtaSeconds(remainingDistanceMeters = 0.0)).isEqualTo(0L)
+
+        calc.reset()
+        assertThat(calc.averageSpeedMps()).isNull()
+        assertThat(calc.estimateEtaSeconds(remainingDistanceMeters = 200.0, instantaneousSpeedMps = 10f))
+            .isEqualTo(20L)
     }
 }

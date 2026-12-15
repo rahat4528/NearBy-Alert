@@ -129,7 +129,7 @@ object WatchdogRecoveryHelper {
         ep.watchdogScheduler().scheduleNextPing()
     }
 
-    private fun postRecoveryPromptNotification(
+    internal fun postRecoveryPromptNotification(
         context: Context,
         destName: String,
     ) {
@@ -156,8 +156,8 @@ object WatchdogRecoveryHelper {
         val notification =
             NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
-                .setContentTitle("Tap to resume your trip")
-                .setContentText("Background tracking for $destName was stopped by the OS.")
+                .setContentTitle(context.getString(R.string.notif_recovery_title))
+                .setContentText(context.getString(R.string.notif_recovery_body, destName))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(openApp)

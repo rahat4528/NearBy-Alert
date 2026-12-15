@@ -46,9 +46,22 @@ class NumberToBanglaFormatterTest {
 
     @Test
     fun `formats English distances cleanly`() {
+        assertThat(NumberToBanglaFormatter.formatEnglishDistance(1.0)).isEqualTo("1 meter")
         assertThat(NumberToBanglaFormatter.formatEnglishDistance(100.0)).isEqualTo("100 meters")
         assertThat(NumberToBanglaFormatter.formatEnglishDistance(1000.0)).isEqualTo("1 kilometer")
+        assertThat(NumberToBanglaFormatter.formatEnglishDistance(2000.0)).isEqualTo("2 kilometers")
         assertThat(NumberToBanglaFormatter.formatEnglishDistance(1500.0)).isEqualTo("1.5 kilometers")
         assertThat(NumberToBanglaFormatter.formatEnglishDistance(2500.0)).isEqualTo("2.5 kilometers")
+    }
+
+    @Test
+    fun `converts integers, negatives, and mixed digit strings into Bangla words and numerals`() {
+        assertThat(NumberToBanglaFormatter.integerToBanglaWords(-3)).isEqualTo("শূন্য")
+        assertThat(NumberToBanglaFormatter.integerToBanglaWords(200)).isEqualTo("দুইশ")
+        assertThat(NumberToBanglaFormatter.integerToBanglaWords(1_000)).isEqualTo("এক হাজার")
+        assertThat(NumberToBanglaFormatter.integerToBanglaWords(2_350)).isEqualTo("দুই হাজার তিনশ পঞ্চাশ")
+        assertThat(NumberToBanglaFormatter.integerToBanglaWords(1_200_000)).contains("হাজার")
+        assertThat(NumberToBanglaFormatter.toBanglaDigits(405)).isEqualTo("৪০৫")
+        assertThat(NumberToBanglaFormatter.toBanglaDigits("12.5 km")).isEqualTo("১২.৫ km")
     }
 }

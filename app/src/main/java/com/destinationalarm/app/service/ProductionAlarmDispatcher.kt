@@ -59,8 +59,8 @@ class ProductionAlarmDispatcher
             val notification =
                 NotificationCompat.Builder(context, APPROACHING_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_launcher_foreground)
-                    .setContentTitle("Approaching ${destination.name}")
-                    .setContentText("$distText away • ETA $etaText — get ready to exit")
+                    .setContentTitle(context.getString(R.string.notif_approaching_title, destination.name))
+                    .setContentText(context.getString(R.string.notif_approaching_body, distText, etaText))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .setAutoCancel(true)

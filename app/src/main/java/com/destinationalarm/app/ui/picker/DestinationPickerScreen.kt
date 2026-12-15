@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
@@ -82,6 +83,7 @@ import com.destinationalarm.app.domain.community.CommunityStopStatus
 import com.destinationalarm.app.domain.community.StopReportReason
 import com.destinationalarm.app.domain.model.PlaceSearchResult
 import com.destinationalarm.app.domain.model.PlaceSource
+import com.destinationalarm.app.domain.tracking.BackupGeofencePolicy
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import com.destinationalarm.app.ui.map.MapProviderResolver
 import com.destinationalarm.app.ui.map.MapViewportState
@@ -311,7 +313,7 @@ fun DestinationPickerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.MyLocation,
-                        contentDescription = "Center on my location",
+                        contentDescription = stringResource(R.string.picker_center_location),
                     )
                 }
             }
@@ -535,6 +537,35 @@ fun DestinationPickerScreen(
                                     },
                                 ),
                         )
+                    }
+
+                    if (BackupGeofencePolicy.isSmallRadius(state.radiusMeters)) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors =
+                                CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                ),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.picker_small_radius_notice),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                )
+                            }
+                        }
                     }
 
                     // Primary CTA

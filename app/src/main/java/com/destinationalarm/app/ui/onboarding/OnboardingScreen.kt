@@ -418,7 +418,7 @@ private fun PermissionChecklistCard(
             if (granted) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.cd_permission_granted),
                     tint = MaterialTheme.colorScheme.tertiary,
                     modifier = Modifier.size(28.dp),
                 )

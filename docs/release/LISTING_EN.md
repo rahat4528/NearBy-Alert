@@ -35,7 +35,7 @@ KEY FEATURES
 • Flexible wake-up radius: Quick presets (1 km, 500 m, 300 m, 100 m, 10 m) or custom range from 10 m to 20 km drawn directly on the map.
 • Route-independent offline tracking: Once your stop is set, GPS distance calculation, voice cues, and the alarm work completely without internet access.
 • Smart wake-up protection: Ignores noisy urban GPS jumps (double-confirmation inside radius), sends an early approaching warning for fast highway buses, and plays loud audio over the alarm stream—even when your phone is in Silent or Do Not Disturb mode—paired with repeating vibration and oversized Stop / Snooze 1 min controls over the lock screen.
-• Bangla & English spoken voice cues: Optional distance and arrival announcements (bn-BD / English) play alongside the alarm, with offline bundled audio cues as backup.
+• Bangla & English spoken voice cues: Optional distance and arrival announcements (when Android bn-BD / English TTS voice data is installed on your device) play alongside the primary alarm siren.
 • Battery-smart adaptive polling: Automatically slows GPS checks far away and stays awake safely on buses with activity recognition and clear warnings when GPS is off or battery drops under 15%.
 • Multi-layer OEM reliability setup: Built-in step-by-step guide for Xiaomi, Oppo, Vivo, Realme, Samsung, and Infinix/Tecno phones so Android doesn't kill your alarm while you sleep.
 • Optional crowd-sourced Dhaka stops: Browse cached stops offline or anonymously share Bangla & English stop names with fellow commuters—can be switched completely off in Settings.
@@ -54,7 +54,7 @@ Initial v1.0.0 release of NearBy Alert:
 • Offline-capable Haversine GPS bus-stop alarm with 3-tap setup and 10 m–20 km radius control
 • Free OpenStreetMap view with cached Dhaka hubs, Favorites (Home/Office/University), and Recents
 • Lock-screen alarm overlay with Silent/DND bypass, gradual ramp, 60 s escalation, and 1-min snooze
-• Spoken Bangla (bn-BD) and English arrival announcements with offline audio backup
+• Spoken Bangla (bn-BD) and English arrival announcements via device Text-to-Speech alongside the primary siren
 • Guided Permissions setup + 6-brand "Keep It Working" battery survival checklist
 • Optional crowd-sourced Dhaka stop database (works 100% offline when toggled off)
 ```

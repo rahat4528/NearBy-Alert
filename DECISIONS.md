@@ -96,8 +96,8 @@ This log records every major technical decision, alternative considered, and tra
 
 ## 17. Complementary Bangla/English Voice Announcements & Offline Raw Fallback
 - **Context**: Sleeping or distracted bus passengers benefit from spoken Bangla (`bn-BD`) distance and arrival announcements, yet OEM phones often ship without downloaded Bangla TTS voice data and alarms must still wake users when TTS fails or calls interrupt.
-- **Choice**: Implemented `NumberToBanglaFormatter` and `VoiceAnnouncementScheduler` as pure Kotlin classes (persisting spoken threshold IDs per active destination in DataStore to survive process death), paired with `AlarmVoicePlayer` (`USAGE_ALARM` + `CONTENT_TYPE_SPEECH`, temporary loop ducking during playback, automatic `res/raw/voice_*.wav` offline fallback if `bn-BD` TTS is missing or errors).
-- **Trade-offs**: Spoken cues add ~2.5–3s of ducking on the primary siren rather than silencing it, preserving the primary alarm & vibration guarantee even in silent mode or missing-TTS environments. Bundled `.wav` placeholders should be replaced with native-speaker recordings before store release.
+- **Choice**: Implemented `NumberToBanglaFormatter` and `VoiceAnnouncementScheduler` as pure Kotlin classes (persisting spoken threshold IDs per active destination in DataStore to survive process death), paired with `AlarmVoicePlayer` (`USAGE_ALARM` + `CONTENT_TYPE_SPEECH`, temporary loop ducking during playback). Synthesized `res/raw/voice_*.wav` placeholder clips are restricted to `BuildConfig.DEBUG` builds and disabled in `release` builds until studio recordings are added.
+- **Trade-offs**: Spoken cues add ~2.5–3s of ducking on the primary siren rather than silencing it, preserving the primary alarm & vibration guarantee even in silent mode or missing-TTS environments. In release builds without downloaded TTS voice data, spoken cues skip silently while loud alarm sound + vibration still wake the user.
 
 ## 18. Optional Wear OS Companion (`:shared` Protocol + `:wear` App)
 - **Context**: Wrist vibrations wake passengers faster in noisy Dhaka traffic without pulling a phone from a pocket, yet the phone alarm must never depend on Bluetooth or a paired watch.
@@ -111,4 +111,13 @@ This log records every major technical decision, alternative considered, and tra
   - **Quick Settings Tile (`TripQuickSettingsTileService`)**: While unlocked, `TileService` has an active System UI panel window, yet `ACCESS_BACKGROUND_LOCATION` or API 34+ location FGS rules can still block direct background starts on some OEM builds. When locked (`isLocked`), cancellation requires `unlockAndRun` plus confirmation once unlocked; when inactive, starting runs through `TripControlUseCase` and falls back to `startActivityAndCollapse(PendingIntent)` into `MainActivity` (`API 34+` PendingIntent overload, legacy `Intent` overload `< API 34`) if permissions/GPS are missing or FGS start is denied. Settings exposes `StatusBarManager.requestAddTileService` (`API 33+`) with manual instructions for older Android versions.
   - **Dynamic Launcher Shortcuts (`LauncherShortcutManager`)**: Uses `ShortcutManagerCompat` for top 3 favorites targeting `MainActivity` (`ACTION_SHORTCUT_START_TRIP`), which inherently launches a foreground `Activity` window and therefore satisfies Android 12–15+ foreground service start exemptions across all API levels while delegating execution to the same `TripControlUseCase`.
 - **Trade-offs**: Routing blocked widget/tile starts through `MainActivity` adds a brief screen transition when OS/OEM policy blocks headless FGS launch, guaranteeing the trip never fails silently while preserving one-tap startup whenever background-location + OEM exemptions permit.
+
+## 20. Small-Radius Geofence Safety (`< 100 m`)
+- **Context**: Play Services Geofencing documentation recommends at least `100–150 m` radius for reliable coarse monitoring, so firing the final alarm on coarse geofence entry for small user stops (`10 m – 99 m`) can wake riders significantly early while the live tracking service is still refining fixes.
+- **Choice**: Introduced pure Kotlin `BackupGeofencePolicy` (`geofenceRadiusMeters = max(selected, 150 m)`):
+  - For radii `>= 100 m`, geofence entry keeps the existing final-alarm backup behavior unchanged.
+  - For radii `< 100 m`, geofence entry never fires the final alarm; instead `GeofenceBroadcastReceiver` fires the `Approaching` notification once and sends `ACTION_BOOST_HIGH_ACCURACY` / `EXTRA_FORCE_HIGH_ACCURACY` to `TrackingForegroundService` (with a `"Tap to resume"` prompt if background FGS start is blocked), leaving exact confirmation to the service's 2-fix GPS engine.
+  - Added a non-blocking accuracy notice in `DestinationPickerScreen` whenever a user picks `< 100 m`, recommending `100 m`.
+- **Trade-offs**: Preserves `>= 100 m` reliability verbatim while preventing early alarms on small urban pins when the bus brushes within 150 m of a 10 m–50 m stop.
+
 

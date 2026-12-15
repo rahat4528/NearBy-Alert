@@ -9,4 +9,4 @@ Formal ADRs capturing the 6 foundational design trade-offs in **NearBy Alert (De
 | [0003](0003-activity-aware-adaptive-duty-cycling.md) | Activity- & Speed-Aware Duty Cycling Bounded by a Mathematical Safety Ceiling | Accepted |
 | [0004](0004-privacy-first-local-first-model.md) | Local-First Zero-Location-Upload Privacy Model & Store Policy Hygiene | Accepted |
 | [0005](0005-optional-supabase-postgis-backend.md) | Optional Crowd-Sourced Bus Stops on Supabase (Postgres + PostGIS + RLS) | Accepted |
-| [0006](0006-bangla-tts-with-offline-raw-fallback.md) | Complementary Spoken Bangla (`bn-BD`) TTS with Bundled Offline WAV Fallback | Accepted |
+| [0006](0006-bangla-tts-with-offline-raw-fallback.md) | Complementary Spoken Bangla (`bn-BD`) TTS & Debug-Only Raw Placeholder Gate | Accepted |

@@ -1,6 +1,6 @@
 # Architecture — NearBy Alert (`DestinationAlarm`)
 
-NearBy Alert is organized as a single `:app` Gradle module built around strict unidirectional dependencies so **all mathematical, trigger, duty-cycling, deduplication, and Bangla formatting logic lives in pure Kotlin** (`domain/`) with zero Android framework imports, enabling fast JVM verification alongside isolated hardware/OS reliability layers.
+NearBy Alert spans 3 Gradle modules (`:app`, `:shared`, `:wear`) built around strict unidirectional dependencies so **all mathematical, trigger, duty-cycling, deduplication, Wear protocol, and Bangla formatting logic lives in pure Kotlin** (`app/.../domain/` and `:shared`) with zero Android framework imports, enabling fast JVM verification alongside isolated hardware/OS reliability layers.
 
 ---
 
@@ -19,7 +19,7 @@ flowchart TB
     subgraph Service["Android Runtime & Reliability Layer"]
         TrackSvc["TrackingForegroundService"]
         AlarmSvc["AlarmPlaybackService"]
-        VoicePlay["AlarmVoicePlayer (TTS + res/raw WAV)"]
+        VoicePlay["AlarmVoicePlayer (TTS + debug-only res/raw placeholders)"]
         GeoMgr["GeofenceManager & GeofenceReceiver"]
         Watchdog["TrackingWatchdogWorker + BootReceiver"]
         ActRec["ActivityRecognitionManager & Receiver"]
@@ -88,7 +88,7 @@ sequenceDiagram
             TFS->>TFS: Re-register FusedLocation request if spec changed
             TFS->>VOICE: Evaluate threshold crossing (2km, 1km, 500m, 200m)
             opt Approaching threshold crossed
-                VOICE-->>U: Speak Bangla/English cue over USAGE_ALARM (or res/raw fallback)
+                VOICE-->>U: Speak Bangla/English cue via TTS over USAGE_ALARM (if voice data ready)
             end
             opt FinalAlarm (2nd consecutive fix in radius)
                 TFS->>APS: Start foreground AlarmPlaybackService

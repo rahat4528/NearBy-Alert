@@ -1,4 +1,6 @@
+import java.util.Locale
 import java.util.Properties
+import javax.xml.parsers.DocumentBuilderFactory
 
 plugins {
     alias(libs.plugins.android.application)
@@ -144,6 +146,120 @@ kover {
                     "*ComposableSingletons*",
                 )
             }
+        }
+    }
+}
+
+val coreLogicPackagePaths =
+    listOf(
+        "com/destinationalarm/app/domain/tracking",
+        "com/destinationalarm/app/domain/util",
+        "com/destinationalarm/app/domain/voice",
+        "com/destinationalarm/app/domain/recorder",
+    )
+
+tasks.register("koverCoreLogicReport") {
+    group = "verification"
+    description =
+        "Prints Overall :app Kover coverage alongside Core Logic Packages."
+    dependsOn("koverXmlReport")
+
+    val reportFile = layout.buildDirectory.file("reports/kover/report.xml")
+    val outFile = layout.buildDirectory.file("reports/kover/core-logic-report.txt")
+
+    doLast {
+        val xmlFile = reportFile.get().asFile
+        require(xmlFile.exists()) { "Kover XML report not found at ${xmlFile.absolutePath}" }
+        val doc =
+            DocumentBuilderFactory.newInstance().apply {
+                setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
+            }.newDocumentBuilder().parse(xmlFile)
+
+        fun formatPct(
+            covered: Int,
+            total: Int,
+        ): String = if (total == 0) "0.0%" else String.format(Locale.US, "%.1f%%", (covered * 100.0) / total)
+
+        var overallLineCov = 0
+        var overallLineTot = 0
+        var overallBranchCov = 0
+        var overallBranchTot = 0
+        val rootChildren = doc.documentElement.childNodes
+        for (i in 0 until rootChildren.length) {
+            val node = rootChildren.item(i)
+            if (node.nodeName == "counter") {
+                val attrs = node.attributes
+                val type = attrs.getNamedItem("type")?.nodeValue
+                val cov = attrs.getNamedItem("covered")?.nodeValue?.toIntOrNull() ?: 0
+                val mis = attrs.getNamedItem("missed")?.nodeValue?.toIntOrNull() ?: 0
+                if (type == "LINE") {
+                    overallLineCov = cov
+                    overallLineTot = cov + mis
+                } else if (type == "BRANCH") {
+                    overallBranchCov = cov
+                    overallBranchTot = cov + mis
+                }
+            }
+        }
+
+        var coreLineCov = 0
+        var coreLineTot = 0
+        var coreBranchCov = 0
+        var coreBranchTot = 0
+        val pkgLines = mutableListOf<String>()
+        val packages = doc.getElementsByTagName("package")
+        for (i in 0 until packages.length) {
+            val pkg = packages.item(i)
+            val pkgName = pkg.attributes.getNamedItem("name")?.nodeValue.orEmpty()
+            if (pkgName !in coreLogicPackagePaths) continue
+            var pLineCov = 0
+            var pLineTot = 0
+            var pBranchCov = 0
+            var pBranchTot = 0
+            val kids = pkg.childNodes
+            for (j in 0 until kids.length) {
+                val c = kids.item(j)
+                if (c.nodeName == "counter") {
+                    val cType = c.attributes.getNamedItem("type")?.nodeValue
+                    val cov = c.attributes.getNamedItem("covered")?.nodeValue?.toIntOrNull() ?: 0
+                    val mis = c.attributes.getNamedItem("missed")?.nodeValue?.toIntOrNull() ?: 0
+                    if (cType == "LINE") {
+                        pLineCov = cov
+                        pLineTot = cov + mis
+                    } else if (cType == "BRANCH") {
+                        pBranchCov = cov
+                        pBranchTot = cov + mis
+                    }
+                }
+            }
+            coreLineCov += pLineCov
+            coreLineTot += pLineTot
+            coreBranchCov += pBranchCov
+            coreBranchTot += pBranchTot
+            pkgLines +=
+                "  - $pkgName: line $pLineCov/$pLineTot (${formatPct(pLineCov, pLineTot)}), " +
+                "branch $pBranchCov/$pBranchTot (${formatPct(pBranchCov, pBranchTot)})"
+        }
+
+        val summary =
+            buildString {
+                appendLine("=== Kover Coverage Summary (:app) ===")
+                appendLine(
+                    "Overall :app (all non-generated classes): " +
+                        "line $overallLineCov/$overallLineTot (${formatPct(overallLineCov, overallLineTot)}), " +
+                        "branch $overallBranchCov/$overallBranchTot (${formatPct(overallBranchCov, overallBranchTot)})",
+                )
+                appendLine(
+                    "Core logic packages (trigger, policy, distance, formatters): " +
+                        "line $coreLineCov/$coreLineTot (${formatPct(coreLineCov, coreLineTot)}), " +
+                        "branch $coreBranchCov/$coreBranchTot (${formatPct(coreBranchCov, coreBranchTot)})",
+                )
+                pkgLines.sorted().forEach { appendLine(it) }
+            }
+        println(summary)
+        outFile.get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(summary)
         }
     }
 }

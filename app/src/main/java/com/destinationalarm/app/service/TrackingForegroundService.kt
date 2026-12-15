@@ -115,6 +115,7 @@ class TrackingForegroundService : Service() {
     private var lastWidgetUpdateMs: Long = 0L
     private var trackingStartedMs: Long? = null
     private var gpsLostLogged: Boolean = false
+    private var forceHighAccuracyBoost: Boolean = false
 
     private val notificationManager by lazy {
         getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -142,8 +143,31 @@ class TrackingForegroundService : Service() {
             ACTION_RE_EVALUATE_POLICY -> {
                 reEvaluatePolicyFromLastState()
             }
+            ACTION_BOOST_HIGH_ACCURACY -> {
+                forceHighAccuracyBoost = true
+                if (activeDestination != null) {
+                    reEvaluatePolicyFromLastState()
+                } else {
+                    val destId = intent.getLongExtra(EXTRA_DESTINATION_ID, -1L)
+                    startInForeground("Boosting GPS accuracy...", "Approaching destination")
+                    serviceScope.launch {
+                        val destination =
+                            if (destId > 0L) {
+                                destinationRepository.getDestinationById(destId)
+                            } else {
+                                destinationRepository.observeActiveAlarm().first()
+                            }
+                        if (destination == null) {
+                            stopTrackingAndSelf()
+                        } else {
+                            beginTracking(destination, initialForceHighAccuracy = true)
+                        }
+                    }
+                }
+            }
             ACTION_START, null -> {
                 val destId = intent?.getLongExtra(EXTRA_DESTINATION_ID, -1L) ?: -1L
+                val boostRequested = intent?.getBooleanExtra(EXTRA_FORCE_HIGH_ACCURACY, false) ?: false
                 // Immediately enter foreground to satisfy Android 8+ requirements
                 startInForeground("Starting trip tracking...", "Waiting for GPS fix")
                 serviceScope.launch {
@@ -156,7 +180,7 @@ class TrackingForegroundService : Service() {
                     if (destination == null) {
                         stopTrackingAndSelf()
                     } else {
-                        beginTracking(destination)
+                        beginTracking(destination, initialForceHighAccuracy = boostRequested)
                     }
                 }
             }
@@ -176,7 +200,10 @@ class TrackingForegroundService : Service() {
         super.onDestroy()
     }
 
-    private fun beginTracking(destination: Destination) {
+    private fun beginTracking(
+        destination: Destination,
+        initialForceHighAccuracy: Boolean = false,
+    ) {
         isServiceRunning = true
         activeDestination = destination
         triggerState = TriggerState()
@@ -187,6 +214,7 @@ class TrackingForegroundService : Service() {
         lastWidgetUpdateMs = 0L
         trackingStartedMs = System.currentTimeMillis()
         gpsLostLogged = false
+        forceHighAccuracyBoost = initialForceHighAccuracy
         alarmDispatcher.clearAlerts()
 
         serviceScope.launch {
@@ -304,17 +332,19 @@ class TrackingForegroundService : Service() {
                 (System.currentTimeMillis() - ts).coerceAtLeast(0L)
             } ?: 0L
         val decision =
-            locationPolicy.evaluate(
-                input =
-                    LocationPolicyInput(
-                        distanceToDestinationMeters = snapshot.remainingDistanceMeters,
-                        selectedRadiusMeters = destination.radiusMeters,
-                        currentSpeedMps = snapshot.speedMps ?: 0f,
-                        detectedActivity = snapshot.detectedActivity,
-                        accuracyMeters = snapshot.accuracyMeters ?: 999f,
-                        timeSinceLastFixMs = timeSinceLastFixMs,
-                    ),
-                state = policyState,
+            boostDecisionIfNeeded(
+                locationPolicy.evaluate(
+                    input =
+                        LocationPolicyInput(
+                            distanceToDestinationMeters = snapshot.remainingDistanceMeters,
+                            selectedRadiusMeters = destination.radiusMeters,
+                            currentSpeedMps = snapshot.speedMps ?: 0f,
+                            detectedActivity = snapshot.detectedActivity,
+                            accuracyMeters = snapshot.accuracyMeters ?: 999f,
+                            timeSinceLastFixMs = timeSinceLastFixMs,
+                        ),
+                    state = policyState,
+                ),
             )
         policyState = decision.updatedState
         applyLocationDecision(decision)
@@ -482,17 +512,19 @@ class TrackingForegroundService : Service() {
         val timeSincePrevFixMs =
             prevFixTs?.let { prev -> (fix.timestampMs - prev).coerceAtLeast(0L) } ?: 0L
         val policyDecision =
-            locationPolicy.evaluate(
-                input =
-                    LocationPolicyInput(
-                        distanceToDestinationMeters = evaluation.distanceMeters,
-                        selectedRadiusMeters = destination.radiusMeters,
-                        currentSpeedMps = fix.speedMetersPerSecond,
-                        detectedActivity = sessionManager.trackingState.value.detectedActivity,
-                        accuracyMeters = fix.accuracyMeters,
-                        timeSinceLastFixMs = timeSincePrevFixMs,
-                    ),
-                state = policyState,
+            boostDecisionIfNeeded(
+                locationPolicy.evaluate(
+                    input =
+                        LocationPolicyInput(
+                            distanceToDestinationMeters = evaluation.distanceMeters,
+                            selectedRadiusMeters = destination.radiusMeters,
+                            currentSpeedMps = fix.speedMetersPerSecond,
+                            detectedActivity = sessionManager.trackingState.value.detectedActivity,
+                            accuracyMeters = fix.accuracyMeters,
+                            timeSinceLastFixMs = timeSincePrevFixMs,
+                        ),
+                    state = policyState,
+                ),
             )
         policyState = policyDecision.updatedState
         applyLocationDecision(policyDecision)
@@ -736,7 +768,7 @@ class TrackingForegroundService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setContentIntent(openAppIntent)
-            .addAction(0, "Stop Tracking", cancelIntent)
+            .addAction(0, getString(R.string.notif_stop_tracking), cancelIntent)
             .build()
     }
 
@@ -775,9 +807,22 @@ class TrackingForegroundService : Service() {
         const val ACTION_START = "com.destinationalarm.app.action.START_TRACKING"
         const val ACTION_STOP = "com.destinationalarm.app.action.STOP_TRACKING"
         const val ACTION_RE_EVALUATE_POLICY = "com.destinationalarm.app.action.RE_EVALUATE_POLICY"
+        const val ACTION_BOOST_HIGH_ACCURACY = "com.destinationalarm.app.action.BOOST_HIGH_ACCURACY"
         const val EXTRA_DESTINATION_ID = "extra_destination_id"
+        const val EXTRA_FORCE_HIGH_ACCURACY = "extra_force_high_accuracy"
         private const val TRACKING_CHANNEL_ID = "tracking_foreground_channel"
         private const val TRACKING_NOTIFICATION_ID = 2001
         private const val WIDGET_SYNC_INTERVAL_MS = 30_000L
+    }
+
+    private fun boostDecisionIfNeeded(decision: LocationPolicyDecision): LocationPolicyDecision {
+        if (!forceHighAccuracyBoost) return decision
+        return decision.copy(
+            intervalMs = minOf(decision.intervalMs, 1_500L),
+            minUpdateIntervalMs = minOf(decision.minUpdateIntervalMs, 1_000L),
+            useHighAccuracy = true,
+            mode = DutyCycleMode.HIGH_PRECISION_APPROACH,
+            reason = "${decision.reason}; small-radius geofence high-accuracy boost",
+        )
     }
 }

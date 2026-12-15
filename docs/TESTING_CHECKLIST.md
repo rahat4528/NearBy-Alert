@@ -4,8 +4,30 @@ Verify every item below on physical Android devices before shipping to productio
 
 ---
 
-## 1. Mock-Location Simulation (GPS Movement & Trigger Logic)
+## 1. Mock-Location Simulation (Automated `MockLocationTripTest` & Manual GPS Route)
 
+### Automated End-to-End Test (`MockLocationTripTest`)
+`MockLocationTripTest` drives the real `TrackingForegroundService` and `WatchdogRecoveryHelper` via Play Services `FusedLocationProviderClient` mock locations across two test cases (`mockLocationDrivesTrackingForegroundServiceToTriggerAlarmOnce` and `watchdogRestoresTrackingAfterMidTripStopAndCompletesAlarm`).
+
+1. **On an Android Emulator (Google Play / Google APIs system image)**:
+   ```powershell
+   # Install debug + instrumentation APKs and run connectedDebugAndroidTest:
+   .\gradlew.bat installDebug installDebugAndroidTest --no-daemon
+   adb shell appops set com.destinationalarm.app android:mock_location allow
+   .\gradlew.bat connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.destinationalarm.app.MockLocationTripTest --no-daemon
+   ```
+   *(If FusedLocationProvider lacks an initial location on a cold emulator, open Google Maps once or push one fix from **Extended Controls -> Location** first.)*
+
+2. **On a Physical Android Phone**:
+   - Enable **Settings -> About phone -> Build number (7 taps) -> Developer options**.
+   - Under **Select mock location app**, choose **NearBy Alert** (`com.destinationalarm.app`), **or** grant via ADB over USB/Wi-Fi:
+     ```powershell
+     adb shell appops set com.destinationalarm.app android:mock_location allow
+     .\gradlew.bat connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.destinationalarm.app.MockLocationTripTest --no-daemon
+     ```
+   - When finished, reset **Select mock location app** back to **Nothing** (or `adb shell appops set com.destinationalarm.app android:mock_location default`) before field rides.
+
+### Manual Route Simulation
 1. Enable **Developer Options** on test phone and install a mock GPS route app (e.g., *Lockito* or *Fake GPS Route*), then select it under **Select mock location app**.
 2. **Route-Independence Test**:
    - Pin **Farmgate** (`23.7561, 90.3872`) with radius `300 m`.
@@ -88,6 +110,6 @@ Verify onboarding + **Keep It Working** steps on at least one device per brand:
 
 1. Start tracking on a 3+ hour inter-city bus trip (e.g. Dhaka → Chattogram / Sylhet / Bogura) with screen off in pocket.
 2. Confirm:
-   - Far-away adaptive polling (`30 s` balanced) keeps battery drain low (target `< 4–6%` per hour).
+   - Far-away adaptive polling (`45 s` far stationary / `20 s` far moving via `LocationPolicy`) keeps battery drain low (`[MEASURE ME]` %/hr — measure using `docs/BATTERY_BENCHMARK.md`).
    - Transition to `10 s` at `10 km` and `1.5 s` high accuracy at `2 km` occurs smoothly.
    - Final alarm wakes passenger reliably at the highway drop-off stop.

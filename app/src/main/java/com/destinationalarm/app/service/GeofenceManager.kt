@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import com.destinationalarm.app.domain.model.Destination
+import com.destinationalarm.app.domain.tracking.BackupGeofencePolicy
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
@@ -28,9 +29,10 @@ class GeofenceManager
         fun registerBackupGeofence(destination: Destination) {
             if (!hasRequiredGeofencePermissions()) return
 
-            // Google Play Services Geofencing recommends >= 100m radius for reliability;
-            // TrackingForegroundService still enforces exact smaller radii (10m-100m).
-            val geofenceRadius = maxOf(destination.radiusMeters.toFloat(), 100f)
+            // Register at max(selectedRadius, 150 m) for Play Services reliability.
+            // Small radii (< 100 m) use geofence entry only to boost tracking + approaching alert;
+            // TrackingForegroundService enforces exact arrival confirmation.
+            val geofenceRadius = BackupGeofencePolicy.geofenceRadiusMeters(destination.radiusMeters).toFloat()
 
             val geofence =
                 Geofence.Builder()

@@ -16,11 +16,15 @@
     @dagger.hilt.android.lifecycle.HiltViewModel <init>(...);
 }
 
-# BroadcastReceivers, Services, Workers & Activities declared in AndroidManifest
+# BroadcastReceivers, Services, Workers, Glance & Activities declared in AndroidManifest
 -keep public class * extends android.content.BroadcastReceiver
 -keep public class * extends android.app.Service
 -keep public class * extends android.app.Activity
 -keep public class * extends androidx.work.CoroutineWorker
+-keep public class * extends androidx.glance.appwidget.GlanceAppWidget
+-keep public class * implements androidx.glance.appwidget.action.ActionCallback
+-keep class com.destinationalarm.app.quickaccess.** { *; }
+-keep class com.destinationalarm.shared.wear.** { *; }
 
 # OSMDroid + Google Maps + Places
 -dontwarn org.osmdroid.**

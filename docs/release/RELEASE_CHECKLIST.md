@@ -33,7 +33,7 @@ Verify on **at least 3 real devices**, including **at least 1 Xiaomi / Oppo / Vi
 | **Clean Uninstall -> Reinstall** | Uninstalling removes all local Room/DataStore state cleanly; fresh onboarding shows prominent Background Location disclosure BEFORE system prompt | `[ ]` | `[ ]` | `[ ]` |
 | **Permission-Denied Flows** | Denying Fine Location, Background Location, Notification, Exact Alarm, `USE_FULL_SCREEN_INTENT`, or `ACTIVITY_RECOGNITION` never crashes; shows actionable fallback banner + Settings deep link | `[ ]` | `[ ]` | `[ ]` |
 | **Upgrade Install (`versionCode 1 -> 2`)** | Installing higher `versionCode` over existing v1 preserves Favorites, Settings, and triggers `Room` migration cleanly without losing data | `[ ]` | `[ ]` | `[ ]` |
-| **Airplane Mode Offline Proof** | Search cached stops/Dhaka hubs, arm alarm, track GPS, play `res/raw/*.wav` voice backup (if no TTS), and ring alarm with Airplane Mode ON | `[ ]` | `[ ]` | `[ ]` |
+| **Airplane Mode Offline Proof** | Search cached stops/Dhaka hubs, arm alarm, track GPS, verify primary siren + vibration (plus offline TTS if installed, or clean skip in release if TTS missing) with Airplane Mode ON | `[ ]` | `[ ]` | `[ ]` |
 
 ---
 

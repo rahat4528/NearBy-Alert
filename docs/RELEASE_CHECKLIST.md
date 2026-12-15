@@ -7,14 +7,14 @@ Complete every check before tagging `v1.0.0` (`git tag v1.0.0 && git push origin
 ## 1. Automated Code & Build Gates
 - [ ] `./gradlew ktlintCheck --no-daemon` passes cleanly with zero formatting violations.
 - [ ] `./gradlew lintDebug --no-daemon` passes with zero errors (`DefaultLocale`, missing translations, manifest issues).
-- [ ] `./gradlew testDebugUnitTest koverXmlReport --no-daemon` passes all 55 unit tests (`0 skipped`, `0 failures`, `0 errors`).
+- [ ] `./gradlew testDebugUnitTest koverXmlReport koverCoreLogicReport --no-daemon` passes all 79 unit tests (`0 skipped`, `0 failures`, `0 errors`).
 - [ ] `python -m unittest discover -s tools -p "test_*.py" -v` passes for `tools/report.py`.
 - [ ] `./gradlew bundleRelease assembleRelease --no-daemon` succeeds with ProGuard/R8 enabled (`isMinifyEnabled = true`, `isShrinkResources = true`).
 
 ## 2. Secrets & Release Security Audit
 - [ ] `git status --short` shows clean working tree and `git ls-files` contains **zero** `.jks`, `.keystore`, `keystore.properties`, `local.properties`, or committed keys (`MAPS_API_KEY`, `SUPABASE_ANON_KEY`).
 - [ ] `app/src/release/` uses `NoOpTripRecorder` (no debug database, Trip Log screen, or `FileProvider` exposed in production artifacts).
-- [ ] GitHub Repository Secrets configured if using tag release workflow: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (and optional `SUPABASE_URL`, `SUPABASE_ANON_KEY`).
+- [ ] GitHub Repository Secrets configured if using tag release workflow (`release.yml`): `ANDROID_KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` (and optional `MAPS_API_KEY`).
 - [ ] `app/build.gradle.kts` keeps `bundle.language.enableSplit = false` so English + Bangla resources remain inside AAB installs.
 
 ## 3. Spoken Voice & Localization QA

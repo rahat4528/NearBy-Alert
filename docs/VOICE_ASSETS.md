@@ -21,9 +21,11 @@ Distance numbers for Bangla (`%1$s`) are formatted by `NumberToBanglaFormatter` 
 
 ## 2. Bundled Offline Audio Fallback Clips (`app/src/main/res/raw/`)
 
-When the device has **no `bn-BD` voice pack installed**, is completely offline, or `TextToSpeech` returns an error, `AlarmVoicePlayer` automatically falls back to bundled clips in `app/src/main/res/raw/`.
+When the device has **no `bn-BD` voice pack installed** or `TextToSpeech` returns an error:
+- In **release builds** (`BuildConfig.DEBUG == false`), raw `.wav` fallback is **disabled** so placeholder chimes are never mistaken for Bangla speech; the app offers `ACTION_INSTALL_TTS_DATA` and keeps the primary `USAGE_ALARM` siren + vibration unaffected.
+- In **debug builds** (`BuildConfig.DEBUG == true`), `AlarmVoicePlayer` exercises `res/raw/voice_*.wav` playback so audio ducking/routing can be tested offline prior to studio recordings.
 
-Replace these synthesized placeholder `.wav` files with studio/native-speaker voice recordings keeping the **exact filenames** below:
+To enable true offline pre-recorded spoken Bangla fallback in release builds later, replace these synthesized placeholder `.wav` files with studio/native-speaker voice recordings keeping the **exact filenames** below (do **not** describe these placeholder files as Bangla voice while placeholders remain):
 
 | File in `app/src/main/res/raw/` | Trigger Condition | Exact Phrase to Record | Recommended Format |
 | :--- | :--- | :--- | :--- |
@@ -40,7 +42,7 @@ Run these checks on a physical Android phone before release:
 
 | # | Scenario | Setup / Steps | Expected Result | Pass? |
 | :-: | :--- | :--- | :--- | :---: |
-| 1 | **No Bangla voice installed (offline fallback)** | Remove/disable Bangla voice data under Android *Settings -> Accessibility -> Text-to-speech output* (or use a fresh emulator without `bn-BD` data) with Airplane Mode ON. Open **Settings -> Voice Announcements**, verify **"Bangla TTS voice missing"** warning + install button appears, then tap **Preview Voice** and trigger **Test Alarm**. | Settings detects missing `bn-BD` data and offers `ACTION_INSTALL_TTS_DATA`. Preview and Test Alarm immediately play the bundled `res/raw/voice_*.wav` clip over `USAGE_ALARM`, and the primary alarm sound + vibration still ring normally without crashing. | [ ] |
+| 1 | **No Bangla voice installed (release skip vs. debug tone check)** | Remove/disable Bangla voice data under Android *Settings -> Accessibility -> Text-to-speech output* (or use a fresh emulator without `bn-BD` data) with Airplane Mode ON. Open **Settings -> Voice Announcements**, verify **"Bangla TTS voice missing"** prompt + install button appears, then tap **Preview Voice** and trigger **Test Alarm**. | Settings detects missing `bn-BD` data and offers `ACTION_INSTALL_TTS_DATA`. Release builds skip spoken playback cleanly while the primary alarm siren + vibration still ring normally with zero crashes; debug builds test `res/raw/*.wav` tone routing over `USAGE_ALARM`. | [ ] |
 | 2 | **Phone ringer & media muted / DND ON** | Set phone Ringer and Media volumes to `0`, enable **Do Not Disturb**, and run a simulated trip crossing a threshold (e.g., `500 m`) into the radius. | Both `500 m` threshold announcement and final arrival alarm + announcement remain audible via `AudioAttributes.USAGE_ALARM`. | [ ] |
 | 3 | **Bluetooth / wired headphones connected** | Pair Bluetooth earphones or plug in wired headset, lock screen, and cross the `500 m` threshold then enter stop radius. | Threshold & arrival cues route over `USAGE_ALARM` to headset/speaker clearly; looping alarm ducks smoothly (`~25%`) while arrival speech plays and restores afterward. | [ ] |
 | 4 | **Active phone call interruption** | While **Test Alarm** or arrival ringing is active, place an incoming GSM/WhatsApp call to the phone and answer it. | Voice stops cleanly on `AUDIOFOCUS_LOSS_TRANSIENT`; alarm loop attenuates gently during the call with **no crash** while strong vibration + lock-screen `AlarmActivity` stay visible; volume recovers on `AUDIOFOCUS_GAIN` after hangup. | [ ] |

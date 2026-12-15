@@ -4,7 +4,7 @@
 
 - **JDK**: Java 17 (Temurin 17 recommended)
 - **Android SDK**: `compileSdk = 35`, `minSdk = 26`, `targetSdk = 35`
-- **Gradle**: Wrapper included (`8.11.1`)
+- **Gradle**: Wrapper included (`9.7.1`)
 
 ### Step 1: Configure `local.properties`
 Copy `local.properties.example` to `local.properties`:

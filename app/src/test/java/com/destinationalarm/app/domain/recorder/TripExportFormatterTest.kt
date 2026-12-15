@@ -91,5 +91,38 @@ class TripExportFormatterTest {
         assertThat(name).doesNotContain(" ")
         assertThat(name).doesNotContain("\"")
         assertThat(name).doesNotContain("&")
+
+        val symbolOnlyTrip = sampleTrip.copy(id = 9L, destinationName = "!!!")
+        assertThat(TripExportFormatter.buildExportBaseName(symbolOnlyTrip)).isEqualTo("trip_9_stop")
+    }
+
+    @Test
+    fun `exports null coordinates and empty optional fields safely without invalid XML or CSV`() {
+        val partialEntries =
+            listOf(
+                RecordedTripEntry(
+                    id = 3L,
+                    tripId = 7L,
+                    timestampMs = 1_700_000_200_000L,
+                    entryType = TripEntryType.EVENT,
+                    eventType = TripEventType.GPS_LOST,
+                    latitude = null,
+                    longitude = null,
+                    accuracyMeters = null,
+                    speedMps = null,
+                    distanceToDestMeters = null,
+                    batteryPercent = 42,
+                    serviceState = "SIGNAL_WEAK",
+                    triggerState = "consec=0",
+                    note = "Tunnel 'A'\nnewline",
+                ),
+            )
+        val csv = TripExportFormatter.toCsv(sampleTrip, partialEntries)
+        assertThat(csv).contains("EVENT,GPS_LOST,,,,,,42")
+        assertThat(csv).contains("\"Tunnel 'A'\nnewline\"")
+
+        val gpx = TripExportFormatter.toGpx(sampleTrip, partialEntries)
+        assertThat(gpx).doesNotContain("<wpt lat=\"null\"")
+        assertThat(gpx).doesNotContain("<trkpt")
     }
 }

@@ -2,7 +2,7 @@ package com.destinationalarm.app.service
 
 import android.content.Intent
 import com.destinationalarm.app.data.alarm.AlarmStateHolder
-import com.destinationalarm.app.data.tracking.TrackingSessionManager
+import com.destinationalarm.app.domain.trip.TripControlUseCase
 import com.destinationalarm.shared.wear.WearCommandType
 import com.destinationalarm.shared.wear.WearContract
 import com.destinationalarm.shared.wear.WearProtocolCodec
@@ -12,6 +12,11 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class WearPhoneListenerService : WearableListenerService() {
     @EntryPoint
@@ -19,7 +24,14 @@ class WearPhoneListenerService : WearableListenerService() {
     interface WearPhoneEntryPoint {
         fun alarmStateHolder(): AlarmStateHolder
 
-        fun trackingSessionManager(): TrackingSessionManager
+        fun tripControlUseCase(): TripControlUseCase
+    }
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override fun onDestroy() {
+        serviceScope.cancel()
+        super.onDestroy()
     }
 
     override fun onMessageReceived(messageEvent: MessageEvent) {
@@ -45,7 +57,9 @@ class WearPhoneListenerService : WearableListenerService() {
                         )
                     }
                 } else {
-                    entryPoint.trackingSessionManager().stopTrackingService(this)
+                    serviceScope.launch {
+                        entryPoint.tripControlUseCase().cancelTrip()
+                    }
                 }
             }
             WearCommandType.SNOOZE_1M -> {

@@ -3,6 +3,7 @@ package com.destinationalarm.app.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.core.content.ContextCompat
 import com.destinationalarm.app.data.alarm.AlarmStateHolder
 import com.destinationalarm.app.data.health.SystemHealthMonitor
 import com.destinationalarm.app.data.tracking.TrackingSessionManager
@@ -10,6 +11,8 @@ import com.destinationalarm.app.domain.recorder.TripEventType
 import com.destinationalarm.app.domain.recorder.TripRecorder
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.tracking.AlarmDispatcher
+import com.destinationalarm.app.domain.tracking.BackupGeofencePolicy
+import com.destinationalarm.app.domain.tracking.GeofenceEntryAction
 import com.destinationalarm.app.domain.tracking.TrackingStatus
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import com.google.android.gms.location.Geofence
@@ -85,24 +88,73 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                         activeDest.radiusMeters.toDouble()
                     }
 
-                entryPoint.trackingSessionManager().updateState {
-                    it.copy(
-                        alarmTriggered = true,
-                        status = TrackingStatus.ALARM_TRIGGERED,
-                        remainingDistanceMeters = distance,
-                    )
+                when (BackupGeofencePolicy.entryAction(activeDest.radiusMeters)) {
+                    GeofenceEntryAction.BOOST_TRACKING_AND_APPROACHING -> {
+                        if (!tracking.approachingWarningSent) {
+                            entryPoint.alarmDispatcher().dispatchApproachingWarning(
+                                destination = activeDest,
+                                distanceMeters = distance,
+                                etaSeconds = null,
+                            )
+                        }
+                        entryPoint.trackingSessionManager().updateState {
+                            it.copy(
+                                approachingWarningSent = true,
+                                status = TrackingStatus.APPROACHING,
+                                remainingDistanceMeters = distance,
+                            )
+                        }
+                        entryPoint.tripRecorder().logEvent(
+                            eventType = TripEventType.GEOFENCE_FIRED,
+                            latitude = triggerLoc?.latitude,
+                            longitude = triggerLoc?.longitude,
+                            accuracyMeters = triggerLoc?.accuracy,
+                            distanceToDestMeters = distance,
+                            batteryPercent = entryPoint.systemHealthMonitor().readBatteryPercent(),
+                            serviceState = TrackingStatus.APPROACHING.name,
+                            triggerState = "small_radius_geofence_boost",
+                        )
+                        val boostIntent =
+                            Intent(context, TrackingForegroundService::class.java).apply {
+                                action =
+                                    if (TrackingForegroundService.isServiceRunning) {
+                                        TrackingForegroundService.ACTION_BOOST_HIGH_ACCURACY
+                                    } else {
+                                        TrackingForegroundService.ACTION_START
+                                    }
+                                putExtra(TrackingForegroundService.EXTRA_DESTINATION_ID, activeDest.id)
+                                putExtra(TrackingForegroundService.EXTRA_FORCE_HIGH_ACCURACY, true)
+                            }
+                        val launched =
+                            runCatching {
+                                ContextCompat.startForegroundService(context, boostIntent)
+                                true
+                            }.getOrDefault(false)
+                        if (!launched) {
+                            WatchdogRecoveryHelper.postRecoveryPromptNotification(context, activeDest.name)
+                        }
+                    }
+                    GeofenceEntryAction.FINAL_ALARM_BACKUP -> {
+                        entryPoint.trackingSessionManager().updateState {
+                            it.copy(
+                                alarmTriggered = true,
+                                status = TrackingStatus.ALARM_TRIGGERED,
+                                remainingDistanceMeters = distance,
+                            )
+                        }
+                        entryPoint.tripRecorder().logEvent(
+                            eventType = TripEventType.GEOFENCE_FIRED,
+                            latitude = triggerLoc?.latitude,
+                            longitude = triggerLoc?.longitude,
+                            accuracyMeters = triggerLoc?.accuracy,
+                            distanceToDestMeters = distance,
+                            batteryPercent = entryPoint.systemHealthMonitor().readBatteryPercent(),
+                            serviceState = TrackingStatus.ALARM_TRIGGERED.name,
+                            triggerState = "backup_geofence",
+                        )
+                        entryPoint.alarmDispatcher().dispatchFinalAlarm(activeDest, distance)
+                    }
                 }
-                entryPoint.tripRecorder().logEvent(
-                    eventType = TripEventType.GEOFENCE_FIRED,
-                    latitude = triggerLoc?.latitude,
-                    longitude = triggerLoc?.longitude,
-                    accuracyMeters = triggerLoc?.accuracy,
-                    distanceToDestMeters = distance,
-                    batteryPercent = entryPoint.systemHealthMonitor().readBatteryPercent(),
-                    serviceState = TrackingStatus.ALARM_TRIGGERED.name,
-                    triggerState = "backup_geofence",
-                )
-                entryPoint.alarmDispatcher().dispatchFinalAlarm(activeDest, distance)
             } finally {
                 pendingResult.finish()
             }

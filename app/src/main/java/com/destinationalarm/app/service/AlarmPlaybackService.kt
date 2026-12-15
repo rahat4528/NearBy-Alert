@@ -24,13 +24,12 @@ import android.os.VibratorManager
 import androidx.core.app.NotificationCompat
 import com.destinationalarm.app.R
 import com.destinationalarm.app.data.alarm.AlarmStateHolder
-import com.destinationalarm.app.data.tracking.TrackingSessionManager
 import com.destinationalarm.app.domain.alarm.AlarmEscalationPolicy
 import com.destinationalarm.app.domain.alarm.AlarmRuntimeState
 import com.destinationalarm.app.domain.model.AppSettings
 import com.destinationalarm.app.domain.model.VibrationPattern
-import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
+import com.destinationalarm.app.domain.trip.TripControlUseCase
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import com.destinationalarm.app.domain.wear.WearBridge
 import com.destinationalarm.app.ui.alarm.AlarmActivity
@@ -38,12 +37,14 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -51,11 +52,9 @@ import kotlin.math.roundToInt
 class AlarmPlaybackService : Service() {
     @Inject lateinit var settingsRepository: SettingsRepository
 
-    @Inject lateinit var destinationRepository: DestinationRepository
-
     @Inject lateinit var alarmStateHolder: AlarmStateHolder
 
-    @Inject lateinit var sessionManager: TrackingSessionManager
+    @Inject lateinit var tripControlUseCase: TripControlUseCase
 
     @Inject lateinit var snoozeScheduler: SnoozeScheduler
 
@@ -285,17 +284,23 @@ class AlarmPlaybackService : Service() {
         snoozeScheduler.cancelSnooze()
         stopPlaybackResources()
         alarmStateHolder.reset()
+        stopForeground(STOP_FOREGROUND_REMOVE)
 
-        if (!wasTest) {
-            wearBridge.notifyTripCancelled(current.destinationId, current.destinationName)
-            serviceScope.launch {
-                destinationRepository.clearActiveAlarm()
-            }
-            sessionManager.stopTrackingService(this)
+        if (wasTest) {
+            stopSelf()
+            return
         }
 
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        wearBridge.notifyTripCancelled(current.destinationId, current.destinationName)
+        serviceScope.launch {
+            try {
+                withContext(NonCancellable) {
+                    tripControlUseCase.cancelTrip()
+                }
+            } finally {
+                stopSelf()
+            }
+        }
     }
 
     private fun snoozeAlarmForOneMinute() {
@@ -624,8 +629,8 @@ class AlarmPlaybackService : Service() {
                 .setAutoCancel(false)
                 .setSilent(true) // Audio/vibration managed directly by AlarmPlaybackService via USAGE_ALARM
                 .setContentIntent(fullScreenPending)
-                .addAction(0, "Stop Alarm", stopPending)
-                .addAction(0, "Snooze 1 min", snoozePending)
+                .addAction(0, getString(R.string.notif_stop_alarm), stopPending)
+                .addAction(0, getString(R.string.notif_snooze_1m), snoozePending)
 
         if (canFullScreen) {
             builder.setFullScreenIntent(fullScreenPending, true)

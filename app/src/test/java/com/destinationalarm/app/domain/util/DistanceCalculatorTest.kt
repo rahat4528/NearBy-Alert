@@ -73,13 +73,28 @@ class DistanceCalculatorTest {
 
     @Test
     fun `formatDistance respects metric units`() {
+        assertThat(DistanceCalculator.formatDistance(-10.0, DistanceUnit.AUTO_METRIC))
+            .isEqualTo("0 m")
         assertThat(DistanceCalculator.formatDistance(450.0, DistanceUnit.AUTO_METRIC))
             .isEqualTo("450 m")
         assertThat(DistanceCalculator.formatDistance(2300.0, DistanceUnit.AUTO_METRIC))
             .isEqualTo("2.3 km")
+        assertThat(DistanceCalculator.formatDistance(12345.0, DistanceUnit.AUTO_METRIC))
+            .isEqualTo("12.3 km")
         assertThat(DistanceCalculator.formatDistance(2300.0, DistanceUnit.METERS_ONLY))
             .isEqualTo("2300 m")
         assertThat(DistanceCalculator.formatDistance(500.0, DistanceUnit.KILOMETERS_ONLY))
             .isEqualTo("0.50 km")
+    }
+
+    @Test
+    fun `formatRadiusLabel and formatCoordinates handle all distance units and clamps`() {
+        assertThat(DistanceCalculator.formatRadiusLabel(5, DistanceUnit.AUTO_METRIC)).isEqualTo("10 m")
+        assertThat(DistanceCalculator.formatRadiusLabel(300, DistanceUnit.AUTO_METRIC)).isEqualTo("300 m")
+        assertThat(DistanceCalculator.formatRadiusLabel(1000, DistanceUnit.AUTO_METRIC)).isEqualTo("1 km")
+        assertThat(DistanceCalculator.formatRadiusLabel(1500, DistanceUnit.AUTO_METRIC)).isEqualTo("1.5 km")
+        assertThat(DistanceCalculator.formatRadiusLabel(1500, DistanceUnit.METERS_ONLY)).isEqualTo("1500 m")
+        assertThat(DistanceCalculator.formatRadiusLabel(1500, DistanceUnit.KILOMETERS_ONLY)).isEqualTo("1.50 km")
+        assertThat(DistanceCalculator.formatCoordinates(23.7561, 90.3872)).isEqualTo("23.75610, 90.38720")
     }
 }

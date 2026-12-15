@@ -8,6 +8,7 @@ import android.media.AudioManager
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.destinationalarm.app.BuildConfig
 import com.destinationalarm.app.R
 import com.destinationalarm.app.domain.voice.NumberToBanglaFormatter
 import com.destinationalarm.app.domain.voice.TtsAvailability
@@ -29,8 +30,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Handles spoken Bangla (bn-BD) and English announcements over USAGE_ALARM with automatic
- * offline fallback to bundled raw audio clips whenever TTS or the bn-BD voice pack is missing.
+ * Handles spoken Bangla (bn-BD) and English announcements over USAGE_ALARM.
+ * Bundled `res/raw/` clips are currently synthesized placeholders and are restricted to debug
+ * builds (`BuildConfig.DEBUG`) until native-speaker recordings are added (see `docs/VOICE_ASSETS.md`).
  */
 @Singleton
 class AlarmVoicePlayer
@@ -222,7 +224,11 @@ class AlarmVoicePlayer
                                 @Deprecated("Deprecated in Java")
                                 override fun onError(id: String?) {
                                     engineScope.launch {
-                                        playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
+                                        if (BuildConfig.DEBUG) {
+                                            playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
+                                        } else {
+                                            finishUtterance(onDuckAlarmAudio)
+                                        }
                                     }
                                 }
 
@@ -231,7 +237,11 @@ class AlarmVoicePlayer
                                     errorCode: Int,
                                 ) {
                                     engineScope.launch {
-                                        playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
+                                        if (BuildConfig.DEBUG) {
+                                            playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
+                                        } else {
+                                            finishUtterance(onDuckAlarmAudio)
+                                        }
                                     }
                                 }
                             },
@@ -246,8 +256,13 @@ class AlarmVoicePlayer
                     }
                 }
 
-                // Automatic offline fallback when TTS or bn-BD voice data is unavailable
-                playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
+                // Placeholder res/raw clips remain debug-only until studio voice recordings replace them;
+                // in release builds, finish cleanly so primary alarm & vibration remain unaffected.
+                if (BuildConfig.DEBUG) {
+                    playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
+                } else {
+                    finishUtterance(onDuckAlarmAudio)
+                }
             }
         }
 

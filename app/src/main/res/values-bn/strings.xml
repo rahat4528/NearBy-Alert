@@ -205,7 +205,7 @@
     <string name="settings_voice_thresholds">ঘোষণার দূরত্বসমূহ</string>
     <string name="settings_voice_preview">ভয়েস টেস্ট করুন</string>
     <string name="settings_voice_bn_ready">বাংলা অফলাইন ভয়েস প্রস্তুত</string>
-    <string name="settings_voice_bn_missing">বাংলা TTS ভয়েস ইনস্টল নেই — নিচ থেকে ডাউনলোড করুন (আপাতত অফলাইন অডিও ব্যাকআপ চালু থাকবে)</string>
+    <string name="settings_voice_bn_missing">বাংলা TTS ভয়েস ইনস্টল নেই — ভয়েস ঘোষণার জন্য নিচ থেকে বাংলা ভয়েস প্যাক ইনস্টল করুন</string>
     <string name="settings_voice_install_data">বাংলা ভয়েস প্যাক ইনস্টল করুন</string>
 
     <!-- Debug Trip Recorder -->
@@ -254,4 +254,14 @@
     <string name="settings_add_qs_tile_manual">উপর থেকে দুবার সোয়াইপ করে Edit (পেন্সিল) চাপুন এবং "বাস অ্যালার্ম" টেনে সক্রিয় করুন।</string>
     <string name="settings_add_qs_tile_added">কুইক সেটিংস টাইল যোগ হয়েছে!</string>
     <string name="shortcut_long_label">অ্যালার্ম চালু: %1$s</string>
+    <string name="picker_center_location">আমার অবস্থানে কেন্দ্র করুন</string>
+    <string name="cd_permission_granted">অনুমতি দেওয়া হয়েছে</string>
+    <string name="notif_stop_alarm">অ্যালার্ম বন্ধ</string>
+    <string name="notif_snooze_1m">১ মিনিট স্নুজ</string>
+    <string name="notif_stop_tracking">ট্র্যাকিং বন্ধ</string>
+    <string name="notif_approaching_title">%1$s-এর কাছাকাছি</string>
+    <string name="notif_approaching_body">%1$s বাকি • ETA %2$s — নামার জন্য প্রস্তুত হোন</string>
+    <string name="notif_recovery_title">যাত্রা পুনরায় চালু করতে ট্যাপ করুন</string>
+    <string name="notif_recovery_body">অপারেটিং সিস্টেম %1$s-এর ব্যাকগ্রাউন্ড ট্র্যাকিং বন্ধ করেছে।</string>
+    <string name="picker_small_radius_notice">ছোট ব্যাসার্ধ (&lt; ১০০ মি.): চলন্ত বাসে জিপিএস ১৫–৫০ মিটার এদিক-সেদিক হতে পারে। বেশি নির্ভরযোগ্য অ্যালার্মের জন্য অন্তত ১০০ মিটার রাখার পরামর্শ দেওয়া হচ্ছে।</string>
 </resources>
