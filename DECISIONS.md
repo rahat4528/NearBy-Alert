@@ -30,7 +30,7 @@ This log records every major technical decision, alternative considered, and tra
 - **Speed-Aware Early Warning (`speed * 60 s > radiusMeters`)**: Fast highway buses (e.g., `72 km/h = 20 m/s` → `1,200 m` in 60 s) receive an early `"Approaching"` warning at `distance <= radius + speed * 60 s` (plus optional `2x radius` warning for slower city buses).
 - **Once-Per-Trip Guarantee**: `TriggerState.hasFiredFinalAlarm` permanently locks out duplicate final triggers for that trip.
 
-## 6. Adaptive GPS Polling & Battery Target (`< 5% / hour`)
+## 6. Adaptive GPS Polling Policy (`LocationPolicy` / `AdaptiveLocationPolicy`)
 - **Decision**: `AdaptiveLocationPolicy` switches intervals dynamically:
   - `> 10 km`: `30 s` interval (`PRIORITY_BALANCED_POWER_ACCURACY`)
   - `2 km – 10 km`: `10 s` interval (`PRIORITY_BALANCED_POWER_ACCURACY`)
