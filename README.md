@@ -149,11 +149,19 @@ python -m unittest discover -s tools -p "test_*.py" -v
 | :--- | :--- | :--- |
 | **Automated JVM Unit Tests** | **81 passing** (`76` in `:app`, `5` in `:shared`; `0` skipped, `0` failures, `0` errors) | `./gradlew testDebugUnitTest :shared:testDebugUnitTest` |
 | **Code Quality & Builds** | **`ktlintCheck`, `lintDebug`, `lintVitalRelease`, `assembleDebug`, `assembleRelease`, `bundleRelease` green** | Signed `1.0.0-rc1` APK (`4.7 MB`, `0` placeholder `.wav` files bundled) |
-| **Kover Coverage (Overall `:app`)** | **`20.6%` line** (`1778/8636`), **`18.9%` branch** (`514/2725`) | `./gradlew koverXmlReport` (excludes generated Hilt/Room/`R`/`BuildConfig` classes) |
+| **Kover Coverage (Overall `:app`)** | **`20.6%` line** (`1778/8638`), **`18.8%` branch** (`514/2727`) | `./gradlew koverXmlReport` (excludes generated Hilt/Room/`R`/`BuildConfig` classes) |
 | **Kover Coverage (Core Logic)** | **`93.7%` line** (`725/774`), **`85.4%` branch** (`276/323`) | `./gradlew koverCoreLogicReport` (`domain/tracking` `93.0%`, `domain/util` `95.7%`, `domain/voice` `96.3%`, `domain/recorder` `92.1%`) |
 | **Instrumented E2E (`MockLocationTripTest`)** | **Not yet run on device/emulator** (compiles cleanly via `compileDebugAndroidTestKotlin`) | See [TESTING.md](TESTING.md) |
-| **Battery Drain (`% / hr`, Fixed vs. Adaptive)** | **Not yet measured** | Run `adb shell dumpsys batterystats --reset` before a 1-hr+ screen-off trip, then extract `adb shell dumpsys batterystats --charged com.destinationalarm.app` per [TESTING.md](TESTING.md#6-battery-usage-measurement-procedure) and [docs/BATTERY_BENCHMARK.md](docs/BATTERY_BENCHMARK.md) |
-| **Real Dhaka Bus Ride Field Metrics & OEM Matrix** | **Not yet measured** (`tools/` Python tests require `matplotlib` / `pandas` installed from `tools/requirements.txt`) | [docs/FIELD_TEST_PROTOCOL.md](docs/FIELD_TEST_PROTOCOL.md) & [docs/TESTING_CHECKLIST.md](docs/TESTING_CHECKLIST.md) |
+| **Battery Drain (`% / hr`, Fixed vs. Adaptive)** | **Not yet measured (`N = 0` runs)** | Run `adb shell dumpsys batterystats --reset` before a 1-hr+ screen-off trip, then extract `adb shell dumpsys batterystats --charged com.destinationalarm.app` per [TESTING.md](TESTING.md#6-battery-usage-measurement-procedure) and [docs/BATTERY_BENCHMARK.md](docs/BATTERY_BENCHMARK.md) |
+| **Real Dhaka Bus Ride Field Metrics & OEM Matrix** | **Not yet measured (`N = 0` CSVs in `docs/field-tests/`)** (`tools.test_report` passes with `.venv` `matplotlib`/`pandas` installed from `tools/requirements.txt`) | [docs/FIELD_TEST_PROTOCOL.md](docs/FIELD_TEST_PROTOCOL.md) & [docs/TESTING_CHECKLIST.md](docs/TESTING_CHECKLIST.md) |
+
+### Known Issues, Pre-Release Fixes & How to Verify Numbers
+- **Pre-release fixes from internal audits** (full log in [docs/AUDIT_REPORT.md](docs/AUDIT_REPORT.md) & [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md)):
+  - *Small-radius geofence early triggers*: Radii `< 100 m` could overshoot/trigger prematurely under Android's `150 m` geofence floor — fixed in [`BackupGeofencePolicy`](app/src/main/java/com/destinationalarm/app/domain/tracking/BackupGeofencePolicy.kt) so `< 100 m` boosts GPS tracking instead of firing the final alarm early, plus a non-blocking `< 100 m` picker notice.
+  - *Policy tightening skipped on identical tier enum*: Fixed [`TrackingForegroundService`](app/src/main/java/com/destinationalarm/app/service/TrackingForegroundService.kt) to diff exact `(intervalMs, useHighAccuracy)` settings and handle `ACTION_RE_EVALUATE_POLICY`.
+  - *Placeholder voice clips & 15 s alarm ramp*: Moved placeholder `voice_*.wav` files strictly to `app/src/debug/res/raw/` (`0` bundled in release APK) and capped optional gradual ramp at `5 s`.
+- **Open field risks (`N = 0` field rides supplied yet)**: Aggressive OEM killers (Xiaomi/Oppo/Vivo/Infinix), tunnel/metal-bus GPS loss (`accuracy > 100 m`), Android 14+ revoked full-screen intent, and hardware `bn-BD` voice/Bluetooth/call routing still await real hardware logs in `docs/field-tests/`.
+- **How to verify numbers**: Run `./gradlew ktlintCheck lintDebug testDebugUnitTest :shared:testDebugUnitTest koverCoreLogicReport --no-daemon` for code/test metrics, and place exported CSVs in `docs/field-tests/` before running `python tools/report.py docs/field-tests/*.csv --out docs/field-tests`.
 
 ---
 

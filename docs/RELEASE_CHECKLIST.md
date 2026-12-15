@@ -7,7 +7,7 @@ Complete every check before tagging a public Play production release (`git tag v
 ## 1. Automated Code & Build Gates
 - [ ] `./gradlew ktlintCheck --no-daemon` passes cleanly with zero formatting violations.
 - [ ] `./gradlew lintDebug --no-daemon` passes with zero errors (`DefaultLocale`, missing translations, manifest issues).
-- [ ] `./gradlew testDebugUnitTest koverXmlReport koverCoreLogicReport --no-daemon` passes all 79 unit tests (`0 skipped`, `0 failures`, `0 errors`).
+- [ ] `./gradlew testDebugUnitTest :shared:testDebugUnitTest koverXmlReport koverCoreLogicReport --no-daemon` passes all `81` unit tests (`76` in `:app`, `5` in `:shared`; `0 skipped`, `0 failures`, `0 errors`).
 - [ ] `python -m unittest discover -s tools -p "test_*.py" -v` passes for `tools/report.py`.
 - [ ] `./gradlew bundleRelease assembleRelease --no-daemon` succeeds with ProGuard/R8 enabled (`isMinifyEnabled = true`, `isShrinkResources = true`).
 

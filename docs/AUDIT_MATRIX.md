@@ -6,7 +6,7 @@ Audited against actual code, manifests, resources, unit tests, R8 builds, and re
 > - `.\gradlew.bat ktlintCheck lintDebug testDebugUnitTest :shared:testDebugUnitTest koverXmlReport koverCoreLogicReport :app:compileDebugAndroidTestKotlin assembleDebug assembleRelease :wear:assembleRelease --no-daemon` -> **BUILD SUCCESSFUL** (`exit 0`, `342` tasks)
 > - **JVM Unit Tests**: **`81` passing** (`76` in `:app` across 22 classes; `5` in `:shared` across 2 classes; `0` skipped, `0` failures, `0` errors)
 > - **Kover Coverage (`:app`)**:
->   - **Overall `:app`** *(all non-generated classes)*: **`20.6%` line** (`1778/8636`), **`18.9%` branch** (`514/2725`)
+>   - **Overall `:app`** *(all non-generated classes)*: **`20.6%` line** (`1778/8638`), **`18.8%` branch** (`514/2727`)
 >   - **Core Logic Packages** (`domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder`): **`93.7%` line** (`725/774`), **`85.4%` branch** (`276/323`)
 > - **Release APK Asset Audit**: `0` `.wav` / `raw/` placeholder entries inside `app/build/outputs/apk/release/app-release.apk` (`4,930,146` bytes)
 > - **Python (`python -m unittest discover -s tools -p "test_*.py" -v`)**: **ERROR locally** (`ModuleNotFoundError: No module named 'matplotlib'`)

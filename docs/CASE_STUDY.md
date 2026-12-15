@@ -57,13 +57,17 @@ For informal Dhaka bus stops missing from global maps, an optional **Supabase (P
 
 ## 5. Verification, Field Telemetry & Honest Status
 
-- **Automated JVM & Lint Suite (`ktlintCheck`, `lintDebug`, `testDebugUnitTest`, `koverXmlReport`, `assembleDebug`)**:
-  - **79 unit tests passing** (`74` in `:app`, `5` in `:shared`; `0 skipped`, `0 failures`, `0 errors`), covering `AlarmTriggerEngine`, `BackupGeofencePolicy`, 1,500-trial randomized property tests + CSV replay in `LocationPolicyTest` / `SimulatedPolicyCsvReplayTest`, `StopDeduplicatorTest`, `StopSyncPlannerTest`, `StopRepositoryOfflineFallbackTest`, `NumberToBanglaFormatterTest`, `VoiceAnnouncementSchedulerTest`, `TripControlUseCaseTest`, `GlanceWidgetStateMapperTest`, `WearBridgeTest`, and `WearProtocolCodecTest`.
-  - **Kover Coverage (`:app`)**: Overall `20.2%` line (`1743/8622`), Core Logic packages (`domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder`) `93.7%` line (`725/774`) via `./gradlew koverCoreLogicReport`.
-- **Debug Telemetry Isolation**: Built `src/debug` `RoomTripRecorder` + CSV/GPX exporter + Python charts (`tools/report.py`), cleanly excluded from `src/release` via `NoOpTripRecorder`.
-- **Measured Hardware Results (Pending Device Runs)**:
-  - Fixed vs. adaptive battery drain (`%/hr`, `mAh`): **`[MEASURE ME]`** per [BATTERY_BENCHMARK.md](BATTERY_BENCHMARK.md).
-  - Live Dhaka bus lead time, outage gaps, and OEM kill-survival across Xiaomi/Oppo/Vivo/Realme/Samsung/Infinix: **`[MEASURE ME]`** per [FIELD_TEST_PROTOCOL.md](FIELD_TEST_PROTOCOL.md) and [TESTING_CHECKLIST.md](TESTING_CHECKLIST.md).
+- **Automated JVM & Lint Suite (`ktlintCheck`, `lintDebug`, `testDebugUnitTest`, `:shared:testDebugUnitTest`, `koverCoreLogicReport`, `assembleDebug`)**:
+  - **81 unit tests passing** (`76` in `:app`, `5` in `:shared`; `0 skipped`, `0 failures`, `0 errors`), covering `AlarmTriggerEngine`, `BackupGeofencePolicy`, `1,500`-trial randomized property tests + CSV replay in `LocationPolicyTest` / `SimulatedPolicyCsvReplayTest`, `StopDeduplicatorTest`, `StopSyncPlannerTest`, `StopRepositoryOfflineFallbackTest`, `NumberToBanglaFormatterTest`, `VoiceAnnouncementSchedulerTest`, `TripControlUseCaseTest`, `GlanceWidgetStateMapperTest`, `WearBridgeTest`, and `WearProtocolCodecTest`.
+  - **Kover Coverage (`:app`)**: Overall `20.6%` line (`1778/8638`), `18.8%` branch (`514/2727`); Core Logic packages (`domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder`) `93.7%` line (`725/774`), `85.4%` branch (`276/323`) via `./gradlew koverCoreLogicReport`.
+- **Debug Telemetry Isolation**: Built `src/debug` `RoomTripRecorder` + CSV/GPX exporter + Python charts (`tools/report.py`, `1/1` passing `test_report.py` unit test), cleanly excluded from `src/release` via `NoOpTripRecorder`.
+- **Known Issues & Hardening Changes**:
+  - *Small-radius geofence early fire (`150 m` OS floor)*: Resolved in `BackupGeofencePolicy` (`< 100 m` triggers `BOOST_TRACKING_AND_APPROACHING` instead of premature final alarm, plus picker advisory).
+  - *Placeholder audio files & slow `15 s` alarm ramp*: Moved placeholder `voice_*.wav` clips exclusively to `app/src/debug/res/raw/` (`0` bundled in release) and capped optional gradual volume ramp at `5 s`.
+- **Measured Hardware Results (`N = 0` runs provided yet)**:
+  - Fixed (`1.5 s`) vs. adaptive battery drain (`%/hr`, `mAh`): **`[MEASURE ME]`** per [BATTERY_BENCHMARK.md](BATTERY_BENCHMARK.md).
+  - Live Dhaka bus lead distance/time, outage gaps (`> 45 s`), and OEM kill-survival across Xiaomi/Oppo/Vivo/Realme/Samsung/Infinix: **`[MEASURE ME]`** per [FIELD_TEST_PROTOCOL.md](FIELD_TEST_PROTOCOL.md) and [TESTING_CHECKLIST.md](TESTING_CHECKLIST.md).
+- **How to Verify Numbers**: Run `./gradlew ktlintCheck lintDebug testDebugUnitTest :shared:testDebugUnitTest koverCoreLogicReport --no-daemon` for build/coverage figures, and run `python tools/report.py docs/field-tests/*.csv --out docs/field-tests` once exported CSVs are added to `docs/field-tests/`.
 
 ---
 

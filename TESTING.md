@@ -109,13 +109,13 @@ Follow **Keep It Working** inside the app for each ROM:
 
 ## 6. Battery Usage Measurement Procedure
 
-**Status: Not yet measured.** (No on-device battery drain percentages are claimed until physical hardware runs are recorded and logged.)
+**Status: Not yet measured (`N = 0` runs recorded yet — `[MEASURE ME]`).** When hardware measurements are completed, report them in the form `"Measured on <phone>, Android <x>, <N> runs, <date>"` (marking simulated mock-GPS routes explicitly).
 
 ### Configured Polling Modes (`LocationPolicy`)
 | Trip Condition | Location Priority & Interval | Measured Drain (`% / hr`) |
 | :--- | :--- | :--- |
 | Far & stationary (`> 10 km`, speed `< 1.5 m/s`, `STILL`) | `PRIORITY_BALANCED_POWER_ACCURACY`, `45 s` (clamped by `100 km/h` `2x` safety ceiling) | **Not yet measured** |
-| Far moving (`> 10 km`) | `PRIORITY_BALANCED_POWER_ACCURACY`, `30 s` | **Not yet measured** |
+| Far moving (`> 10 km`) | `PRIORITY_BALANCED_POWER_ACCURACY`, `20 s` | **Not yet measured** |
 | Mid range (`2 km – 10 km`) | `PRIORITY_BALANCED_POWER_ACCURACY`, `10 s` | **Not yet measured** |
 | Close approach (`<= 2 km` or `<= 1.5x radius` or fast highway lookahead) | `PRIORITY_HIGH_ACCURACY`, `1.5 s – 2 s` | **Not yet measured** |
 
@@ -139,3 +139,14 @@ Compute `drain_per_hour = (battery_start - battery_end) / duration_hours` alongs
 ## 7. Voice Announcements & Audio Routing Checklist
 
 See [docs/VOICE_ASSETS.md](docs/VOICE_ASSETS.md) covering missing Bangla voice installation, muted volume/DND, Bluetooth headphones, incoming call interruption, and locked-screen recovery.
+
+---
+
+## 8. Known Issues, Fixes & How to Verify Numbers
+
+- **Fixes from code audits already shipped**:
+  - `BackupGeofencePolicy` prevents Android's `150 m` Play Services geofence floor from prematurely sounding final alarms on `< 100 m` stops (triggers `BOOST_TRACKING_AND_APPROACHING` + picker notice).
+  - `TrackingForegroundService` compares `(intervalMs, useHighAccuracy)` explicitly so policy tightening triggers immediately rather than being skipped on same-tier enums.
+  - `NoOpVoiceFallbackPlayer` excludes synthesized placeholder `.wav` clips from release builds (`app/src/debug/res/raw/` only).
+- **Pending field-test & hardware risks (`N = 0` CSVs yet)**: Physical OEM task killers, indoor/metal-bus GPS drops, and real `dumpsys batterystats` fixed-vs-adaptive deltas have zero recorded runs yet (`[MEASURE ME]`).
+- **How to verify**: All trip CSVs belong in `docs/field-tests/` and are summarized via `python tools/report.py docs/field-tests/*.csv --out docs/field-tests`; automated unit/lint numbers are verified via `./gradlew ktlintCheck lintDebug testDebugUnitTest :shared:testDebugUnitTest koverCoreLogicReport --no-daemon`.

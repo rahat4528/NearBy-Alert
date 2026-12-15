@@ -46,12 +46,21 @@ Use this protocol to collect real-world GPS, battery, and alarm reliability tele
 
 ---
 
-## 4. Field-Test Results Log Template
+## 4. Field-Test Results Log (`N = 0` Trips Recorded Yet)
 
-> **Note**: Do not invent numbers. Replace `[MEASURE ME]` only with values observed during real rides or measured via `tools/report.py` and `adb shell dumpsys batterystats`.
+> **Strict Rule**: Never invent numbers. Replace `[MEASURE ME]` only with telemetry produced from your real/simulated trip CSVs via `python tools/report.py docs/field-tests/*.csv --out docs/field-tests` and `adb shell dumpsys batterystats`. Always distinguish **Real Ride** vs. **Simulated (Mock GPS)** and format prose summaries as `"Measured on <phone>, Android <x>, <N> trips, <date>"`. If `N` is small (e.g., `N = 3`), label it explicitly (*"3 trips, early results"*).
 
-| Ride # | Date | Phone Brand & Model | Android / OEM ROM | Route & Radius | Screen State | Battery Start → End | Drain (%/hr) | Lead Distance & Time | Gaps >45s | Alarm Fired? | Notes / OEM Behavior |
-| :---: | :--- | :--- | :--- | :--- | :--- | :--- | ---: | ---: | ---: | :---: | :--- |
-| 1 | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | Screen off (pocket) | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
-| 2 | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | Screen off (pocket) | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
-| 3 | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | Long-distance (3+ hr) | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
+| Ride # | Device & Brand | Android / ROM | Date | Route & Type (`Real Ride` / `Simulated`) | Duration | Target Radius | Alarm Lead Distance | Alarm Lead Time | GPS Fixes Missed / Rejected | Battery Used (`%/hr`) | Notes (OEM Behavior / Failures) |
+| :---: | :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| 1 | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` |
+| 2 | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` |
+| 3 | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` |
+
+---
+
+## 5. Known Issues & Verification Links
+
+- **Known issues reported / guarded before field rides**:
+  1. Play Services Geofencing minimum (`150 m`) previously risked premature final alarms on `< 100 m` stops -> guarded by `BackupGeofencePolicy` (`BOOST_TRACKING_AND_APPROACHING`) + `< 100 m` accuracy notice.
+  2. Late alarms, GPS gaps (`> 45 s`), or OEM kills observed during physical rides will be logged here with exact root cause and code/guide changes.
+- **How to verify**: Save exported trip CSVs inside `docs/field-tests/` and run `python tools/report.py docs/field-tests/*.csv --out docs/field-tests`.

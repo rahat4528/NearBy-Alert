@@ -122,9 +122,9 @@ Record **device details** once here before filling the rows:
 
 | Mode | Run # | Date | Duration (min) | Activity Perm | Battery Start -> End (%) | Drain Rate (%/hr) | Batterystats App Drain (mAh) | GPS Active Time (min) | Avg Fix Interval (s) | Alarm Lead Distance (m) | Alarm Lead Time (s) | Missed Alarm? | Notes |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| Fixed Interval (2s) | 1 | `[MEASURE ME]` | `[MEASURE ME]` | N/A | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
-| Fixed Interval (2s) | 2 | `[MEASURE ME]` | `[MEASURE ME]` | N/A | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
-| Fixed Interval (2s) | 3 | `[MEASURE ME]` | `[MEASURE ME]` | N/A | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
+| Fixed Interval (1.5s) | 1 | `[MEASURE ME]` | `[MEASURE ME]` | N/A | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
+| Fixed Interval (1.5s) | 2 | `[MEASURE ME]` | `[MEASURE ME]` | N/A | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
+| Fixed Interval (1.5s) | 3 | `[MEASURE ME]` | `[MEASURE ME]` | N/A | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
 | Adaptive Policy | 1 | `[MEASURE ME]` | `[MEASURE ME]` | Granted | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
 | Adaptive Policy | 2 | `[MEASURE ME]` | `[MEASURE ME]` | Granted | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
 | Adaptive Policy | 3 | `[MEASURE ME]` | `[MEASURE ME]` | Granted | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` | |
@@ -139,3 +139,5 @@ Record **device details** once here before filling the rows:
 | GPS Active Time (`min`) | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` |
 | Mean Alarm Lead Distance (`m`) | `[MEASURE ME]` | `[MEASURE ME]` | `[MEASURE ME]` |
 | Missed Alarms (`count`) | `[MEASURE ME]` | `[MEASURE ME]` | `0 target` |
+
+> **Current Benchmark Status (`N = 0` runs completed)**: No hardware battery logs or CSVs have been supplied yet. Once completed, cite results strictly in the form `"Measured on <phone>, Android <x>, <N> runs (<Mode>), <date>"`, archive raw `dumpsys batterystats` logs and Perfetto traces under `docs/field-tests/`, and verify trip metrics with `python tools/report.py docs/field-tests/*.csv --out docs/field-tests`.

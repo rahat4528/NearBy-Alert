@@ -22,7 +22,7 @@
 - **Gradle Verification (`.\gradlew.bat ktlintCheck lintDebug testDebugUnitTest :shared:testDebugUnitTest koverXmlReport koverCoreLogicReport :app:compileDebugAndroidTestKotlin assembleDebug assembleRelease :wear:assembleRelease --no-daemon`):** `BUILD SUCCESSFUL` (`342` tasks).
 - **JVM Unit Tests:** **`81` tests passing** (`76` in `:app`, `5` in `:shared`; `0` skipped, `0` failures, `0` errors).
 - **Kover Coverage (`:app`):**
-  - **Overall `:app`** *(all non-generated classes)*: **`20.6%` line** (`1778/8636`), **`18.9%` branch** (`514/2725`).
+  - **Overall `:app`** *(all non-generated classes)*: **`20.6%` line** (`1778/8638`), **`18.8%` branch** (`514/2727`).
   - **Core Logic Packages** (`domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder`): **`93.7%` line** (`725/774`), **`85.4%` branch** (`276/323`).
 - **Release Artifact (`app/build/outputs/apk/release/app-release.apk`):** `4,930,146` bytes (`4.7 MB`), **`0` `.wav` placeholder entries** in `res/raw/`, R8 minified (`isMinifyEnabled = true`, `isShrinkResources = true`), signed via gitignored `keystore.properties`.
 - **Merged Release Manifest Permissions (`15` app-declared + `2` library-merged):** Every permission verified against active code; `AD_ID`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, `USE_EXACT_ALARM`, and `ACCESS_MOCK_LOCATION` confirmed absent from release APK.
