@@ -56,59 +56,77 @@
     <p><a href="./index.html">&larr; Back to NearBy Alert Home</a></p>
     <h1>Privacy Policy — NearBy Alert</h1>
     <p>
-      <strong>App ID:</strong> <code>com.destinationalarm.app</code> &nbsp;|&nbsp;
+      <strong>Effective Date:</strong> December 15, 2026 &nbsp;|&nbsp;
+      <strong>Package ID:</strong> <code>com.destinationalarm.app</code> &nbsp;|&nbsp;
       <strong>Source &amp; Support:</strong>
       <a href="https://github.com/rahat4528/NearBy-Alert/issues">GitHub Issues</a>
     </p>
 
     <div class="note">
-      <strong>In Simple Words:</strong> NearBy Alert works offline on your phone. We have
-      <strong>no ads</strong>, <strong>no tracking scripts</strong>, <strong>no user accounts</strong>,
-      and your live bus trips are <strong>never uploaded</strong> anywhere.
+      <strong>In Simple Words:</strong> NearBy Alert is an offline-first GPS bus-stop alarm.
+      There are <strong>no ads</strong>, <strong>no analytics SDKs</strong>, <strong>no personal user accounts</strong>,
+      and your live trip GPS trail is <strong>never uploaded</strong> anywhere.
     </div>
 
-    <h2>1. Information Kept Only on Your Phone</h2>
+    <h2>1. Information Processed Strictly on Your Phone (Never Uploaded)</h2>
     <ul>
       <li>
-        <strong>Location (Precise &amp; Background):</strong> Used <strong>only when you start a bus trip alarm</strong>
-        to check how close you are to your stop — even when your screen is locked in your pocket.
-        Your GPS path and destinations stay strictly on your device.
+        <strong>Live Location (<code>ACCESS_FINE_LOCATION</code>, <code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_BACKGROUND_LOCATION</code>):</strong>
+        Accessed <strong>only while a bus trip alarm is active</strong> to calculate straight-line distance to your destination stop,
+        update your tracking notification, and run backup geofences or recovery if the OS restarts the alarm with the screen off.
+        Your continuous GPS trail and trip history stay strictly on your phone in local Room storage.
       </li>
       <li>
-        <strong>Motion / Activity (Optional Battery Saver):</strong> Helps save battery when the bus is
-        stuck in traffic far from your stop. Turning this off does not collect data; the alarm works normally without it.
+        <strong>Motion / Physical Activity (<code>ACTIVITY_RECOGNITION</code>, Optional):</strong>
+        Used purely on-device to slow distant GPS polling when stationary in traffic without disabling safety checks.
+        Never uploaded; all alarms work normally if you decline this permission.
       </li>
       <li>
-        <strong>Saved Stops &amp; Settings:</strong> Favorites (Home, Office, etc.), recent stops, alarm sound,
-        and language stay stored privately inside your phone's local storage.
+        <strong>Saved Stops, Alerts &amp; Preferences:</strong>
+        Favorites (Home, Office, University), recent stops, alarm sound, vibration pattern, English/Bangla language,
+        and voice settings live exclusively on-device in Android Room and Preferences DataStore.
       </li>
     </ul>
 
-    <h2>2. Optional Online Features</h2>
+    <h2>2. Optional Online Services (User-Controlled)</h2>
     <ul>
       <li>
-        <strong>OpenStreetMap Map Tiles &amp; Search:</strong> Only used when browsing maps or searching addresses
-        online. Your live bus journey is never streamed to map servers. Once an alarm starts, you can turn off mobile data completely.
+        <strong>OpenStreetMap Tiles, Address Search &amp; Pin Lookup (Default Map Mode):</strong>
+        When viewing a map online, map viewport tiles are fetched from <code>tile.openstreetmap.org</code>.
+        When you type an address search or tap to look up a pinned stop offline cache misses, only that search query or tapped pin coordinate
+        is queried via Android system Geocoder and OpenStreetMap Nominatim (<code>nominatim.openstreetmap.org</code>, rate-limited and cached locally for 30 days).
+        Continuous live GPS tracking is never streamed to Nominatim, and once your stop is armed you can switch mobile data completely off.
       </li>
       <li>
-        <strong>Optional Community Bus Stops (Off by default unless turned on):</strong>
-        When OFF, <strong>0 bytes</strong> leave your phone for stop syncing. When turned ON in Settings,
-        it uses only general map areas to fetch shared stops and anonymous IDs (no email, phone number, or personal info)
-        if you choose to suggest or confirm a bus stop.
+        <strong>Google Maps / Places (Optional Mode):</strong>
+        Activated only if the app build includes a Maps API key and you explicitly choose <em>Google Maps</em> in Settings.
+        When active, Google Maps SDK / Places requests are governed by <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.
+      </li>
+      <li>
+        <strong>Crowd-Sourced Dhaka Bus Stops (Optional Supabase + PostGIS Backend):</strong>
+        In builds distributed without community backend credentials (default standalone APK/AAB), <strong>0 bytes</strong> leave your phone for community stops.
+        When backend keys are configured at build time, the Settings toggle is on by default unless switched OFF in
+        <em>Settings &rarr; Show Community Bus Stops</em> (turning it OFF halts all community network requests and WorkManager syncs immediately):
+        <ul>
+          <li><strong>Syncing stops (unmetered Wi-Fi / picker):</strong> sends only a coarse ~6 km bounding box and incremental timestamp.</li>
+          <li><strong>Suggesting, confirming, or reporting a stop:</strong> uses passwordless Supabase Anonymous Auth (a random UUID with no email, phone, name, or device ID) and transmits only your voluntary stop name (English/Bangla), pin coordinate, vote, or report reason. Live passenger trips are never uploaded.</li>
+        </ul>
       </li>
     </ul>
 
-    <h2>3. How to Delete Your Data</h2>
+    <h2>3. Data Retention &amp; How to Delete Your Data</h2>
     <p>
-      Delete saved stops anytime inside the app, turn off Community Stops in <em>Settings</em>, or remove
-      all app data from Android <em>Settings &rarr; Apps &rarr; NearBy Alert &rarr; Storage &rarr; Clear storage</em>
-      or by uninstalling the app.
+      Delete saved destinations inside the app, turn off <em>Show Community Bus Stops</em> in Settings to stop sync immediately,
+      or delete all local app data via Android <em>Settings &rarr; Apps &rarr; NearBy Alert &rarr; Storage &rarr; Clear storage</em>
+      or by uninstalling the app. To report or request removal of a public community stop record, use the in-app <em>Report</em> button
+      or open an issue at <a href="https://github.com/rahat4528/NearBy-Alert/issues">GitHub Issues</a> (or contact the support email listed on the Google Play Store page).
     </p>
 
-    <h2>4. Safety Reminder</h2>
+    <h2>4. Non-Safety-Critical Disclaimer &amp; Children's Privacy</h2>
     <p>
-      Phone GPS signals can weaken inside tunnels, under flyovers, or away from bus windows.
-      <strong>Do not rely on this app as your only way to know when to get off your bus.</strong>
+      Phone GPS accuracy varies inside tunnels, under flyovers, in dense metal buses, and under aggressive OEM battery savers.
+      <strong>Do not rely on this app as your only way to reach your stop.</strong>
+      NearBy Alert is intended for general commuters aged 13+ and knowingly collects zero personal information from children.
     </p>
   </main>
 </body>
