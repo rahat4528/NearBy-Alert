@@ -29,33 +29,42 @@ import kotlinx.coroutines.launch
  * to fire the wake-up alarm.
  */
 class GeofenceBroadcastReceiver : BroadcastReceiver() {
-
     @EntryPoint
     @InstallIn(SingletonComponent::class)
     interface GeofenceEntryPoint {
         fun destinationRepository(): DestinationRepository
+
         fun trackingSessionManager(): TrackingSessionManager
+
         fun alarmStateHolder(): AlarmStateHolder
+
         fun alarmDispatcher(): AlarmDispatcher
+
         fun tripRecorder(): TripRecorder
+
         fun systemHealthMonitor(): SystemHealthMonitor
     }
 
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         val geofencingEvent = GeofencingEvent.fromIntent(intent) ?: return
         if (geofencingEvent.hasError()) return
         if (geofencingEvent.geofenceTransition != Geofence.GEOFENCE_TRANSITION_ENTER) return
 
         val pendingResult = goAsync()
-        val entryPoint = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            GeofenceEntryPoint::class.java
-        )
+        val entryPoint =
+            EntryPointAccessors.fromApplication(
+                context.applicationContext,
+                GeofenceEntryPoint::class.java,
+            )
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val activeDest = entryPoint.destinationRepository().observeActiveAlarm().first()
-                    ?: return@launch
+                val activeDest =
+                    entryPoint.destinationRepository().observeActiveAlarm().first()
+                        ?: return@launch
                 val tracking = entryPoint.trackingSessionManager().trackingState.value
                 val alarmState = entryPoint.alarmStateHolder().state.value
 
@@ -64,22 +73,23 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                 }
 
                 val triggerLoc = geofencingEvent.triggeringLocation
-                val distance = if (triggerLoc != null) {
-                    DistanceCalculator.haversineDistanceMeters(
-                        triggerLoc.latitude,
-                        triggerLoc.longitude,
-                        activeDest.latitude,
-                        activeDest.longitude
-                    )
-                } else {
-                    activeDest.radiusMeters.toDouble()
-                }
+                val distance =
+                    if (triggerLoc != null) {
+                        DistanceCalculator.haversineDistanceMeters(
+                            triggerLoc.latitude,
+                            triggerLoc.longitude,
+                            activeDest.latitude,
+                            activeDest.longitude,
+                        )
+                    } else {
+                        activeDest.radiusMeters.toDouble()
+                    }
 
                 entryPoint.trackingSessionManager().updateState {
                     it.copy(
                         alarmTriggered = true,
                         status = TrackingStatus.ALARM_TRIGGERED,
-                        remainingDistanceMeters = distance
+                        remainingDistanceMeters = distance,
                     )
                 }
                 entryPoint.tripRecorder().logEvent(
@@ -90,7 +100,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                     distanceToDestMeters = distance,
                     batteryPercent = entryPoint.systemHealthMonitor().readBatteryPercent(),
                     serviceState = TrackingStatus.ALARM_TRIGGERED.name,
-                    triggerState = "backup_geofence"
+                    triggerState = "backup_geofence",
                 )
                 entryPoint.alarmDispatcher().dispatchFinalAlarm(activeDest, distance)
             } finally {

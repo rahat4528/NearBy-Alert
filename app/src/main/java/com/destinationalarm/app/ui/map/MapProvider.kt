@@ -13,7 +13,7 @@ data class MapViewportState(
     val radiusMeters: Int = 500,
     val userLocation: GeoPoint? = null,
     val showUserDestinationLine: Boolean = false,
-    val hasLocationPermission: Boolean = false
+    val hasLocationPermission: Boolean = false,
 )
 
 /**
@@ -28,29 +28,31 @@ interface MapProvider {
     fun RenderMap(
         modifier: Modifier,
         state: MapViewportState,
-        onMapClick: ((GeoPoint) -> Unit)?
+        onMapClick: ((GeoPoint) -> Unit)?,
     )
 }
 
 object MapProviderResolver {
     fun isGoogleMapsAvailable(
         buildFlagEnabled: Boolean,
-        hasGoogleMapsKey: Boolean
+        hasGoogleMapsKey: Boolean,
     ): Boolean = buildFlagEnabled && hasGoogleMapsKey
 
     fun resolve(
         preference: MapProviderPreference,
         hasGoogleMapsKey: Boolean,
-        buildFlagEnabled: Boolean = true
-    ): MapProvider = when (preference) {
-        MapProviderPreference.GOOGLE_MAPS -> {
-            if (isGoogleMapsAvailable(buildFlagEnabled, hasGoogleMapsKey)) {
-                GoogleMapProvider
-            } else {
-                OsmMapProvider
+        buildFlagEnabled: Boolean = true,
+    ): MapProvider =
+        when (preference) {
+            MapProviderPreference.GOOGLE_MAPS -> {
+                if (isGoogleMapsAvailable(buildFlagEnabled, hasGoogleMapsKey)) {
+                    GoogleMapProvider
+                } else {
+                    OsmMapProvider
+                }
             }
+            MapProviderPreference.OPEN_STREET_MAP,
+            MapProviderPreference.AUTO,
+            -> OsmMapProvider
         }
-        MapProviderPreference.OPEN_STREET_MAP,
-        MapProviderPreference.AUTO -> OsmMapProvider
-    }
 }

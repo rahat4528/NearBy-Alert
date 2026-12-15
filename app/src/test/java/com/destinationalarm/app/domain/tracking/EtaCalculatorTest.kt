@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class EtaCalculatorTest {
-
     @Test
     fun `estimates ETA from smoothed rolling speeds`() {
         val calc = EtaCalculator(windowSize = 3)

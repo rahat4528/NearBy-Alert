@@ -1,0 +1,72 @@
+[
+  {
+    "name_en": "Farmgate Bus Stand",
+    "name_bn": "ফার্মগেট বাস স্ট্যান্ড",
+    "lat": 23.7561,
+    "lng": 90.3872,
+    "corridor": "Airport Road - Motijheel"
+  },
+  {
+    "name_en": "Uttara House Building",
+    "name_bn": "উত্তরা হাউজ বিল্ডিং",
+    "lat": 23.8759,
+    "lng": 90.3996,
+    "corridor": "Gazipur - Dhaka"
+  },
+  {
+    "name_en": "Mohakhali Bus Terminal",
+    "name_bn": "মহাখালী বাস টার্মিনাল",
+    "lat": 23.7776,
+    "lng": 90.4054,
+    "corridor": "Airport Road /Tangail-Mymensingh"
+  },
+  {
+    "name_en": "Shahbagh More",
+    "name_bn": "শাহবাগ মোড়",
+    "lat": 23.7389,
+    "lng": 90.3958,
+    "corridor": "Farmgate - Gulistan"
+  },
+  {
+    "name_en": "Mirpur 10 Circle",
+    "name_bn": "মিরপুর ১০ গোলচত্বর",
+    "lat": 23.8069,
+    "lng": 90.3687,
+    "corridor": "Mirpur Road / Kalshi"
+  },
+  {
+    "name_en": "Jatrabari Intersection",
+    "name_bn": "যাত্রাবাড়ী মোড়",
+    "lat": 23.7104,
+    "lng": 90.4349,
+    "corridor": "Chittagong / Sylhet Highway"
+  },
+  {
+    "name_en": "Gabtoli Bus Terminal",
+    "name_bn": "গাবতলী বাস টার্মিনাল",
+    "lat": 23.7837,
+    "lng": 90.3442,
+    "corridor": "Aricha / North Bengal Highway"
+  },
+  {
+    "name_en": "Sayedabad Bus Terminal",
+    "name_bn": "সায়েদাবাদ বাস টার্মিনাল",
+    "lat": 23.7165,
+    "lng": 90.4258,
+    "corridor": "Padma / Sylhet / Cumilla"
+  },
+  {
+    "name_en": "Abdullahpur Bus Stop",
+    "name_bn": "আব্দুল্লাহপুর বাস স্টপ",
+    "lat": 23.8805,
+    "lng": 90.4017,
+    "corridor": "Tongi - Airport Road"
+  },
+  {
+    "name_en": "Gulistan Zero Point",
+    "name_bn": "গুলিস্তান জিরো পয়েন্ট",
+    "lat": 23.7261,
+    "lng": 90.4106,
+    "corridor": "Motijheel / Narayanganj"
+  }
+]

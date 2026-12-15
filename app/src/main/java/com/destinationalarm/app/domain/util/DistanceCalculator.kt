@@ -16,24 +16,26 @@ import kotlin.math.sqrt
  * never prevent the alarm from firing.
  */
 object DistanceCalculator {
-
     private const val EARTH_RADIUS_METERS = 6_371_000.0
 
     val RADIUS_PRESETS_METERS: List<Int> = listOf(1000, 500, 300, 100, 10)
 
-    fun haversineDistanceMeters(origin: GeoPoint, target: GeoPoint): Double =
+    fun haversineDistanceMeters(
+        origin: GeoPoint,
+        target: GeoPoint,
+    ): Double =
         haversineDistanceMeters(
             lat1 = origin.latitude,
             lon1 = origin.longitude,
             lat2 = target.latitude,
-            lon2 = target.longitude
+            lon2 = target.longitude,
         )
 
     fun haversineDistanceMeters(
         lat1: Double,
         lon1: Double,
         lat2: Double,
-        lon2: Double
+        lon2: Double,
     ): Double {
         if (lat1 == lat2 && lon1 == lon2) return 0.0
         val dLat = Math.toRadians(lat2 - lat1)
@@ -41,8 +43,9 @@ object DistanceCalculator {
         val radLat1 = Math.toRadians(lat1)
         val radLat2 = Math.toRadians(lat2)
 
-        val a = sin(dLat / 2).pow(2) +
-            cos(radLat1) * cos(radLat2) * sin(dLon / 2).pow(2)
+        val a =
+            sin(dLat / 2).pow(2) +
+                cos(radLat1) * cos(radLat2) * sin(dLon / 2).pow(2)
         val c = 2.0 * asin(minOf(1.0, sqrt(a)))
         return EARTH_RADIUS_METERS * c
     }
@@ -50,7 +53,7 @@ object DistanceCalculator {
     fun isInsideRadius(
         current: GeoPoint,
         target: GeoPoint,
-        radiusMeters: Int
+        radiusMeters: Int,
     ): Boolean {
         val distance = haversineDistanceMeters(current, target)
         return distance <= clampRadiusMeters(radiusMeters).toDouble()
@@ -60,7 +63,7 @@ object DistanceCalculator {
         current: GeoPoint,
         target: GeoPoint,
         radiusMeters: Int,
-        multiplier: Double = 2.0
+        multiplier: Double = 2.0,
     ): Boolean {
         val clamped = clampRadiusMeters(radiusMeters)
         val distance = haversineDistanceMeters(current, target)
@@ -72,7 +75,7 @@ object DistanceCalculator {
 
     fun formatDistance(
         meters: Double,
-        unit: DistanceUnit = DistanceUnit.AUTO_METRIC
+        unit: DistanceUnit = DistanceUnit.AUTO_METRIC,
     ): String {
         val safeMeters = meters.coerceAtLeast(0.0)
         return when (unit) {
@@ -81,11 +84,12 @@ object DistanceCalculator {
             DistanceUnit.AUTO_METRIC -> {
                 if (safeMeters >= 1000.0) {
                     val km = safeMeters / 1000.0
-                    val number = if (km >= 10.0) {
-                        String.format(Locale.US, "%.1f", km)
-                    } else {
-                        String.format(Locale.US, "%.2f", km).trimEnd('0').trimEnd('.')
-                    }
+                    val number =
+                        if (km >= 10.0) {
+                            String.format(Locale.US, "%.1f", km)
+                        } else {
+                            String.format(Locale.US, "%.2f", km).trimEnd('0').trimEnd('.')
+                        }
                     "$number km"
                 } else {
                     "${safeMeters.toInt()} m"
@@ -94,15 +98,21 @@ object DistanceCalculator {
         }
     }
 
-    fun formatRadiusLabel(radiusMeters: Int, unit: DistanceUnit = DistanceUnit.AUTO_METRIC): String {
+    fun formatRadiusLabel(
+        radiusMeters: Int,
+        unit: DistanceUnit = DistanceUnit.AUTO_METRIC,
+    ): String {
         val clamped = clampRadiusMeters(radiusMeters)
         return when (unit) {
             DistanceUnit.METERS_ONLY -> "$clamped m"
             DistanceUnit.KILOMETERS_ONLY -> String.format(Locale.US, "%.2f km", clamped / 1000.0)
             DistanceUnit.AUTO_METRIC -> {
                 if (clamped >= 1000) {
-                    if (clamped % 1000 == 0) "${clamped / 1000} km"
-                    else String.format(Locale.US, "%.1f km", clamped / 1000.0)
+                    if (clamped % 1000 == 0) {
+                        "${clamped / 1000} km"
+                    } else {
+                        String.format(Locale.US, "%.1f km", clamped / 1000.0)
+                    }
                 } else {
                     "$clamped m"
                 }
@@ -110,6 +120,8 @@ object DistanceCalculator {
         }
     }
 
-    fun formatCoordinates(latitude: Double, longitude: Double): String =
-        String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
+    fun formatCoordinates(
+        latitude: Double,
+        longitude: Double,
+    ): String = String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
 }

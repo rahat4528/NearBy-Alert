@@ -5,7 +5,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class AlarmTriggerEngineTest {
-
     private val engine = AlarmTriggerEngine()
     private val farmgate = GeoPoint(23.7561, 90.3872)
 
@@ -14,42 +13,45 @@ class AlarmTriggerEngineTest {
         lon: Double,
         accuracy: Float = 15f,
         speedMps: Float = 8f,
-        timeMs: Long = 1_000L
+        timeMs: Long = 1_000L,
     ) = LocationFix(
         latitude = lat,
         longitude = lon,
         accuracyMeters = accuracy,
         speedMetersPerSecond = speedMps,
-        timestampMs = timeMs
+        timestampMs = timeMs,
     )
 
     @Test
     fun `poor accuracy fix is ignored without breaking consecutive streak`() {
         val config = TriggerConfig(target = farmgate, radiusMeters = 300)
         // Fix 1 inside radius (good accuracy)
-        val first = engine.evaluate(
-            fix = fixAt(23.7565, 90.3872, accuracy = 15f),
-            config = config,
-            currentState = TriggerState()
-        )
+        val first =
+            engine.evaluate(
+                fix = fixAt(23.7565, 90.3872, accuracy = 15f),
+                config = config,
+                currentState = TriggerState(),
+            )
         assertThat(first.updatedState.consecutiveInRadiusCount).isEqualTo(1)
         assertThat(first.event).isNotInstanceOf(TriggerEvent.FinalAlarm::class.java)
 
         // Poor accuracy fix (> 100m) far away -> ignored, streak preserved
-        val noisy = engine.evaluate(
-            fix = fixAt(23.8000, 90.4000, accuracy = 250f),
-            config = config,
-            currentState = first.updatedState
-        )
+        val noisy =
+            engine.evaluate(
+                fix = fixAt(23.8000, 90.4000, accuracy = 250f),
+                config = config,
+                currentState = first.updatedState,
+            )
         assertThat(noisy.ignoredReason).isEqualTo(FixIgnoredReason.POOR_ACCURACY)
         assertThat(noisy.updatedState.consecutiveInRadiusCount).isEqualTo(1)
 
         // Fix 2 inside radius -> triggers FinalAlarm!
-        val second = engine.evaluate(
-            fix = fixAt(23.7562, 90.3872, accuracy = 12f),
-            config = config,
-            currentState = noisy.updatedState
-        )
+        val second =
+            engine.evaluate(
+                fix = fixAt(23.7562, 90.3872, accuracy = 12f),
+                config = config,
+                currentState = noisy.updatedState,
+            )
         assertThat(second.event).isInstanceOf(TriggerEvent.FinalAlarm::class.java)
         assertThat(second.updatedState.hasFiredFinalAlarm).isTrue()
     }
@@ -59,28 +61,31 @@ class AlarmTriggerEngineTest {
         val config = TriggerConfig(target = farmgate, radiusMeters = 300)
 
         // Single in-radius GPS jump
-        val jumpIn = engine.evaluate(
-            fix = fixAt(23.7563, 90.3872, accuracy = 20f),
-            config = config,
-            currentState = TriggerState()
-        )
+        val jumpIn =
+            engine.evaluate(
+                fix = fixAt(23.7563, 90.3872, accuracy = 20f),
+                config = config,
+                currentState = TriggerState(),
+            )
         assertThat(jumpIn.updatedState.consecutiveInRadiusCount).isEqualTo(1)
         assertThat(jumpIn.event).isNotInstanceOf(TriggerEvent.FinalAlarm::class.java)
 
         // Next fix is outside radius (~900m north) -> resets streak to 0
-        val backOut = engine.evaluate(
-            fix = fixAt(23.7642, 90.3872, accuracy = 15f),
-            config = config,
-            currentState = jumpIn.updatedState
-        )
+        val backOut =
+            engine.evaluate(
+                fix = fixAt(23.7642, 90.3872, accuracy = 15f),
+                config = config,
+                currentState = jumpIn.updatedState,
+            )
         assertThat(backOut.updatedState.consecutiveInRadiusCount).isEqualTo(0)
 
         // Entering once again should only reach count=1, NOT fire FinalAlarm yet
-        val reEnterFirst = engine.evaluate(
-            fix = fixAt(23.7563, 90.3872, accuracy = 15f),
-            config = config,
-            currentState = backOut.updatedState
-        )
+        val reEnterFirst =
+            engine.evaluate(
+                fix = fixAt(23.7563, 90.3872, accuracy = 15f),
+                config = config,
+                currentState = backOut.updatedState,
+            )
         assertThat(reEnterFirst.updatedState.consecutiveInRadiusCount).isEqualTo(1)
         assertThat(reEnterFirst.event).isNotInstanceOf(TriggerEvent.FinalAlarm::class.java)
     }
@@ -90,18 +95,20 @@ class AlarmTriggerEngineTest {
         // Radius = 300m, fast highway bus at 20 m/s (72 km/h) -> speed * 60s = 1200m > 300m
         // At ~1100m away (outside 2x radius of 600m, yet within 300m + 1200m = 1500m),
         // smart warning MUST fire early!
-        val config = TriggerConfig(
-            target = farmgate,
-            radiusMeters = 300,
-            enableDoubleRadiusPreWarning = true
-        )
+        val config =
+            TriggerConfig(
+                target = farmgate,
+                radiusMeters = 300,
+                enableDoubleRadiusPreWarning = true,
+            )
         // ~1110m north of Farmgate
-        val fastApproach = fixAt(
-            lat = 23.7661,
-            lon = 90.3872,
-            accuracy = 12f,
-            speedMps = 20f
-        )
+        val fastApproach =
+            fixAt(
+                lat = 23.7661,
+                lon = 90.3872,
+                accuracy = 12f,
+                speedMps = 20f,
+            )
 
         val eval = engine.evaluate(fastApproach, config, TriggerState())
         assertThat(eval.event).isInstanceOf(TriggerEvent.ApproachingWarning::class.java)

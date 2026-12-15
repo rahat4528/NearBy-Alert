@@ -6,7 +6,7 @@ data class EscalationSnapshot(
     val volumeScalar: Float,
     val isEscalated: Boolean,
     val effectiveVibration: VibrationPattern,
-    val forceMaxSystemAlarmStream: Boolean
+    val forceMaxSystemAlarmStream: Boolean,
 )
 
 /**
@@ -16,7 +16,6 @@ data class EscalationSnapshot(
  *   escalates to 100% volume and continuous high-intensity vibration.
  */
 object AlarmEscalationPolicy {
-
     const val RAMP_DURATION_SECONDS = 15L
     const val ESCALATION_THRESHOLD_SECONDS = 60L
     const val SNOOZE_DURATION_MS = 60_000L
@@ -26,7 +25,7 @@ object AlarmEscalationPolicy {
         elapsedSeconds: Long,
         targetVolumePercent: Int,
         gradualIncrease: Boolean,
-        configuredVibration: VibrationPattern
+        configuredVibration: VibrationPattern,
     ): EscalationSnapshot {
         val safeElapsed = elapsedSeconds.coerceAtLeast(0L)
         val baseScalar = (targetVolumePercent.coerceIn(20, 100) / 100f)
@@ -35,28 +34,30 @@ object AlarmEscalationPolicy {
             return EscalationSnapshot(
                 volumeScalar = 1.0f,
                 isEscalated = true,
-                effectiveVibration = if (configuredVibration == VibrationPattern.OFF) {
-                    VibrationPattern.STRONG_PULSE
-                } else {
-                    VibrationPattern.CONTINUOUS
-                },
-                forceMaxSystemAlarmStream = true
+                effectiveVibration =
+                    if (configuredVibration == VibrationPattern.OFF) {
+                        VibrationPattern.STRONG_PULSE
+                    } else {
+                        VibrationPattern.CONTINUOUS
+                    },
+                forceMaxSystemAlarmStream = true,
             )
         }
 
-        val scalar = if (!gradualIncrease || safeElapsed >= RAMP_DURATION_SECONDS) {
-            baseScalar
-        } else {
-            val progress = safeElapsed.toFloat() / RAMP_DURATION_SECONDS.toFloat()
-            val ratio = MIN_RAMP_RATIO + (1f - MIN_RAMP_RATIO) * progress
-            (baseScalar * ratio).coerceIn(0.15f, 1.0f)
-        }
+        val scalar =
+            if (!gradualIncrease || safeElapsed >= RAMP_DURATION_SECONDS) {
+                baseScalar
+            } else {
+                val progress = safeElapsed.toFloat() / RAMP_DURATION_SECONDS.toFloat()
+                val ratio = MIN_RAMP_RATIO + (1f - MIN_RAMP_RATIO) * progress
+                (baseScalar * ratio).coerceIn(0.15f, 1.0f)
+            }
 
         return EscalationSnapshot(
             volumeScalar = scalar,
             isEscalated = false,
             effectiveVibration = configuredVibration,
-            forceMaxSystemAlarmStream = false
+            forceMaxSystemAlarmStream = false,
         )
     }
 }

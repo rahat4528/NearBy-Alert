@@ -25,109 +25,140 @@ import javax.inject.Singleton
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "destination_alarm_settings")
 
 @Singleton
-class SettingsDataStore @Inject constructor(
-    @ApplicationContext private val context: Context
-) {
-    private object Keys {
-        val DISTANCE_UNIT = stringPreferencesKey("distance_unit")
-        val MAP_PROVIDER = stringPreferencesKey("map_provider")
-        val LANGUAGE = stringPreferencesKey("language")
-        val THEME_MODE = stringPreferencesKey("theme_mode")
-        val DEFAULT_RADIUS_METERS = intPreferencesKey("default_radius_meters")
-        val ALARM_TONE_URI = stringPreferencesKey("alarm_tone_uri")
-        val ALARM_TONE_TITLE = stringPreferencesKey("alarm_tone_title")
-        val VIBRATION_PATTERN = stringPreferencesKey("vibration_pattern")
-        val ALARM_VOLUME_PERCENT = intPreferencesKey("alarm_volume_percent")
-        val GRADUAL_VOLUME = booleanPreferencesKey("gradual_volume")
-        val PRE_WARNING_ENABLED = booleanPreferencesKey("pre_warning_enabled")
-        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
-        val TRIP_RECORDER_ENABLED = booleanPreferencesKey("trip_recorder_enabled")
-    }
-
-    val settingsFlow: Flow<AppSettings> = context.dataStore.data.map { prefs ->
-        AppSettings(
-            distanceUnit = prefs[Keys.DISTANCE_UNIT]
-                ?.let { runCatching { DistanceUnit.valueOf(it) }.getOrNull() }
-                ?: DistanceUnit.AUTO_METRIC,
-            mapProvider = prefs[Keys.MAP_PROVIDER]
-                ?.let { runCatching { MapProviderPreference.valueOf(it) }.getOrNull() }
-                ?: MapProviderPreference.OPEN_STREET_MAP,
-            language = prefs[Keys.LANGUAGE]
-                ?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() }
-                ?: AppLanguage.ENGLISH,
-            themeMode = prefs[Keys.THEME_MODE]
-                ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                ?: ThemeMode.SYSTEM,
-            defaultRadiusMeters = DistanceCalculator.clampRadiusMeters(
-                prefs[Keys.DEFAULT_RADIUS_METERS] ?: Destination.DEFAULT_RADIUS_METERS
-            ),
-            alarmToneUri = prefs[Keys.ALARM_TONE_URI]?.takeIf { it.isNotBlank() },
-            alarmToneTitle = prefs[Keys.ALARM_TONE_TITLE] ?: "Default Alarm",
-            vibrationPattern = prefs[Keys.VIBRATION_PATTERN]
-                ?.let { runCatching { VibrationPattern.valueOf(it) }.getOrNull() }
-                ?: VibrationPattern.STRONG_PULSE,
-            alarmVolumePercent = (prefs[Keys.ALARM_VOLUME_PERCENT] ?: 90).coerceIn(20, 100),
-            gradualVolumeIncrease = prefs[Keys.GRADUAL_VOLUME] ?: true,
-            preWarningEnabled = prefs[Keys.PRE_WARNING_ENABLED] ?: true,
-            onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
-            tripRecorderEnabled = prefs[Keys.TRIP_RECORDER_ENABLED] ?: false
-        )
-    }
-
-    suspend fun updateDistanceUnit(unit: DistanceUnit) {
-        context.dataStore.edit { it[Keys.DISTANCE_UNIT] = unit.name }
-    }
-
-    suspend fun updateMapProvider(provider: MapProviderPreference) {
-        context.dataStore.edit { it[Keys.MAP_PROVIDER] = provider.name }
-    }
-
-    suspend fun updateDefaultRadius(radiusMeters: Int) {
-        context.dataStore.edit {
-            it[Keys.DEFAULT_RADIUS_METERS] = DistanceCalculator.clampRadiusMeters(radiusMeters)
+class SettingsDataStore
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+    ) {
+        private object Keys {
+            val DISTANCE_UNIT = stringPreferencesKey("distance_unit")
+            val MAP_PROVIDER = stringPreferencesKey("map_provider")
+            val LANGUAGE = stringPreferencesKey("language")
+            val THEME_MODE = stringPreferencesKey("theme_mode")
+            val DEFAULT_RADIUS_METERS = intPreferencesKey("default_radius_meters")
+            val ALARM_TONE_URI = stringPreferencesKey("alarm_tone_uri")
+            val ALARM_TONE_TITLE = stringPreferencesKey("alarm_tone_title")
+            val VIBRATION_PATTERN = stringPreferencesKey("vibration_pattern")
+            val ALARM_VOLUME_PERCENT = intPreferencesKey("alarm_volume_percent")
+            val GRADUAL_VOLUME = booleanPreferencesKey("gradual_volume")
+            val PRE_WARNING_ENABLED = booleanPreferencesKey("pre_warning_enabled")
+            val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+            val TRIP_RECORDER_ENABLED = booleanPreferencesKey("trip_recorder_enabled")
+            val COMMUNITY_STOPS_ENABLED = booleanPreferencesKey("community_stops_enabled")
+            val COMMUNITY_CONTRIBUTION_COUNT = intPreferencesKey("community_contribution_count")
         }
-    }
 
-    suspend fun updateLanguage(language: AppLanguage) {
-        context.dataStore.edit { it[Keys.LANGUAGE] = language.name }
-    }
-
-    suspend fun updateThemeMode(themeMode: ThemeMode) {
-        context.dataStore.edit { it[Keys.THEME_MODE] = themeMode.name }
-    }
-
-    suspend fun updateAlarmTone(uri: String?, title: String) {
-        context.dataStore.edit {
-            if (uri.isNullOrBlank()) {
-                it.remove(Keys.ALARM_TONE_URI)
-            } else {
-                it[Keys.ALARM_TONE_URI] = uri
+        val settingsFlow: Flow<AppSettings> =
+            context.dataStore.data.map { prefs ->
+                AppSettings(
+                    distanceUnit =
+                        prefs[Keys.DISTANCE_UNIT]
+                            ?.let { runCatching { DistanceUnit.valueOf(it) }.getOrNull() }
+                            ?: DistanceUnit.AUTO_METRIC,
+                    mapProvider =
+                        prefs[Keys.MAP_PROVIDER]
+                            ?.let { runCatching { MapProviderPreference.valueOf(it) }.getOrNull() }
+                            ?: MapProviderPreference.OPEN_STREET_MAP,
+                    language =
+                        prefs[Keys.LANGUAGE]
+                            ?.let { runCatching { AppLanguage.valueOf(it) }.getOrNull() }
+                            ?: AppLanguage.ENGLISH,
+                    themeMode =
+                        prefs[Keys.THEME_MODE]
+                            ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+                            ?: ThemeMode.SYSTEM,
+                    defaultRadiusMeters =
+                        DistanceCalculator.clampRadiusMeters(
+                            prefs[Keys.DEFAULT_RADIUS_METERS] ?: Destination.DEFAULT_RADIUS_METERS,
+                        ),
+                    alarmToneUri = prefs[Keys.ALARM_TONE_URI]?.takeIf { it.isNotBlank() },
+                    alarmToneTitle = prefs[Keys.ALARM_TONE_TITLE] ?: "Default Alarm",
+                    vibrationPattern =
+                        prefs[Keys.VIBRATION_PATTERN]
+                            ?.let { runCatching { VibrationPattern.valueOf(it) }.getOrNull() }
+                            ?: VibrationPattern.STRONG_PULSE,
+                    alarmVolumePercent = (prefs[Keys.ALARM_VOLUME_PERCENT] ?: 90).coerceIn(20, 100),
+                    gradualVolumeIncrease = prefs[Keys.GRADUAL_VOLUME] ?: true,
+                    preWarningEnabled = prefs[Keys.PRE_WARNING_ENABLED] ?: true,
+                    onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+                    tripRecorderEnabled = prefs[Keys.TRIP_RECORDER_ENABLED] ?: false,
+                    communityStopsEnabled = prefs[Keys.COMMUNITY_STOPS_ENABLED] ?: true,
+                    communityContributionCount = (prefs[Keys.COMMUNITY_CONTRIBUTION_COUNT] ?: 0).coerceAtLeast(0),
+                )
             }
-            it[Keys.ALARM_TONE_TITLE] = title.ifBlank { "Default Alarm" }
+
+        suspend fun updateDistanceUnit(unit: DistanceUnit) {
+            context.dataStore.edit { it[Keys.DISTANCE_UNIT] = unit.name }
+        }
+
+        suspend fun updateMapProvider(provider: MapProviderPreference) {
+            context.dataStore.edit { it[Keys.MAP_PROVIDER] = provider.name }
+        }
+
+        suspend fun updateDefaultRadius(radiusMeters: Int) {
+            context.dataStore.edit {
+                it[Keys.DEFAULT_RADIUS_METERS] = DistanceCalculator.clampRadiusMeters(radiusMeters)
+            }
+        }
+
+        suspend fun updateLanguage(language: AppLanguage) {
+            context.dataStore.edit { it[Keys.LANGUAGE] = language.name }
+        }
+
+        suspend fun updateThemeMode(themeMode: ThemeMode) {
+            context.dataStore.edit { it[Keys.THEME_MODE] = themeMode.name }
+        }
+
+        suspend fun updateAlarmTone(
+            uri: String?,
+            title: String,
+        ) {
+            context.dataStore.edit {
+                if (uri.isNullOrBlank()) {
+                    it.remove(Keys.ALARM_TONE_URI)
+                } else {
+                    it[Keys.ALARM_TONE_URI] = uri
+                }
+                it[Keys.ALARM_TONE_TITLE] = title.ifBlank { "Default Alarm" }
+            }
+        }
+
+        suspend fun updateVibrationPattern(pattern: VibrationPattern) {
+            context.dataStore.edit { it[Keys.VIBRATION_PATTERN] = pattern.name }
+        }
+
+        suspend fun updateAlarmVolumePercent(percent: Int) {
+            context.dataStore.edit { it[Keys.ALARM_VOLUME_PERCENT] = percent.coerceIn(20, 100) }
+        }
+
+        suspend fun updateGradualVolume(enabled: Boolean) {
+            context.dataStore.edit { it[Keys.GRADUAL_VOLUME] = enabled }
+        }
+
+        suspend fun updatePreWarningEnabled(enabled: Boolean) {
+            context.dataStore.edit { it[Keys.PRE_WARNING_ENABLED] = enabled }
+        }
+
+        suspend fun setOnboardingCompleted(completed: Boolean) {
+            context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+        }
+
+        suspend fun updateTripRecorderEnabled(enabled: Boolean) {
+            context.dataStore.edit { it[Keys.TRIP_RECORDER_ENABLED] = enabled }
+        }
+
+        suspend fun updateCommunityStopsEnabled(enabled: Boolean) {
+            context.dataStore.edit { it[Keys.COMMUNITY_STOPS_ENABLED] = enabled }
+        }
+
+        suspend fun updateCommunityContributionCount(count: Int) {
+            context.dataStore.edit { it[Keys.COMMUNITY_CONTRIBUTION_COUNT] = count.coerceAtLeast(0) }
+        }
+
+        suspend fun incrementCommunityContributionCount() {
+            context.dataStore.edit { prefs ->
+                val current = prefs[Keys.COMMUNITY_CONTRIBUTION_COUNT] ?: 0
+                prefs[Keys.COMMUNITY_CONTRIBUTION_COUNT] = current + 1
+            }
         }
     }
-
-    suspend fun updateVibrationPattern(pattern: VibrationPattern) {
-        context.dataStore.edit { it[Keys.VIBRATION_PATTERN] = pattern.name }
-    }
-
-    suspend fun updateAlarmVolumePercent(percent: Int) {
-        context.dataStore.edit { it[Keys.ALARM_VOLUME_PERCENT] = percent.coerceIn(20, 100) }
-    }
-
-    suspend fun updateGradualVolume(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.GRADUAL_VOLUME] = enabled }
-    }
-
-    suspend fun updatePreWarningEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.PRE_WARNING_ENABLED] = enabled }
-    }
-
-    suspend fun setOnboardingCompleted(completed: Boolean) {
-        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
-    }
-
-    suspend fun updateTripRecorderEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[Keys.TRIP_RECORDER_ENABLED] = enabled }
-    }
-}

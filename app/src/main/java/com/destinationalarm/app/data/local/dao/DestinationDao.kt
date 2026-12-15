@@ -35,7 +35,11 @@ interface DestinationDao {
     }
 
     @Query("UPDATE destinations SET isFavorite = :isFavorite, favoriteLabel = :label WHERE id = :id")
-    suspend fun updateFavorite(id: Long, isFavorite: Boolean, label: String?)
+    suspend fun updateFavorite(
+        id: Long,
+        isFavorite: Boolean,
+        label: String?,
+    )
 
     @Query("DELETE FROM destinations WHERE id = :id")
     suspend fun deleteById(id: Long)

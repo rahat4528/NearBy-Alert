@@ -17,36 +17,38 @@ import javax.inject.Inject
 
 data class OnboardingUiState(
     val permissionStatus: DevicePermissionStatus? = null,
-    val settings: AppSettings = AppSettings()
+    val settings: AppSettings = AppSettings(),
 )
 
 @HiltViewModel
-class OnboardingViewModel @Inject constructor(
-    private val systemHealthMonitor: SystemHealthMonitor,
-    private val settingsRepository: SettingsRepository
-) : ViewModel() {
+class OnboardingViewModel
+    @Inject
+    constructor(
+        private val systemHealthMonitor: SystemHealthMonitor,
+        private val settingsRepository: SettingsRepository,
+    ) : ViewModel() {
+        private val statusFlow = MutableStateFlow(systemHealthMonitor.getPermissionAndSystemStatus())
 
-    private val statusFlow = MutableStateFlow(systemHealthMonitor.getPermissionAndSystemStatus())
+        val uiState: StateFlow<OnboardingUiState> =
+            combine(
+                statusFlow,
+                settingsRepository.settings,
+            ) { status, settings ->
+                OnboardingUiState(permissionStatus = status, settings = settings)
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000L),
+                initialValue = OnboardingUiState(permissionStatus = statusFlow.value),
+            )
 
-    val uiState: StateFlow<OnboardingUiState> = combine(
-        statusFlow,
-        settingsRepository.settings
-    ) { status, settings ->
-        OnboardingUiState(permissionStatus = status, settings = settings)
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = OnboardingUiState(permissionStatus = statusFlow.value)
-    )
+        fun refreshStatus() {
+            statusFlow.value = systemHealthMonitor.getPermissionAndSystemStatus()
+        }
 
-    fun refreshStatus() {
-        statusFlow.value = systemHealthMonitor.getPermissionAndSystemStatus()
-    }
-
-    fun completeOnboarding(onCompleted: () -> Unit) {
-        viewModelScope.launch {
-            settingsRepository.setOnboardingCompleted(true)
-            onCompleted()
+        fun completeOnboarding(onCompleted: () -> Unit) {
+            viewModelScope.launch {
+                settingsRepository.setOnboardingCompleted(true)
+                onCompleted()
+            }
         }
     }
-}

@@ -68,8 +68,8 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class AlarmActivity : ComponentActivity() {
-
     @Inject lateinit var alarmStateHolder: AlarmStateHolder
+
     @Inject lateinit var settingsRepository: SettingsRepository
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,8 +78,9 @@ class AlarmActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val defaultStopName = getString(R.string.alarm_default_stop)
-        val initialName = intent?.getStringExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME)
-            ?.takeIf { it.isNotBlank() } ?: defaultStopName
+        val initialName =
+            intent?.getStringExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME)
+                ?.takeIf { it.isNotBlank() } ?: defaultStopName
         val initialAddress = intent?.getStringExtra(AlarmPlaybackService.EXTRA_DESTINATION_ADDRESS).orEmpty()
         val initialDistance = intent?.getDoubleExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, 0.0) ?: 0.0
         val initialTest = intent?.getBooleanExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, false) ?: false
@@ -87,20 +88,21 @@ class AlarmActivity : ComponentActivity() {
         setContent {
             val runtime by alarmStateHolder.state.collectAsStateWithLifecycle()
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(
-                initialValue = AppSettings()
+                initialValue = AppSettings(),
             )
             val name = runtime.destinationName.ifBlank { initialName }
             val address = runtime.destinationAddress.ifBlank { initialAddress }
             val distance = if (runtime.isRinging) runtime.distanceMeters else initialDistance
             val isTest = if (runtime.isRinging) runtime.isTestAlarm else initialTest
             val baseContext = LocalContext.current
-            val localizedContext = remember(settings.language, baseContext) {
-                baseContext.localizedFor(settings.language)
-            }
+            val localizedContext =
+                remember(settings.language, baseContext) {
+                    baseContext.localizedFor(settings.language)
+                }
 
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
-                LocalConfiguration provides localizedContext.resources.configuration
+                LocalConfiguration provides localizedContext.resources.configuration,
             ) {
                 DestinationAlarmTheme(themeMode = ThemeMode.DARK) {
                     LockScreenAlarmContent(
@@ -111,7 +113,7 @@ class AlarmActivity : ComponentActivity() {
                         isEscalated = runtime.isEscalated,
                         isTestAlarm = isTest,
                         onStopAlarm = ::handleStopAlarm,
-                        onSnoozeOneMinute = ::handleSnooze
+                        onSnoozeOneMinute = ::handleSnooze,
                     )
                 }
             }
@@ -126,24 +128,26 @@ class AlarmActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             window.addFlags(
                 WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON,
             )
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun handleStopAlarm() {
-        val stopIntent = Intent(this, AlarmPlaybackService::class.java).apply {
-            action = AlarmPlaybackService.ACTION_STOP_ALARM
-        }
+        val stopIntent =
+            Intent(this, AlarmPlaybackService::class.java).apply {
+                action = AlarmPlaybackService.ACTION_STOP_ALARM
+            }
         startService(stopIntent)
         requestUnlockAndFinish()
     }
 
     private fun handleSnooze() {
-        val snoozeIntent = Intent(this, AlarmPlaybackService::class.java).apply {
-            action = AlarmPlaybackService.ACTION_SNOOZE_1M
-        }
+        val snoozeIntent =
+            Intent(this, AlarmPlaybackService::class.java).apply {
+                action = AlarmPlaybackService.ACTION_SNOOZE_1M
+            }
         startService(snoozeIntent)
         finish()
     }
@@ -166,73 +170,79 @@ private fun LockScreenAlarmContent(
     isEscalated: Boolean,
     isTestAlarm: Boolean,
     onStopAlarm: () -> Unit,
-    onSnoozeOneMinute: () -> Unit
+    onSnoozeOneMinute: () -> Unit,
 ) {
     val pulseTransition = rememberInfiniteTransition(label = "alarm_pulse")
     val pulseScale by pulseTransition.animateFloat(
         initialValue = 0.94f,
         targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = if (isEscalated) 380 else 700),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
+        animationSpec =
+            infiniteRepeatable(
+                animation = tween(durationMillis = if (isEscalated) 380 else 700),
+                repeatMode = RepeatMode.Reverse,
+            ),
+        label = "pulse_scale",
     )
 
-    val bgBrush = if (isEscalated) {
-        Brush.verticalGradient(listOf(Color(0xFF4A0007), Color(0xFF1A0004)))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFF0A1D3B), Color(0xFF070C14)))
-    }
+    val bgBrush =
+        if (isEscalated) {
+            Brush.verticalGradient(listOf(Color(0xFF4A0007), Color(0xFF1A0004)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFF0A1D3B), Color(0xFF070C14)))
+        }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(bgBrush)
-            .padding(horizontal = 24.dp, vertical = 40.dp),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .background(bgBrush)
+                .padding(horizontal = 24.dp, vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+        verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Surface(
             color = if (isEscalated) Color(0xFFD32F2F) else Color(0xFFFFB300),
-            shape = RoundedCornerShape(50)
+            shape = RoundedCornerShape(50),
         ) {
             Text(
-                text = when {
-                    isTestAlarm -> stringResource(R.string.alarm_badge_test)
-                    isEscalated -> stringResource(R.string.alarm_badge_escalated, elapsedSeconds.toInt())
-                    else -> stringResource(R.string.alarm_badge_approaching)
-                },
+                text =
+                    when {
+                        isTestAlarm -> stringResource(R.string.alarm_badge_test)
+                        isEscalated -> stringResource(R.string.alarm_badge_escalated, elapsedSeconds.toInt())
+                        else -> stringResource(R.string.alarm_badge_approaching)
+                    },
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 color = if (isEscalated) Color.White else Color(0xFF281A00),
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
             )
         }
 
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Box(
-                modifier = Modifier
-                    .size(116.dp)
-                    .scale(pulseScale)
-                    .background(
-                        color = if (isEscalated) {
-                            Color(0xFFD32F2F).copy(alpha = 0.28f)
-                        } else {
-                            Color(0xFFFFB300).copy(alpha = 0.22f)
-                        },
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
+                modifier =
+                    Modifier
+                        .size(116.dp)
+                        .scale(pulseScale)
+                        .background(
+                            color =
+                                if (isEscalated) {
+                                    Color(0xFFD32F2F).copy(alpha = 0.28f)
+                                } else {
+                                    Color(0xFFFFB300).copy(alpha = 0.22f)
+                                },
+                            shape = CircleShape,
+                        ),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Default.NotificationsActive,
                     contentDescription = null,
                     tint = if (isEscalated) Color(0xFFFF8A80) else Color(0xFFFFCA28),
-                    modifier = Modifier.size(60.dp)
+                    modifier = Modifier.size(60.dp),
                 )
             }
 
@@ -241,7 +251,7 @@ private fun LockScreenAlarmContent(
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = Color.White,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
             )
 
             if (destinationAddress.isNotBlank()) {
@@ -249,77 +259,82 @@ private fun LockScreenAlarmContent(
                     text = destinationAddress,
                     style = MaterialTheme.typography.bodyLarge,
                     color = Color(0xFFB0BEC5),
-                    textAlign = TextAlign.Center
+                    textAlign = TextAlign.Center,
                 )
             }
 
             Surface(
                 color = Color.White.copy(alpha = 0.1f),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(16.dp),
             ) {
                 val formattedDist = DistanceCalculator.formatDistance(distanceMeters)
                 Text(
-                    text = if (isTestAlarm) {
-                        stringResource(R.string.alarm_distance_test, formattedDist)
-                    } else {
-                        stringResource(R.string.alarm_distance_real, formattedDist)
-                    },
+                    text =
+                        if (isTestAlarm) {
+                            stringResource(R.string.alarm_distance_test, formattedDist)
+                        } else {
+                            stringResource(R.string.alarm_distance_real, formattedDist)
+                        },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFFFFCA28),
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                 )
             }
         }
 
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Button(
                 onClick = onStopAlarm,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(74.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(74.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF2E7D32),
-                    contentColor = Color.White
-                )
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF2E7D32),
+                        contentColor = Color.White,
+                    ),
             ) {
                 Icon(
                     imageVector = Icons.Default.AlarmOff,
                     contentDescription = null,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(28.dp),
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = stringResource(R.string.alarm_stop_button),
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.ExtraBold,
                 )
             }
 
             OutlinedButton(
                 onClick = onSnoozeOneMinute,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(62.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .height(62.dp),
                 shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color.White
-                )
+                colors =
+                    ButtonDefaults.outlinedButtonColors(
+                        contentColor = Color.White,
+                    ),
             ) {
                 Icon(
                     imageVector = Icons.Default.Snooze,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(24.dp),
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = stringResource(R.string.alarm_snooze_button),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
             }
         }

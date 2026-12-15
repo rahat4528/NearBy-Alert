@@ -10,16 +10,37 @@ import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
     val settings: Flow<AppSettings>
+
     suspend fun updateDistanceUnit(unit: DistanceUnit)
+
     suspend fun updateMapProvider(provider: MapProviderPreference)
+
     suspend fun updateDefaultRadius(radiusMeters: Int)
+
     suspend fun updateLanguage(language: AppLanguage)
+
     suspend fun updateThemeMode(themeMode: ThemeMode)
-    suspend fun updateAlarmTone(uri: String?, title: String)
+
+    suspend fun updateAlarmTone(
+        uri: String?,
+        title: String,
+    )
+
     suspend fun updateVibrationPattern(pattern: VibrationPattern)
+
     suspend fun updateAlarmVolumePercent(percent: Int)
+
     suspend fun updateGradualVolume(enabled: Boolean)
+
     suspend fun updatePreWarningEnabled(enabled: Boolean)
+
     suspend fun setOnboardingCompleted(completed: Boolean)
+
     suspend fun updateTripRecorderEnabled(enabled: Boolean)
+
+    suspend fun updateCommunityStopsEnabled(enabled: Boolean)
+
+    suspend fun updateCommunityContributionCount(count: Int)
+
+    suspend fun incrementCommunityContributionCount()
 }

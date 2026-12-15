@@ -8,7 +8,16 @@ import com.destinationalarm.app.domain.model.Destination
  * with full USAGE_ALARM escalating audio, vibration, and full-screen lock-screen UI.
  */
 interface AlarmDispatcher {
-    fun dispatchApproachingWarning(destination: Destination, distanceMeters: Double, etaSeconds: Long?)
-    fun dispatchFinalAlarm(destination: Destination, distanceMeters: Double)
+    fun dispatchApproachingWarning(
+        destination: Destination,
+        distanceMeters: Double,
+        etaSeconds: Long?,
+    )
+
+    fun dispatchFinalAlarm(
+        destination: Destination,
+        distanceMeters: Double,
+    )
+
     fun clearAlerts()
 }

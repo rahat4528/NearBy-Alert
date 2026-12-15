@@ -39,19 +39,24 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 interface WatchdogEntryPoint {
     fun destinationRepository(): DestinationRepository
+
     fun trackingSessionManager(): TrackingSessionManager
+
     fun alarmStateHolder(): AlarmStateHolder
+
     fun geofenceManager(): GeofenceManager
+
     fun watchdogScheduler(): TrackingWatchdogScheduler
+
     fun tripRecorder(): TripRecorder
+
     fun systemHealthMonitor(): SystemHealthMonitor
 }
 
 class TrackingWatchdogWorker(
     appContext: Context,
-    params: WorkerParameters
+    params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
-
     override suspend fun doWork(): Result {
         WatchdogRecoveryHelper.verifyAndRecover(applicationContext)
         return Result.success()
@@ -59,7 +64,10 @@ class TrackingWatchdogWorker(
 }
 
 class TrackingWatchdogReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
+    override fun onReceive(
+        context: Context,
+        intent: Intent,
+    ) {
         if (intent.action != TrackingWatchdogScheduler.ACTION_WATCHDOG_PING) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
@@ -74,10 +82,11 @@ class TrackingWatchdogReceiver : BroadcastReceiver() {
 
 object WatchdogRecoveryHelper {
     suspend fun verifyAndRecover(context: Context) {
-        val ep = EntryPointAccessors.fromApplication(
-            context.applicationContext,
-            WatchdogEntryPoint::class.java
-        )
+        val ep =
+            EntryPointAccessors.fromApplication(
+                context.applicationContext,
+                WatchdogEntryPoint::class.java,
+            )
         val activeDest = ep.destinationRepository().observeActiveAlarm().first()
         if (activeDest == null) {
             ep.watchdogScheduler().cancelWatchdog()
@@ -93,20 +102,22 @@ object WatchdogRecoveryHelper {
             !alarmState.isRinging &&
             !alarmState.isSnoozed
         ) {
-            val started = runCatching {
-                val intent = Intent(context, TrackingForegroundService::class.java).apply {
-                    action = TrackingForegroundService.ACTION_START
-                    putExtra(TrackingForegroundService.EXTRA_DESTINATION_ID, activeDest.id)
-                }
-                ContextCompat.startForegroundService(context, intent)
-                true
-            }.getOrDefault(false)
+            val started =
+                runCatching {
+                    val intent =
+                        Intent(context, TrackingForegroundService::class.java).apply {
+                            action = TrackingForegroundService.ACTION_START
+                            putExtra(TrackingForegroundService.EXTRA_DESTINATION_ID, activeDest.id)
+                        }
+                    ContextCompat.startForegroundService(context, intent)
+                    true
+                }.getOrDefault(false)
 
             if (started) {
                 ep.tripRecorder().logEvent(
                     eventType = TripEventType.SERVICE_RESTARTED_BY_WATCHDOG,
                     batteryPercent = ep.systemHealthMonitor().readBatteryPercent(),
-                    serviceState = "RESTARTED"
+                    serviceState = "RESTARTED",
                 )
             } else {
                 postRecoveryPromptNotification(context, activeDest.name)
@@ -118,84 +129,95 @@ object WatchdogRecoveryHelper {
         ep.watchdogScheduler().scheduleNextPing()
     }
 
-    private fun postRecoveryPromptNotification(context: Context, destName: String) {
+    private fun postRecoveryPromptNotification(
+        context: Context,
+        destName: String,
+    ) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "tracking_recovery_channel"
-        val channel = NotificationChannel(
-            channelId,
-            "Trip Recovery Alerts",
-            NotificationManager.IMPORTANCE_HIGH
-        )
+        val channel =
+            NotificationChannel(
+                channelId,
+                "Trip Recovery Alerts",
+                NotificationManager.IMPORTANCE_HIGH,
+            )
         nm.createNotificationChannel(channel)
 
-        val openApp = PendingIntent.getActivity(
-            context,
-            6100,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val openApp =
+            PendingIntent.getActivity(
+                context,
+                6100,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
-        val notification = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Tap to resume your trip")
-            .setContentText("Background tracking for $destName was stopped by the OS.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(openApp)
-            .build()
+        val notification =
+            NotificationCompat.Builder(context, channelId)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("Tap to resume your trip")
+                .setContentText("Background tracking for $destName was stopped by the OS.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setContentIntent(openApp)
+                .build()
 
         nm.notify(6101, notification)
     }
 }
 
 @Singleton
-class TrackingWatchdogScheduler @Inject constructor(
-    @ApplicationContext private val context: Context
-) {
-    private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+class TrackingWatchdogScheduler
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+    ) {
+        private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-    fun startWatchdog() {
-        val workRequest = PeriodicWorkRequestBuilder<TrackingWatchdogWorker>(
-            15, TimeUnit.MINUTES
-        ).build()
+        fun startWatchdog() {
+            val workRequest =
+                PeriodicWorkRequestBuilder<TrackingWatchdogWorker>(
+                    15,
+                    TimeUnit.MINUTES,
+                ).build()
 
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
-            workRequest
-        )
-        scheduleNextPing()
-    }
-
-    fun scheduleNextPing() {
-        val triggerAt = System.currentTimeMillis() + WATCHDOG_PING_INTERVAL_MS
-        val pending = pingPendingIntent()
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
-    }
-
-    fun cancelWatchdog() {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-        alarmManager.cancel(pingPendingIntent())
-    }
-
-    private fun pingPendingIntent(): PendingIntent {
-        val intent = Intent(context, TrackingWatchdogReceiver::class.java).apply {
-            action = ACTION_WATCHDOG_PING
+            WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                workRequest,
+            )
+            scheduleNextPing()
         }
-        return PendingIntent.getBroadcast(
-            context,
-            PING_REQ_CODE,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
 
-    companion object {
-        const val ACTION_WATCHDOG_PING = "com.destinationalarm.app.action.WATCHDOG_PING"
-        private const val WORK_NAME = "nearby_alert_tracking_watchdog"
-        private const val WATCHDOG_PING_INTERVAL_MS = 5 * 60 * 1000L
-        private const val PING_REQ_CODE = 6002
+        fun scheduleNextPing() {
+            val triggerAt = System.currentTimeMillis() + WATCHDOG_PING_INTERVAL_MS
+            val pending = pingPendingIntent()
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
+        }
+
+        fun cancelWatchdog() {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            alarmManager.cancel(pingPendingIntent())
+        }
+
+        private fun pingPendingIntent(): PendingIntent {
+            val intent =
+                Intent(context, TrackingWatchdogReceiver::class.java).apply {
+                    action = ACTION_WATCHDOG_PING
+                }
+            return PendingIntent.getBroadcast(
+                context,
+                PING_REQ_CODE,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
+        companion object {
+            const val ACTION_WATCHDOG_PING = "com.destinationalarm.app.action.WATCHDOG_PING"
+            private const val WORK_NAME = "nearby_alert_tracking_watchdog"
+            private const val WATCHDOG_PING_INTERVAL_MS = 5 * 60 * 1000L
+            private const val PING_REQ_CODE = 6002
+        }
     }
-}

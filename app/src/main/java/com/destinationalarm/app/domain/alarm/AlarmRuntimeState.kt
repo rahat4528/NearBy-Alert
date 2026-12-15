@@ -10,5 +10,5 @@ data class AlarmRuntimeState(
     val destinationAddress: String = "",
     val distanceMeters: Double = 0.0,
     val elapsedSeconds: Long = 0L,
-    val snoozeUntilMs: Long? = null
+    val snoozeUntilMs: Long? = null,
 )

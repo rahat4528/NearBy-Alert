@@ -22,7 +22,6 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
@@ -34,29 +33,31 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val loadedSettings by settingsRepository.settings.collectAsStateWithLifecycle(
-                initialValue = null
+                initialValue = null,
             )
             val settings = loadedSettings ?: AppSettings()
             val baseContext = LocalContext.current
-            val localizedContext = remember(settings.language, baseContext) {
-                baseContext.localizedFor(settings.language)
-            }
+            val localizedContext =
+                remember(settings.language, baseContext) {
+                    baseContext.localizedFor(settings.language)
+                }
 
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
-                LocalConfiguration provides localizedContext.resources.configuration
+                LocalConfiguration provides localizedContext.resources.configuration,
             ) {
                 DestinationAlarmTheme(themeMode = settings.themeMode) {
                     loadedSettings?.let { resolved ->
-                        val startRoute = if (resolved.onboardingCompleted) {
-                            Routes.HOME
-                        } else {
-                            Routes.ONBOARDING
-                        }
+                        val startRoute =
+                            if (resolved.onboardingCompleted) {
+                                Routes.HOME
+                            } else {
+                                Routes.ONBOARDING
+                            }
                         DestinationAlarmNavHost(
                             startDestination = startRoute,
                             language = resolved.language,
-                            tripLogScreenProvider = tripLogScreenProvider
+                            tripLogScreenProvider = tripLogScreenProvider,
                         )
                     }
                 }

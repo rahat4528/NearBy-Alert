@@ -28,20 +28,21 @@ data class RecordedTripEntity(
     val endedAtMs: Long? = null,
     val alarmFiredAtMs: Long? = null,
     val fixCount: Int = 0,
-    val eventCount: Int = 0
+    val eventCount: Int = 0,
 ) {
-    fun toDomain(): RecordedTrip = RecordedTrip(
-        id = id,
-        destinationName = destinationName,
-        destinationLat = destinationLat,
-        destinationLng = destinationLng,
-        radiusMeters = radiusMeters,
-        startedAtMs = startedAtMs,
-        endedAtMs = endedAtMs,
-        alarmFiredAtMs = alarmFiredAtMs,
-        fixCount = fixCount,
-        eventCount = eventCount
-    )
+    fun toDomain(): RecordedTrip =
+        RecordedTrip(
+            id = id,
+            destinationName = destinationName,
+            destinationLat = destinationLat,
+            destinationLng = destinationLng,
+            radiusMeters = radiusMeters,
+            startedAtMs = startedAtMs,
+            endedAtMs = endedAtMs,
+            alarmFiredAtMs = alarmFiredAtMs,
+            fixCount = fixCount,
+            eventCount = eventCount,
+        )
 }
 
 @Entity(
@@ -51,10 +52,10 @@ data class RecordedTripEntity(
             entity = RecordedTripEntity::class,
             parentColumns = ["id"],
             childColumns = ["tripId"],
-            onDelete = ForeignKey.CASCADE
-        )
+            onDelete = ForeignKey.CASCADE,
+        ),
     ],
-    indices = [Index("tripId"), Index("timestampMs")]
+    indices = [Index("tripId"), Index("timestampMs")],
 )
 data class RecordedTripEntryEntity(
     @PrimaryKey(autoGenerate = true)
@@ -71,24 +72,25 @@ data class RecordedTripEntryEntity(
     val batteryPercent: Int,
     val serviceState: String,
     val triggerState: String,
-    val note: String
+    val note: String,
 ) {
-    fun toDomain(): RecordedTripEntry = RecordedTripEntry(
-        id = id,
-        tripId = tripId,
-        timestampMs = timestampMs,
-        entryType = runCatching { TripEntryType.valueOf(entryType) }.getOrDefault(TripEntryType.FIX),
-        eventType = runCatching { TripEventType.valueOf(eventType) }.getOrDefault(TripEventType.NONE),
-        latitude = latitude,
-        longitude = longitude,
-        accuracyMeters = accuracyMeters,
-        speedMps = speedMps,
-        distanceToDestMeters = distanceToDestMeters,
-        batteryPercent = batteryPercent,
-        serviceState = serviceState,
-        triggerState = triggerState,
-        note = note
-    )
+    fun toDomain(): RecordedTripEntry =
+        RecordedTripEntry(
+            id = id,
+            tripId = tripId,
+            timestampMs = timestampMs,
+            entryType = runCatching { TripEntryType.valueOf(entryType) }.getOrDefault(TripEntryType.FIX),
+            eventType = runCatching { TripEventType.valueOf(eventType) }.getOrDefault(TripEventType.NONE),
+            latitude = latitude,
+            longitude = longitude,
+            accuracyMeters = accuracyMeters,
+            speedMps = speedMps,
+            distanceToDestMeters = distanceToDestMeters,
+            batteryPercent = batteryPercent,
+            serviceState = serviceState,
+            triggerState = triggerState,
+            note = note,
+        )
 
     companion object {
         fun fromDomain(entry: RecordedTripEntry): RecordedTripEntryEntity =
@@ -106,7 +108,7 @@ data class RecordedTripEntryEntity(
                 batteryPercent = entry.batteryPercent,
                 serviceState = entry.serviceState,
                 triggerState = entry.triggerState,
-                note = entry.note
+                note = entry.note,
             )
     }
 }
@@ -138,10 +140,16 @@ interface RecordedTripDao {
     suspend fun incrementEventCount(tripId: Long)
 
     @Query("UPDATE recorded_trips SET alarmFiredAtMs = :timestampMs WHERE id = :tripId AND alarmFiredAtMs IS NULL")
-    suspend fun markAlarmFired(tripId: Long, timestampMs: Long)
+    suspend fun markAlarmFired(
+        tripId: Long,
+        timestampMs: Long,
+    )
 
     @Query("UPDATE recorded_trips SET endedAtMs = :endedAtMs WHERE id = :tripId")
-    suspend fun markEnded(tripId: Long, endedAtMs: Long)
+    suspend fun markEnded(
+        tripId: Long,
+        endedAtMs: Long,
+    )
 
     @Query("DELETE FROM recorded_trips WHERE id = :tripId")
     suspend fun deleteTrip(tripId: Long)
@@ -150,7 +158,7 @@ interface RecordedTripDao {
 @Database(
     entities = [RecordedTripEntity::class, RecordedTripEntryEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = false,
 )
 abstract class DebugTripDatabase : RoomDatabase() {
     abstract fun recordedTripDao(): RecordedTripDao

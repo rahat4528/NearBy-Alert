@@ -19,27 +19,25 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DebugDatabaseModule {
-
     @Provides
     @Singleton
     fun provideDebugTripDatabase(
-        @ApplicationContext context: Context
-    ): DebugTripDatabase = Room.databaseBuilder(
-        context,
-        DebugTripDatabase::class.java,
-        "debug_trip_recorder.db"
-    ).fallbackToDestructiveMigration().build()
+        @ApplicationContext context: Context,
+    ): DebugTripDatabase =
+        Room.databaseBuilder(
+            context,
+            DebugTripDatabase::class.java,
+            "debug_trip_recorder.db",
+        ).fallbackToDestructiveMigration().build()
 
     @Provides
     @Singleton
-    fun provideRecordedTripDao(db: DebugTripDatabase): RecordedTripDao =
-        db.recordedTripDao()
+    fun provideRecordedTripDao(db: DebugTripDatabase): RecordedTripDao = db.recordedTripDao()
 }
 
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class DebugRecorderBindingsModule {
-
     @Binds
     @Singleton
     abstract fun bindTripRecorder(impl: RoomTripRecorder): TripRecorder

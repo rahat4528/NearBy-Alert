@@ -51,21 +51,23 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class DebugTripLogScreenProvider @Inject constructor() : TripLogScreenProvider {
-    override val isAvailable: Boolean = true
+class DebugTripLogScreenProvider
+    @Inject
+    constructor() : TripLogScreenProvider {
+        override val isAvailable: Boolean = true
 
-    @Composable
-    override fun Content(onNavigateBack: () -> Unit) {
-        val viewModel: TripLogViewModel = hiltViewModel()
-        TripLogScreen(viewModel = viewModel, onNavigateBack = onNavigateBack)
+        @Composable
+        override fun Content(onNavigateBack: () -> Unit) {
+            val viewModel: TripLogViewModel = hiltViewModel()
+            TripLogScreen(viewModel = viewModel, onNavigateBack = onNavigateBack)
+        }
     }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TripLogScreen(
     viewModel: TripLogViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -84,60 +86,63 @@ fun TripLogScreen(
                             } else {
                                 onNavigateBack()
                             }
-                        }
+                        },
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
-                }
+                },
             )
-        }
+        },
     ) { innerPadding ->
         val selected = state.selectedTrip
         if (selected != null) {
             TripEntriesDetailList(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                 trip = selected,
                 entries = state.selectedEntries,
                 onExportCsv = { viewModel.exportTrip(context, selected.id, TripExportFormat.CSV) },
-                onExportGpx = { viewModel.exportTrip(context, selected.id, TripExportFormat.GPX) }
+                onExportGpx = { viewModel.exportTrip(context, selected.id, TripExportFormat.GPX) },
             )
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
+                modifier =
+                    Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
                 contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
                     Card(shape = RoundedCornerShape(16.dp)) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.trip_log_recorder_toggle),
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
                                 )
                                 Text(
                                     text = stringResource(R.string.trip_log_recorder_sub),
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Switch(
                                 checked = state.recorderEnabled,
-                                onCheckedChange = viewModel::setRecorderEnabled
+                                onCheckedChange = viewModel::setRecorderEnabled,
                             )
                         }
                     }
@@ -147,14 +152,15 @@ fun TripLogScreen(
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
+                            colors =
+                                CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                ),
                         ) {
                             Text(
                                 text = stringResource(R.string.trip_log_empty),
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(16.dp)
+                                modifier = Modifier.padding(16.dp),
                             )
                         }
                     }
@@ -165,7 +171,7 @@ fun TripLogScreen(
                             onClick = { viewModel.selectTrip(trip.id) },
                             onExportCsv = { viewModel.exportTrip(context, trip.id, TripExportFormat.CSV) },
                             onExportGpx = { viewModel.exportTrip(context, trip.id, TripExportFormat.GPX) },
-                            onDelete = { viewModel.deleteTrip(trip.id) }
+                            onDelete = { viewModel.deleteTrip(trip.id) },
                         )
                     }
                 }
@@ -180,66 +186,69 @@ private fun RecordedTripCard(
     onClick: () -> Unit,
     onExportCsv: () -> Unit,
     onExportGpx: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
 ) {
     val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = trip.destinationName,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                     Text(
                         text = dateFormat.format(Date(trip.startedAtMs)),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Surface(
-                    color = if (trip.alarmFiredAtMs != null) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                    shape = RoundedCornerShape(50)
+                    color =
+                        if (trip.alarmFiredAtMs != null) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                    shape = RoundedCornerShape(50),
                 ) {
                     Text(
-                        text = if (trip.alarmFiredAtMs != null) {
-                            stringResource(R.string.trip_log_alarm_fired)
-                        } else {
-                            stringResource(R.string.trip_log_no_alarm)
-                        },
+                        text =
+                            if (trip.alarmFiredAtMs != null) {
+                                stringResource(R.string.trip_log_alarm_fired)
+                            } else {
+                                stringResource(R.string.trip_log_no_alarm)
+                            },
                         style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
                 IconButton(onClick = onDelete) {
                     Icon(
                         imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = stringResource(R.string.action_delete)
+                        contentDescription = stringResource(R.string.action_delete),
                     )
                 }
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = stringResource(
-                    R.string.trip_log_fixes_events,
-                    trip.fixCount,
-                    trip.eventCount,
-                    trip.radiusMeters
-                ),
-                style = MaterialTheme.typography.bodyMedium
+                text =
+                    stringResource(
+                        R.string.trip_log_fixes_events,
+                        trip.fixCount,
+                        trip.eventCount,
+                        trip.radiusMeters,
+                    ),
+                style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(modifier = Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -264,18 +273,18 @@ private fun TripEntriesDetailList(
     trip: RecordedTrip,
     entries: List<RecordedTripEntry>,
     onExportCsv: () -> Unit,
-    onExportGpx: () -> Unit
+    onExportGpx: () -> Unit,
 ) {
     val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
     LazyColumn(
         modifier = modifier,
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 OutlinedButton(onClick = onExportCsv, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Share, contentDescription = null)
@@ -290,13 +299,14 @@ private fun TripEntriesDetailList(
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(
-                    R.string.trip_log_fixes_events,
-                    trip.fixCount,
-                    trip.eventCount,
-                    trip.radiusMeters
-                ),
-                style = MaterialTheme.typography.labelLarge
+                text =
+                    stringResource(
+                        R.string.trip_log_fixes_events,
+                        trip.fixCount,
+                        trip.eventCount,
+                        trip.radiusMeters,
+                    ),
+                style = MaterialTheme.typography.labelLarge,
             )
         }
 
@@ -304,34 +314,42 @@ private fun TripEntriesDetailList(
             val isEvent = entry.entryType == TripEntryType.EVENT
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = if (isEvent) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surface
-                    }
-                )
+                colors =
+                    CardDefaults.cardColors(
+                        containerColor =
+                            if (isEvent) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surface
+                            },
+                    ),
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
-                    val header = if (isEvent) {
-                        "${timeFormat.format(Date(entry.timestampMs))} • ${entry.eventType.name}"
-                    } else {
-                        "${timeFormat.format(Date(entry.timestampMs))} • FIX"
-                    }
+                    val header =
+                        if (isEvent) {
+                            "${timeFormat.format(Date(entry.timestampMs))} • ${entry.eventType.name}"
+                        } else {
+                            "${timeFormat.format(Date(entry.timestampMs))} • FIX"
+                        }
                     Text(
                         text = header,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
-                    val distStr = entry.distanceToDestMeters?.let {
-                        String.format(Locale.US, "%.0fm", it)
-                    } ?: "--"
-                    val accStr = entry.accuracyMeters?.let {
-                        String.format(Locale.US, "%.0fm", it)
-                    } ?: "--"
+                    val distStr =
+                        entry.distanceToDestMeters?.let {
+                            String.format(Locale.US, "%.0fm", it)
+                        } ?: "--"
+                    val accStr =
+                        entry.accuracyMeters?.let {
+                            String.format(Locale.US, "%.0fm", it)
+                        } ?: "--"
+                    val summaryLine =
+                        "dist=$distStr acc=$accStr bat=${entry.batteryPercent}% " +
+                            "${entry.serviceState} ${entry.note}"
                     Text(
-                        text = "dist=$distStr acc=$accStr bat=${entry.batteryPercent}% ${entry.serviceState} ${entry.note}".trim(),
-                        style = MaterialTheme.typography.bodySmall
+                        text = summaryLine.trim(),
+                        style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }

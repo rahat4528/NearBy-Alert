@@ -46,14 +46,14 @@ object Routes {
 fun DestinationAlarmNavHost(
     startDestination: String = Routes.HOME,
     language: AppLanguage = AppLanguage.ENGLISH,
-    tripLogScreenProvider: TripLogScreenProvider? = null
+    tripLogScreenProvider: TripLogScreenProvider? = null,
 ) {
     val navController = rememberNavController()
     val context = LocalContext.current
 
     NavHost(
         navController = navController,
-        startDestination = startDestination
+        startDestination = startDestination,
     ) {
         composable(Routes.ONBOARDING) {
             val viewModel: OnboardingViewModel = hiltViewModel()
@@ -70,7 +70,7 @@ fun DestinationAlarmNavHost(
                             popUpTo(Routes.ONBOARDING) { inclusive = true }
                         }
                     }
-                }
+                },
             )
         }
 
@@ -86,33 +86,35 @@ fun DestinationAlarmNavHost(
                 },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
-                onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) }
+                onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
             )
         }
 
         composable(
             route = Routes.PICKER,
-            arguments = listOf(
-                navArgument("destinationId") {
-                    type = NavType.LongType
-                    defaultValue = -1L
-                }
-            )
+            arguments =
+                listOf(
+                    navArgument("destinationId") {
+                        type = NavType.LongType
+                        defaultValue = -1L
+                    },
+                ),
         ) {
             val viewModel: DestinationPickerViewModel = hiltViewModel()
             DestinationPickerScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
                 onAlarmConfirmed = { destinationId ->
-                    val intent = Intent(context, TrackingForegroundService::class.java).apply {
-                        action = TrackingForegroundService.ACTION_START
-                        putExtra(TrackingForegroundService.EXTRA_DESTINATION_ID, destinationId)
-                    }
+                    val intent =
+                        Intent(context, TrackingForegroundService::class.java).apply {
+                            action = TrackingForegroundService.ACTION_START
+                            putExtra(TrackingForegroundService.EXTRA_DESTINATION_ID, destinationId)
+                        }
                     ContextCompat.startForegroundService(context, intent)
                     navController.navigate(Routes.ACTIVE_TRACKING) {
                         popUpTo(Routes.HOME)
                     }
-                }
+                },
             )
         }
 
@@ -122,7 +124,7 @@ fun DestinationAlarmNavHost(
                 viewModel = viewModel,
                 onNavigateBack = {
                     navController.popBackStack(Routes.HOME, inclusive = false)
-                }
+                },
             )
         }
 
@@ -133,25 +135,26 @@ fun DestinationAlarmNavHost(
                 onNavigateBack = { navController.popBackStack() },
                 onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
                 onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
-                onOpenTripLog = if (tripLogScreenProvider?.isAvailable == true) {
-                    { navController.navigate(Routes.TRIP_LOG) }
-                } else {
-                    null
-                }
+                onOpenTripLog =
+                    if (tripLogScreenProvider?.isAvailable == true) {
+                        { navController.navigate(Routes.TRIP_LOG) }
+                    } else {
+                        null
+                    },
             )
         }
 
         composable(Routes.OEM_HELP) {
             OemHelpScreen(
                 language = language,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.popBackStack() },
             )
         }
 
         if (tripLogScreenProvider?.isAvailable == true) {
             composable(Routes.TRIP_LOG) {
                 tripLogScreenProvider.Content(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
                 )
             }
         }

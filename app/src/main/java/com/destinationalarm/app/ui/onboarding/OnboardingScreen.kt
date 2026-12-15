@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -72,35 +73,45 @@ fun OnboardingScreen(
     canNavigateBack: Boolean,
     onNavigateBack: () -> Unit,
     onOpenOemHelp: () -> Unit,
-    onCompleted: () -> Unit
+    onCompleted: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val status = state.permissionStatus
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var showBackgroundDisclosureDialog by remember { mutableStateOf(false) }
+    var showActivityDisclosureDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshStatus()
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    viewModel.refreshStatus()
+                }
             }
-        }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val fineLocationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { viewModel.refreshStatus() }
+    val fineLocationLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions(),
+        ) { viewModel.refreshStatus() }
 
-    val backgroundLocationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { viewModel.refreshStatus() }
+    val backgroundLocationLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { viewModel.refreshStatus() }
 
-    val notificationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { viewModel.refreshStatus() }
+    val notificationLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { viewModel.refreshStatus() }
+
+    val activityRecognitionLauncher =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.RequestPermission(),
+        ) { viewModel.refreshStatus() }
 
     Scaffold(
         topBar = {
@@ -111,26 +122,27 @@ fun OnboardingScreen(
                         IconButton(onClick = onNavigateBack) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = stringResource(R.string.action_back)
+                                contentDescription = stringResource(R.string.action_back),
                             )
                         }
                     }
-                }
+                },
             )
-        }
+        },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
                 Text(
                     text = stringResource(R.string.onboarding_subtitle),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
@@ -145,10 +157,10 @@ fun OnboardingScreen(
                         fineLocationLauncher.launch(
                             arrayOf(
                                 Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ),
                         )
-                    }
+                    },
                 )
             }
 
@@ -158,23 +170,24 @@ fun OnboardingScreen(
                     title = stringResource(R.string.onboarding_perm_bg_title),
                     description = stringResource(R.string.onboarding_perm_bg_desc),
                     granted = status?.hasBackgroundLocation == true,
-                    actionLabel = if (status?.hasFineLocation == true) {
-                        stringResource(R.string.onboarding_action_allow_always)
-                    } else {
-                        stringResource(R.string.onboarding_action_grant_fine_first)
-                    },
+                    actionLabel =
+                        if (status?.hasFineLocation == true) {
+                            stringResource(R.string.onboarding_action_allow_always)
+                        } else {
+                            stringResource(R.string.onboarding_action_grant_fine_first)
+                        },
                     onAction = {
                         if (status?.hasFineLocation != true) {
                             fineLocationLauncher.launch(
                                 arrayOf(
                                     Manifest.permission.ACCESS_FINE_LOCATION,
-                                    Manifest.permission.ACCESS_COARSE_LOCATION
-                                )
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                ),
                             )
                         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             showBackgroundDisclosureDialog = true
                         }
-                    }
+                    },
                 )
             }
 
@@ -191,7 +204,7 @@ fun OnboardingScreen(
                         } else {
                             openAppNotificationSettings(context)
                         }
-                    }
+                    },
                 )
             }
 
@@ -202,7 +215,7 @@ fun OnboardingScreen(
                     description = stringResource(R.string.onboarding_perm_fsi_desc),
                     granted = status?.canUseFullScreenIntent == true,
                     actionLabel = stringResource(R.string.onboarding_action_enable),
-                    onAction = { openFullScreenIntentSettings(context) }
+                    onAction = { openFullScreenIntentSettings(context) },
                 )
             }
 
@@ -213,7 +226,7 @@ fun OnboardingScreen(
                     description = stringResource(R.string.onboarding_perm_exact_desc),
                     granted = status?.canScheduleExactAlarms == true,
                     actionLabel = stringResource(R.string.onboarding_action_allow),
-                    onAction = { openExactAlarmSettings(context) }
+                    onAction = { openExactAlarmSettings(context) },
                 )
             }
 
@@ -224,18 +237,32 @@ fun OnboardingScreen(
                     description = stringResource(R.string.onboarding_perm_battery_desc),
                     granted = status?.isBatteryOptimizationIgnored == true,
                     actionLabel = stringResource(R.string.onboarding_action_open_settings),
-                    onAction = { requestIgnoreBatteryOptimization(context) }
+                    onAction = { requestIgnoreBatteryOptimization(context) },
                 )
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                item {
+                    PermissionChecklistCard(
+                        icon = Icons.Default.Speed,
+                        title = stringResource(R.string.onboarding_perm_activity_title),
+                        description = stringResource(R.string.onboarding_perm_activity_desc),
+                        granted = status?.hasActivityRecognition == true,
+                        actionLabel = stringResource(R.string.onboarding_action_allow),
+                        onAction = { showActivityDisclosureDialog = true },
+                    )
+                }
             }
 
             item {
                 Spacer(modifier = Modifier.height(6.dp))
                 OutlinedButton(
                     onClick = onOpenOemHelp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                    shape = RoundedCornerShape(14.dp),
                 ) {
                     Icon(Icons.Default.PhoneAndroid, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
@@ -246,15 +273,16 @@ fun OnboardingScreen(
             item {
                 Button(
                     onClick = { viewModel.completeOnboarding(onCompleted) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.onboarding_continue),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -272,10 +300,10 @@ fun OnboardingScreen(
                         showBackgroundDisclosureDialog = false
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                             backgroundLocationLauncher.launch(
-                                Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                                Manifest.permission.ACCESS_BACKGROUND_LOCATION,
                             )
                         }
-                    }
+                    },
                 ) {
                     Text(stringResource(R.string.action_continue))
                 }
@@ -284,7 +312,34 @@ fun OnboardingScreen(
                 TextButton(onClick = { showBackgroundDisclosureDialog = false }) {
                     Text(stringResource(R.string.action_not_now))
                 }
-            }
+            },
+        )
+    }
+
+    if (showActivityDisclosureDialog) {
+        AlertDialog(
+            onDismissRequest = { showActivityDisclosureDialog = false },
+            title = { Text(stringResource(R.string.onboarding_activity_disclosure_title)) },
+            text = { Text(stringResource(R.string.onboarding_activity_disclosure_body)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showActivityDisclosureDialog = false
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            activityRecognitionLauncher.launch(
+                                Manifest.permission.ACTIVITY_RECOGNITION,
+                            )
+                        }
+                    },
+                ) {
+                    Text(stringResource(R.string.action_continue))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showActivityDisclosureDialog = false }) {
+                    Text(stringResource(R.string.action_not_now))
+                }
+            },
         )
     }
 }
@@ -296,43 +351,46 @@ private fun PermissionChecklistCard(
     description: String,
     granted: Boolean,
     actionLabel: String,
-    onAction: () -> Unit
+    onAction: () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (granted) {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
-            } else {
-                MaterialTheme.colorScheme.surface
-            }
-        )
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (granted) {
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+            ),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = if (granted) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(28.dp),
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
@@ -341,14 +399,14 @@ private fun PermissionChecklistCard(
                     imageVector = Icons.Default.CheckCircle,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(28.dp),
                 )
             } else {
                 FilledTonalButton(onClick = onAction) {
                     Icon(
                         imageVector = Icons.Default.WarningAmber,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(actionLabel)
@@ -359,19 +417,21 @@ private fun PermissionChecklistCard(
 }
 
 private fun openAppNotificationSettings(context: Context) {
-    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-    }
+    val intent =
+        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        }
     runCatching { context.startActivity(intent) }
         .onFailure { openAppDetails(context) }
 }
 
 private fun openFullScreenIntentSettings(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        val intent = Intent(
-            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-            Uri.fromParts("package", context.packageName, null)
-        )
+        val intent =
+            Intent(
+                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                Uri.fromParts("package", context.packageName, null),
+            )
         runCatching { context.startActivity(intent) }.onFailure { openAppDetails(context) }
     } else {
         openAppDetails(context)
@@ -380,10 +440,11 @@ private fun openFullScreenIntentSettings(context: Context) {
 
 private fun openExactAlarmSettings(context: Context) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val intent = Intent(
-            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-            Uri.fromParts("package", context.packageName, null)
-        )
+        val intent =
+            Intent(
+                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.fromParts("package", context.packageName, null),
+            )
         runCatching { context.startActivity(intent) }.onFailure { openAppDetails(context) }
     } else {
         openAppDetails(context)
@@ -397,9 +458,10 @@ fun requestIgnoreBatteryOptimization(context: Context) {
 }
 
 fun openAppDetails(context: Context) {
-    val intent = Intent(
-        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-        Uri.fromParts("package", context.packageName, null)
-    )
+    val intent =
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null),
+        )
     runCatching { context.startActivity(intent) }
 }

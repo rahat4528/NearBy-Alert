@@ -8,5 +8,5 @@ data class CachedGeocodeEntity(
     @PrimaryKey
     val cacheKey: String,
     val payloadJson: String,
-    val cachedAtMs: Long
+    val cachedAtMs: Long,
 )

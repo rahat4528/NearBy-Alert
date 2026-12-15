@@ -9,7 +9,7 @@ enum class TrackingStatus {
     TRACKING,
     APPROACHING,
     ALARM_TRIGGERED,
-    SIGNAL_WEAK
+    SIGNAL_WEAK,
 }
 
 data class TrackingState(
@@ -21,11 +21,15 @@ data class TrackingState(
     val accuracyMeters: Float? = null,
     val speedMps: Float? = null,
     val locationTier: LocationPriorityTier = LocationPriorityTier.MID_BALANCED,
+    val detectedActivity: DetectedActivityType = DetectedActivityType.UNKNOWN,
+    val policyMode: DutyCycleMode = DutyCycleMode.INITIAL_ACQUISITION,
+    val policyIntervalMs: Long = 3_000L,
+    val policyReason: String = "",
     val status: TrackingStatus = TrackingStatus.IDLE,
     val trackingStartedTimestampMs: Long? = null,
     val lastValidFixTimestampMs: Long? = null,
     val consecutiveInRadiusCount: Int = 0,
     val approachingWarningSent: Boolean = false,
     val alarmTriggered: Boolean = false,
-    val healthWarnings: List<HealthWarning> = emptyList()
+    val healthWarnings: List<HealthWarning> = emptyList(),
 )

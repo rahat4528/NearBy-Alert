@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -65,7 +66,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onOpenOnboarding: () -> Unit,
     onOpenOemHelp: () -> Unit,
-    onOpenTripLog: (() -> Unit)? = null
+    onOpenTripLog: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val settings = state.settings
@@ -74,25 +75,28 @@ fun SettingsScreen(
     val defaultToneTitle = stringResource(R.string.settings_default_alarm_tone)
     val pickerTitle = stringResource(R.string.settings_select_tone_title)
 
-    val ringtonePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                result.data?.getParcelableExtra(
-                    RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
-                    Uri::class.java
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+    val ringtonePickerLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult(),
+        ) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                val uri: Uri? =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        result.data?.getParcelableExtra(
+                            RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
+                            Uri::class.java,
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+                    }
+                val title =
+                    uri?.let {
+                        RingtoneManager.getRingtone(context, it)?.getTitle(context)
+                    } ?: defaultToneTitle
+                viewModel.setAlarmTone(uri?.toString(), title)
             }
-            val title = uri?.let {
-                RingtoneManager.getRingtone(context, it)?.getTitle(context)
-            } ?: defaultToneTitle
-            viewModel.setAlarmTone(uri?.toString(), title)
         }
-    }
 
     Scaffold(
         topBar = {
@@ -102,34 +106,36 @@ fun SettingsScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
-                }
+                },
             )
-        }
+        },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
                 Button(
                     onClick = viewModel::triggerTestAlarm,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                    shape = RoundedCornerShape(14.dp),
                 ) {
                     Icon(Icons.Default.NotificationsActive, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.home_test_alarm),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
                     )
                 }
             }
@@ -139,32 +145,33 @@ fun SettingsScreen(
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(R.string.settings_alarm_tone),
-                                style = MaterialTheme.typography.bodyLarge
+                                style = MaterialTheme.typography.bodyLarge,
                             )
                             Text(
                                 text = settings.alarmToneTitle,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         OutlinedButton(
                             onClick = {
-                                val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, pickerTitle)
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                                    putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                                    settings.alarmToneUri?.let {
-                                        putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(it))
+                                val intent =
+                                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                                        putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                                        putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, pickerTitle)
+                                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                                        putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                                        settings.alarmToneUri?.let {
+                                            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(it))
+                                        }
                                     }
-                                }
                                 ringtonePickerLauncher.launch(intent)
-                            }
+                            },
                         ) {
                             Icon(Icons.Default.MusicNote, contentDescription = null)
                             Spacer(modifier = Modifier.width(4.dp))
@@ -175,35 +182,37 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = stringResource(R.string.settings_volume, settings.alarmVolumePercent),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     Slider(
                         value = settings.alarmVolumePercent / 100f,
                         onValueChange = { viewModel.setAlarmVolumePercent((it * 100).roundToInt()) },
-                        valueRange = 0.2f..1.0f
+                        valueRange = 0.2f..1.0f,
                     )
 
                     Text(
                         text = stringResource(R.string.settings_vibration_pattern),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         VibrationPattern.entries.forEach { pattern ->
-                            val label = when (pattern) {
-                                VibrationPattern.STRONG_PULSE -> stringResource(R.string.settings_vib_strong)
-                                VibrationPattern.CONTINUOUS -> stringResource(R.string.settings_vib_continuous)
-                                VibrationPattern.GENTLE -> stringResource(R.string.settings_vib_gentle)
-                                VibrationPattern.OFF -> stringResource(R.string.settings_vib_off)
-                            }
+                            val label =
+                                when (pattern) {
+                                    VibrationPattern.STRONG_PULSE -> stringResource(R.string.settings_vib_strong)
+                                    VibrationPattern.CONTINUOUS -> stringResource(R.string.settings_vib_continuous)
+                                    VibrationPattern.GENTLE -> stringResource(R.string.settings_vib_gentle)
+                                    VibrationPattern.OFF -> stringResource(R.string.settings_vib_off)
+                                }
                             FilterChip(
                                 selected = settings.vibrationPattern == pattern,
                                 onClick = { viewModel.setVibrationPattern(pattern) },
-                                label = { Text(label) }
+                                label = { Text(label) },
                             )
                         }
                     }
@@ -212,14 +221,14 @@ fun SettingsScreen(
                         title = stringResource(R.string.settings_gradual_title),
                         subtitle = stringResource(R.string.settings_gradual_sub),
                         checked = settings.gradualVolumeIncrease,
-                        onCheckedChange = viewModel::setGradualVolume
+                        onCheckedChange = viewModel::setGradualVolume,
                     )
 
                     SettingsToggleRow(
                         title = stringResource(R.string.settings_prewarning_title),
                         subtitle = stringResource(R.string.settings_prewarning_sub),
                         checked = settings.preWarningEnabled,
-                        onCheckedChange = viewModel::setPreWarningEnabled
+                        onCheckedChange = viewModel::setPreWarningEnabled,
                     )
                 }
             }
@@ -228,40 +237,41 @@ fun SettingsScreen(
                 SettingsSectionCard(title = stringResource(R.string.settings_section_display)) {
                     Text(
                         text = stringResource(R.string.settings_language),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = settings.language == AppLanguage.ENGLISH,
                             onClick = { viewModel.setLanguage(AppLanguage.ENGLISH) },
-                            label = { Text(stringResource(R.string.settings_lang_en)) }
+                            label = { Text(stringResource(R.string.settings_lang_en)) },
                         )
                         FilterChip(
                             selected = settings.language == AppLanguage.BANGLA,
                             onClick = { viewModel.setLanguage(AppLanguage.BANGLA) },
-                            label = { Text(stringResource(R.string.settings_lang_bn)) }
+                            label = { Text(stringResource(R.string.settings_lang_bn)) },
                         )
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.settings_theme),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         ThemeMode.entries.forEach { mode ->
-                            val label = when (mode) {
-                                ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
-                                ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
-                                ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
-                            }
+                            val label =
+                                when (mode) {
+                                    ThemeMode.SYSTEM -> stringResource(R.string.settings_theme_system)
+                                    ThemeMode.DARK -> stringResource(R.string.settings_theme_dark)
+                                    ThemeMode.LIGHT -> stringResource(R.string.settings_theme_light)
+                                }
                             FilterChip(
                                 selected = settings.themeMode == mode,
                                 onClick = { viewModel.setThemeMode(mode) },
-                                label = { Text(label) }
+                                label = { Text(label) },
                             )
                         }
                     }
@@ -269,22 +279,23 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.settings_units),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         DistanceUnit.entries.forEach { unit ->
-                            val label = when (unit) {
-                                DistanceUnit.AUTO_METRIC -> stringResource(R.string.settings_unit_auto)
-                                DistanceUnit.METERS_ONLY -> stringResource(R.string.settings_unit_meters)
-                                DistanceUnit.KILOMETERS_ONLY -> stringResource(R.string.settings_unit_km)
-                            }
+                            val label =
+                                when (unit) {
+                                    DistanceUnit.AUTO_METRIC -> stringResource(R.string.settings_unit_auto)
+                                    DistanceUnit.METERS_ONLY -> stringResource(R.string.settings_unit_meters)
+                                    DistanceUnit.KILOMETERS_ONLY -> stringResource(R.string.settings_unit_km)
+                                }
                             FilterChip(
                                 selected = settings.distanceUnit == unit,
                                 onClick = { viewModel.setDistanceUnit(unit) },
-                                label = { Text(label) }
+                                label = { Text(label) },
                             )
                         }
                     }
@@ -292,17 +303,18 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = stringResource(R.string.settings_map_provider),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         FilterChip(
-                            selected = settings.mapProvider == MapProviderPreference.OPEN_STREET_MAP ||
-                                settings.mapProvider == MapProviderPreference.AUTO,
+                            selected =
+                                settings.mapProvider == MapProviderPreference.OPEN_STREET_MAP ||
+                                    settings.mapProvider == MapProviderPreference.AUTO,
                             onClick = { viewModel.setMapProvider(MapProviderPreference.OPEN_STREET_MAP) },
-                            label = { Text(stringResource(R.string.settings_map_osm)) }
+                            label = { Text(stringResource(R.string.settings_map_osm)) },
                         )
                         FilterChip(
                             selected = settings.mapProvider == MapProviderPreference.GOOGLE_MAPS,
@@ -313,10 +325,83 @@ fun SettingsScreen(
                                         stringResource(R.string.settings_map_google)
                                     } else {
                                         stringResource(R.string.settings_map_google_no_key)
-                                    }
+                                    },
                                 )
-                            }
+                            },
                         )
+                    }
+                }
+            }
+
+            item {
+                SettingsSectionCard(title = stringResource(R.string.settings_section_community)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.settings_community_toggle),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_community_sub),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = settings.communityStopsEnabled,
+                            onCheckedChange = viewModel::setCommunityStopsEnabled,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.settings_community_contributions,
+                                settings.communityContributionCount,
+                            ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                    )
+                    if (settings.communityStopsEnabled) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = viewModel::syncCommunityStopsNow,
+                            enabled = !state.isSyncingCommunityStops,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(Icons.Default.DirectionsBus, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text =
+                                    if (state.isSyncingCommunityStops) {
+                                        stringResource(R.string.settings_community_syncing)
+                                    } else {
+                                        stringResource(R.string.settings_community_sync_now)
+                                    },
+                            )
+                        }
+                        state.lastSyncWasOnline?.let { online ->
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text =
+                                    if (online) {
+                                        stringResource(
+                                            R.string.settings_community_synced,
+                                            state.lastSyncUpdatedCount ?: 0,
+                                            state.lastSyncUploadedCount ?: 0,
+                                        )
+                                    } else {
+                                        stringResource(R.string.settings_community_offline)
+                                    },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -325,7 +410,7 @@ fun SettingsScreen(
                 SettingsSectionCard(title = stringResource(R.string.settings_section_reliability)) {
                     OutlinedButton(
                         onClick = onOpenOnboarding,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Default.Security, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -334,7 +419,7 @@ fun SettingsScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = onOpenOemHelp,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Default.PhoneAndroid, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
@@ -344,7 +429,7 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         OutlinedButton(
                             onClick = onOpenTripLog,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             Icon(Icons.Default.BugReport, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
@@ -360,22 +445,23 @@ fun SettingsScreen(
 @Composable
 private fun SettingsSectionCard(
     title: String,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp)
+        shape = RoundedCornerShape(16.dp),
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
             )
             Spacer(modifier = Modifier.height(2.dp))
             content()
@@ -388,20 +474,21 @@ private fun SettingsToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Spacer(modifier = Modifier.width(8.dp))

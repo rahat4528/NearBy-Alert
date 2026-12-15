@@ -2,3 +2,7 @@
 sdk.dir=C\:\\Users\\YOUR_USER\\AppData\\Local\\Android\\Sdk
 # Optional: Google Maps & Places API key. Leave blank to run in free OpenStreetMap (OSMDroid + Nominatim) mode.
 MAPS_API_KEY=
+# Optional: Supabase project URL and anonymous (publishable) key for community Dhaka bus stops.
+# Leave blank to run completely offline. Never commit local.properties or use service_role keys here.
+SUPABASE_URL=
+SUPABASE_ANON_KEY=

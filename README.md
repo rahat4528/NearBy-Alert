@@ -1,5 +1,8 @@
 # NearBy Alert (DestinationAlarm)
 
+[![Android CI](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml/badge.svg)](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml)
+[![Coverage (Kover)](https://img.shields.io/badge/coverage-Kover_XML_in_CI-blue)](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml)
+
 An offline-capable, reliability-first GPS destination wake-up alarm Android app built for bus commuters in **Dhaka, Bangladesh** — including sleeping long-distance highway passengers and local-bus riders whose routes can detour unexpectedly.
 
 ---
@@ -53,7 +56,7 @@ An offline-capable, reliability-first GPS destination wake-up alarm Android app 
 - **Tunnels, Flyovers & Deep Indoors**: GPS satellite signals cannot penetrate underground tunnels or steel-roofed bus terminals. When no valid GPS fix arrives for `2+ minutes`, the app displays a `"No GPS fix for 2+ minutes"` warning recommending moving closer to a bus window; Play Services network/fused fallback (`BALANCED_POWER_ACCURACY` / geofence) may still estimate coarse location from cell/Wi-Fi.
 - **Dense Urban Canyons (Old Dhaka / Motijheel)**: Multipath reflections between tall buildings can cause `20–80 m` GPS drift; for ultra-small `10 m` radii, prefer `100 m–300 m` in dense city centers.
 - **Aggressive OEM Task Killers**: Xiaomi MIUI/HyperOS, Oppo ColorOS, Vivo Funtouch OS, Realme UI, and Infinix/Tecno XOS can still terminate background services if the user skips the **Keep It Working** autostart & battery steps.
-- **Estimated Battery Usage**: `~2.5% – 4.2% / hr` blended on a typical 4,500–5,000 mAh phone (estimated from adaptive `30 s` balanced / `1.5 s` approach duty cycling; verify per device via `adb shell dumpsys batterystats`).
+- **Battery Usage**: `[MEASURE ME]` — measure per device using the debug **Trip Recorder** (`tools/report.py`) or `adb shell dumpsys batterystats com.destinationalarm.app` (see [FIELD_TEST_PROTOCOL.md](docs/FIELD_TEST_PROTOCOL.md)).
 
 ---
 
@@ -62,6 +65,8 @@ An offline-capable, reliability-first GPS destination wake-up alarm Android app 
 - [Architectural Decisions (`DECISIONS.md`)](DECISIONS.md)
 - [Testing Guide & Battery Report (`TESTING.md`)](TESTING.md)
 - [Manual QA & OEM Checklist](docs/TESTING_CHECKLIST.md)
+- [Field-Test Protocol & Ride Log Template](docs/FIELD_TEST_PROTOCOL.md)
+- [Changelog (`CHANGELOG.md`)](CHANGELOG.md)
 - [Setup, Signing & AAB/APK Build Guide](docs/SETUP_AND_RELEASE.md)
 - [Privacy Policy](docs/PRIVACY_POLICY.md)
 - [Play Store Background Location, Data Safety & FSI Declaration](docs/PLAY_STORE_BACKGROUND_LOCATION.md)

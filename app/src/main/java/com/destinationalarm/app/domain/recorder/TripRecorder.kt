@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 enum class TripEntryType {
     FIX,
-    EVENT
+    EVENT,
 }
 
 enum class TripEventType {
@@ -15,7 +15,7 @@ enum class TripEventType {
     GEOFENCE_FIRED,
     SERVICE_RESTARTED_BY_WATCHDOG,
     GPS_LOST,
-    GPS_RECOVERED
+    GPS_RECOVERED,
 }
 
 data class RecordedTrip(
@@ -28,7 +28,7 @@ data class RecordedTrip(
     val endedAtMs: Long? = null,
     val alarmFiredAtMs: Long? = null,
     val fixCount: Int = 0,
-    val eventCount: Int = 0
+    val eventCount: Int = 0,
 )
 
 data class RecordedTripEntry(
@@ -45,7 +45,7 @@ data class RecordedTripEntry(
     val batteryPercent: Int,
     val serviceState: String,
     val triggerState: String,
-    val note: String = ""
+    val note: String = "",
 )
 
 /**
@@ -54,7 +54,9 @@ data class RecordedTripEntry(
  */
 interface TripRecorder {
     suspend fun startTrip(destination: Destination): Long?
+
     suspend fun logFix(entry: RecordedTripEntry)
+
     suspend fun logEvent(
         eventType: TripEventType,
         latitude: Double? = null,
@@ -65,12 +67,18 @@ interface TripRecorder {
         batteryPercent: Int = -1,
         serviceState: String = "",
         triggerState: String = "",
-        note: String = ""
+        note: String = "",
     )
+
     suspend fun endActiveTrip(timestampMs: Long = System.currentTimeMillis())
+
     fun currentActiveTripId(): Long?
+
     fun observeTrips(): Flow<List<RecordedTrip>>
+
     fun observeEntries(tripId: Long): Flow<List<RecordedTripEntry>>
+
     suspend fun getTripWithEntries(tripId: Long): Pair<RecordedTrip, List<RecordedTripEntry>>?
+
     suspend fun deleteTrip(tripId: Long)
 }

@@ -48,3 +48,48 @@ This log records every major technical decision, alternative considered, and tra
 ## 9. Multi-Layer Recovery Without Misleading UI State
 - **Decision**: Combine `TrackingForegroundService` (`START_STICKY`) + Play Services `GeofenceManager` backup + `TrackingWatchdogWorker` (15-min WorkManager + 5-min AlarmManager ping) + `BootCompletedReceiver`. If OS restrictions block starting the foreground service after reboot, post `"Tap to resume your trip"` and show a red `"TRACKING STOPPED • TAP TO RESUME"` card on `HomeScreen`.
 - **Rationale**: Never mislead a sleeping passenger into believing an alarm is armed when background tracking has died.
+
+---
+
+## 10. Debug-Only `TripRecorder` Isolation (`src/debug` vs `src/release`)
+- **Context**: Field-test instrumentation must log every GPS fix, battery %, trigger state, and lifecycle event locally without adding overhead, UI clutter, or `FileProvider` exposure to production Play Store releases.
+- **Options Considered**:
+  1. Single Room database in `src/main/` gated by `BuildConfig.DEBUG` checks.
+  2. Separate `TripRecorder` & `TripLogScreenProvider` interfaces bound to `RoomTripRecorder` + `DebugTripDatabase` + `FileProvider` inside `app/src/debug/`, and `NoOpTripRecorder` inside `app/src/release/`.
+- **Choice**: Option 2 (`src/debug` vs `src/release` source sets + `tripRecorderEnabled` default `false` in DataStore).
+- **Trade-offs**: Slightly more Hilt binding boilerplate across two build-type source sets, in exchange for zero recording tables, zero `FileProvider`, and zero dead Trip Log UI in release APKs/AABs.
+
+## 11. Self-Contained CSV + GPX 1.1 Export Schema
+- **Context**: `tools/report.py` needs destination coordinates, radius, fixes, and events to compute lead distance, lead time, fix intervals, accuracy, battery drain, and outage gaps.
+- **Options Considered**: Export two files per ride (metadata JSON + fixes CSV) vs embed destination metadata columns (`dest_name,dest_lat,dest_lng,dest_radius_m`) into each CSV row.
+- **Choice**: Embed destination metadata in the CSV and write `TripExportFormatter` as pure Kotlin (TDD first) with RFC-4180 CSV & GPX 1.1 escaping.
+- **Trade-offs**: Minor column repetition per row (~30 bytes) makes exporting/sharing via Android Share Sheet a single-file action and keeps `tools/report.py` stateless.
+
+## 12. CI Quality Gates (`ktlint` + `Kover` + Android Lint + Python Report Tests)
+- **Context**: Need automated formatting, lint, test, coverage, and artifact verification on every push/PR without breaking Compose naming conventions (`@Composable fun HomeScreen()`).
+- **Choice**: `org.jlleitschuh.gradle.ktlint` (`12.1.2`) configured with `.editorconfig` (`ktlint_function_naming_ignore_when_annotated_with = Composable`) + `org.jetbrains.kotlinx.kover` (`0.9.1`) excluding Hilt/Room generated classes, plus `tools.test_report` in GitHub Actions.
+- **Trade-offs**: Requires running `./gradlew ktlintFormat` before committing Kotlin edits if formatting drifts, while keeping CI strictly deterministic on a fresh clone.
+
+## 13. Tag-Triggered Release Workflow (`v*`)
+- **Context**: Release tags (`v*`) must build signed APK + AAB automatically without committing any keystore or passwords.
+- **Choice**: `.github/workflows/release.yml` decodes `ANDROID_KEYSTORE_BASE64` and writes `keystore.properties` dynamically from GitHub repository secrets, then attaches `app-release.apk`, `app-release.aab`, and `mapping.txt` to a GitHub Release with auto-generated commit notes.
+- **Trade-offs**: Tag pushes fail fast if signing secrets are unconfigured, preventing accidental unsigned release artifacts.
+
+## 14. Activity-Aware GPS Duty Cycling & Hard Safety Ceiling (`LocationPolicy`)
+- **Context**: Fixed high-accuracy GPS polling drains battery on multi-hour Dhaka and intercity bus trips, yet relaxing intervals purely on activity detection risks missing stops when buses accelerate out of congestion or enter highway stretches.
+- **Choice**: Implemented a pure Kotlin `LocationPolicy` state machine driven by distance, radius, speed, `DetectedActivityType`, accuracy, and time since last fix, with:
+  1. A hard mathematical safety ceiling `maxSafeIntervalMs = floor(((distance + radius) / (100 km/h * 2)) * 1000)` (clamped >= `250 ms`) so a worst-case 100 km/h bus (with factor-2 safety margin = ~55.56 m/s) cannot travel from outside the radius (`d > R`) to completely past the far side (`d + R`) between two fixes.
+  2. Never stopping GPS on `STILL`: buses in Dhaka traffic report `STILL` repeatedly, so `STILL` keeps `10 s` balanced polling at mid-range and only relaxes to `45 s` when `distance > 10 km` and speed `< 1.5 m/s`, while Geofencing API backup stays active.
+  3. Asymmetric hysteresis: escalating precision happens immediately in 1 step, while downgrading precision requires 2 consecutive matching observations to prevent boundary flapping.
+  4. Optional `ACTIVITY_RECOGNITION` runtime permission with clear onboarding rationale; declining falls back cleanly to GPS speed + distance logic.
+- **Trade-offs**: Higher battery savings when stationary far away (`> 10 km`), balanced with immediate wake-up to `1.5 s–2 s` high-accuracy polling whenever distance closes, speed exceeds 54 km/h within highway lookahead, activity changes to moving, or fixes become stale (`> 60 s`).
+
+## 15. Optional Supabase + PostGIS Community Bus-Stop Architecture
+- **Context**: Commuters need Dhaka local stop names (including Bangla & English variants), but adding a backend must never violate the app's offline alarm guarantee or expose passenger travel history.
+- **Choice**: Built an optional Supabase backend (Postgres + PostGIS + `pg_trgm` + Row Level Security + passwordless Anonymous Auth) behind `SupabaseStopService` + `StopRepositoryImpl` backed by Room (`community_stops`, `pending_stop_actions`, `sync_regions`) and `CommunityStopSyncWorker` (`NetworkType.UNMETERED` + `setRequiresBatteryNotLow(true)`). Switching off **Enable Crowd-Sourced Bus Stops** in Settings halts all network calls and cancels background sync jobs.
+- **Trade-offs**: Lightweight `OkHttpClient` REST/RPC integration avoids heavy Supabase SDK transitive dependencies and keeps pure unit testing fast, while requiring explicit RLS + SQL trigger enforcement on the Supabase project side.
+
+## 16. Client + Server Bilingual Stop Deduplication
+- **Context**: Different riders may suggest the same stop with minor spelling differences (`Farmgate` vs `Farm Gate`, Bangla vs English) while nearby distinct stops still need to coexist.
+- **Choice**: Enforced matching thresholds (`150 m` spatial radius + `0.55` similarity ratio after stripping noise tokens like `bus`, `stand`, `বাস`, `স্ট্যান্ড`) both in Postgres `BEFORE INSERT` trigger (`pg_trgm` + `ST_DWithin`) and offline-first in pure Kotlin `StopDeduplicator`.
+- **Trade-offs**: Offline suggestions are pre-validated immediately against Room caches and re-validated server-side upon queue flush; permanent server rejections cleanly prune stale local pending rows instead of infinite retry loops.

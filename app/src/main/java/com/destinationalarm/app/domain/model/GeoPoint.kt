@@ -2,7 +2,7 @@ package com.destinationalarm.app.domain.model
 
 data class GeoPoint(
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
 ) {
     companion object {
         /** Central Dhaka (Shahbagh / Motijheel corridor) default map center. */

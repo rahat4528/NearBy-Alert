@@ -56,16 +56,18 @@ import com.destinationalarm.app.ui.onboarding.requestIgnoreBatteryOptimization
 @Composable
 fun OemHelpScreen(
     language: AppLanguage,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
 ) {
     val context = LocalContext.current
-    val detectedBrand = remember {
-        OemReliabilityGuide.detectBrand(Build.MANUFACTURER, Build.BRAND)
-    }
+    val detectedBrand =
+        remember {
+            OemReliabilityGuide.detectBrand(Build.MANUFACTURER, Build.BRAND)
+        }
     var selectedBrand by remember { mutableStateOf(detectedBrand) }
-    val (summary, steps) = remember(selectedBrand, language) {
-        OemReliabilityGuide.guideFor(selectedBrand, language)
-    }
+    val (summary, steps) =
+        remember(selectedBrand, language) {
+            OemReliabilityGuide.guideFor(selectedBrand, language)
+        }
 
     Scaffold(
         topBar = {
@@ -75,54 +77,58 @@ fun OemHelpScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
-                }
+                },
             )
-        }
+        },
     ) { innerPadding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
                 Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    ),
-                    shape = RoundedCornerShape(16.dp)
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        ),
+                    shape = RoundedCornerShape(16.dp),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = Icons.Default.PhoneAndroid,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = stringResource(
-                                    R.string.oem_detected_device,
-                                    Build.MANUFACTURER,
-                                    Build.MODEL
-                                ),
+                                text =
+                                    stringResource(
+                                        R.string.oem_detected_device,
+                                        Build.MANUFACTURER,
+                                        Build.MODEL,
+                                    ),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
                             )
                             Text(
                                 text = stringResource(R.string.oem_help_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
                             )
                         }
                     }
@@ -131,16 +137,17 @@ fun OemHelpScreen(
 
             item {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OemBrand.entries.forEach { brand ->
                         FilterChip(
                             selected = selectedBrand == brand,
                             onClick = { selectedBrand = brand },
-                            label = { Text(brand.displayName) }
+                            label = { Text(brand.displayName) },
                         )
                     }
                 }
@@ -148,16 +155,17 @@ fun OemHelpScreen(
 
             item {
                 Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer
-                    ),
-                    shape = RoundedCornerShape(14.dp)
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        ),
+                    shape = RoundedCornerShape(14.dp),
                 ) {
                     Text(
                         text = summary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(14.dp)
+                        modifier = Modifier.padding(14.dp),
                     )
                 }
             }
@@ -165,29 +173,30 @@ fun OemHelpScreen(
             itemsIndexed(steps) { index, stepText ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(14.dp),
                 ) {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.Top
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                        verticalAlignment = Alignment.Top,
                     ) {
                         Surface(
                             color = MaterialTheme.colorScheme.primary,
-                            shape = RoundedCornerShape(50)
+                            shape = RoundedCornerShape(50),
                         ) {
                             Text(
                                 text = "${index + 1}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
                             text = stepText,
-                            style = MaterialTheme.typography.bodyLarge
+                            style = MaterialTheme.typography.bodyLarge,
                         )
                     }
                 }
@@ -197,13 +206,14 @@ fun OemHelpScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Button(
                         onClick = { requestIgnoreBatteryOptimization(context) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp)
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(50.dp),
                     ) {
                         Icon(Icons.Default.BatteryAlert, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
@@ -211,9 +221,10 @@ fun OemHelpScreen(
                     }
                     OutlinedButton(
                         onClick = { openAppDetails(context) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp)
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(50.dp),
                     ) {
                         Icon(Icons.Default.Build, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))

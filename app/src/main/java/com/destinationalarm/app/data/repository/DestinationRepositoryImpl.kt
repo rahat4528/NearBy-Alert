@@ -10,41 +10,44 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class DestinationRepositoryImpl @Inject constructor(
-    private val dao: DestinationDao
-) : DestinationRepository {
+class DestinationRepositoryImpl
+    @Inject
+    constructor(
+        private val dao: DestinationDao,
+    ) : DestinationRepository {
+        override fun observeFavorites(): Flow<List<Destination>> =
+            dao.observeFavorites().map { list -> list.map { it.toDomain() } }
 
-    override fun observeFavorites(): Flow<List<Destination>> =
-        dao.observeFavorites().map { list -> list.map { it.toDomain() } }
+        override fun observeRecents(limit: Int): Flow<List<Destination>> =
+            dao.observeRecents(limit).map { list -> list.map { it.toDomain() } }
 
-    override fun observeRecents(limit: Int): Flow<List<Destination>> =
-        dao.observeRecents(limit).map { list -> list.map { it.toDomain() } }
+        override fun observeActiveAlarm(): Flow<Destination?> = dao.observeActiveAlarm().map { it?.toDomain() }
 
-    override fun observeActiveAlarm(): Flow<Destination?> =
-        dao.observeActiveAlarm().map { it?.toDomain() }
+        override suspend fun getDestinationById(id: Long): Destination? = dao.getById(id)?.toDomain()
 
-    override suspend fun getDestinationById(id: Long): Destination? =
-        dao.getById(id)?.toDomain()
-
-    override suspend fun saveDestination(destination: Destination): Long =
-        dao.upsert(
-            DestinationEntity.fromDomain(
-                destination.copy(lastUsedAt = System.currentTimeMillis())
+        override suspend fun saveDestination(destination: Destination): Long =
+            dao.upsert(
+                DestinationEntity.fromDomain(
+                    destination.copy(lastUsedAt = System.currentTimeMillis()),
+                ),
             )
-        )
 
-    override suspend fun setActiveAlarm(destination: Destination): Long =
-        dao.setAsActiveAlarm(DestinationEntity.fromDomain(destination))
+        override suspend fun setActiveAlarm(destination: Destination): Long =
+            dao.setAsActiveAlarm(DestinationEntity.fromDomain(destination))
 
-    override suspend fun clearActiveAlarm() {
-        dao.clearAllActiveAlarms()
+        override suspend fun clearActiveAlarm() {
+            dao.clearAllActiveAlarms()
+        }
+
+        override suspend fun toggleFavorite(
+            id: Long,
+            isFavorite: Boolean,
+            label: String?,
+        ) {
+            dao.updateFavorite(id, isFavorite, label)
+        }
+
+        override suspend fun deleteDestination(id: Long) {
+            dao.deleteById(id)
+        }
     }
-
-    override suspend fun toggleFavorite(id: Long, isFavorite: Boolean, label: String?) {
-        dao.updateFavorite(id, isFavorite, label)
-    }
-
-    override suspend fun deleteDestination(id: Long) {
-        dao.deleteById(id)
-    }
-}

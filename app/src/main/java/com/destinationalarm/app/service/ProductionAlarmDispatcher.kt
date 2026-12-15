@@ -22,103 +22,112 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class ProductionAlarmDispatcher @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val snoozeScheduler: SnoozeScheduler
-) : AlarmDispatcher {
+class ProductionAlarmDispatcher
+    @Inject
+    constructor(
+        @ApplicationContext private val context: Context,
+        private val snoozeScheduler: SnoozeScheduler,
+    ) : AlarmDispatcher {
+        private val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    private val notificationManager =
-        context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-    init {
-        ensureApproachingChannel()
-    }
-
-    override fun dispatchApproachingWarning(
-        destination: Destination,
-        distanceMeters: Double,
-        etaSeconds: Long?
-    ) {
-        if (!canPostNotifications()) return
-        ensureApproachingChannel()
-
-        val distText = DistanceCalculator.formatDistance(distanceMeters)
-        val etaText = EtaCalculator.formatEta(etaSeconds)
-
-        val openApp = PendingIntent.getActivity(
-            context,
-            2100,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val notification = NotificationCompat.Builder(context, APPROACHING_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle("Approaching ${destination.name}")
-            .setContentText("$distText away • ETA $etaText — get ready to exit")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setAutoCancel(true)
-            .setContentIntent(openApp)
-            .build()
-
-        notificationManager.notify(APPROACHING_NOTIFICATION_ID, notification)
-    }
-
-    override fun dispatchFinalAlarm(destination: Destination, distanceMeters: Double) {
-        val intent = Intent(context, AlarmPlaybackService::class.java).apply {
-            action = AlarmPlaybackService.ACTION_TRIGGER_ALARM
-            putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ID, destination.id)
-            putExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME, destination.name)
-            putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ADDRESS, destination.address)
-            putExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, distanceMeters)
-            putExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, false)
+        init {
+            ensureApproachingChannel()
         }
-        ContextCompat.startForegroundService(context, intent)
-    }
 
-    fun triggerTestAlarm() {
-        val intent = Intent(context, AlarmPlaybackService::class.java).apply {
-            action = AlarmPlaybackService.ACTION_TRIGGER_ALARM
-            putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ID, -1L)
-            putExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME, "Farmgate (Test)")
-            putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ADDRESS, "Kazi Nazrul Islam Ave, Dhaka")
-            putExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, 250.0)
-            putExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, true)
+        override fun dispatchApproachingWarning(
+            destination: Destination,
+            distanceMeters: Double,
+            etaSeconds: Long?,
+        ) {
+            if (!canPostNotifications()) return
+            ensureApproachingChannel()
+
+            val distText = DistanceCalculator.formatDistance(distanceMeters)
+            val etaText = EtaCalculator.formatEta(etaSeconds)
+
+            val openApp =
+                PendingIntent.getActivity(
+                    context,
+                    2100,
+                    Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+
+            val notification =
+                NotificationCompat.Builder(context, APPROACHING_CHANNEL_ID)
+                    .setSmallIcon(R.drawable.ic_launcher_foreground)
+                    .setContentTitle("Approaching ${destination.name}")
+                    .setContentText("$distText away • ETA $etaText — get ready to exit")
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                    .setAutoCancel(true)
+                    .setContentIntent(openApp)
+                    .build()
+
+            notificationManager.notify(APPROACHING_NOTIFICATION_ID, notification)
         }
-        ContextCompat.startForegroundService(context, intent)
-    }
 
-    override fun clearAlerts() {
-        NotificationManagerCompat.from(context).cancel(APPROACHING_NOTIFICATION_ID)
-        snoozeScheduler.cancelSnooze()
-        context.stopService(Intent(context, AlarmPlaybackService::class.java))
-    }
-
-    private fun ensureApproachingChannel() {
-        val channel = NotificationChannel(
-            APPROACHING_CHANNEL_ID,
-            "Approaching Stop Warnings",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Gentle pre-warning before you reach your alarm radius"
-            enableVibration(true)
+        override fun dispatchFinalAlarm(
+            destination: Destination,
+            distanceMeters: Double,
+        ) {
+            val intent =
+                Intent(context, AlarmPlaybackService::class.java).apply {
+                    action = AlarmPlaybackService.ACTION_TRIGGER_ALARM
+                    putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ID, destination.id)
+                    putExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME, destination.name)
+                    putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ADDRESS, destination.address)
+                    putExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, distanceMeters)
+                    putExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, false)
+                }
+            ContextCompat.startForegroundService(context, intent)
         }
-        notificationManager.createNotificationChannel(channel)
-    }
 
-    private fun canPostNotifications(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS
-        ) == PackageManager.PERMISSION_GRANTED
-    }
+        fun triggerTestAlarm() {
+            val intent =
+                Intent(context, AlarmPlaybackService::class.java).apply {
+                    action = AlarmPlaybackService.ACTION_TRIGGER_ALARM
+                    putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ID, -1L)
+                    putExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME, "Farmgate (Test)")
+                    putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ADDRESS, "Kazi Nazrul Islam Ave, Dhaka")
+                    putExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, 250.0)
+                    putExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, true)
+                }
+            ContextCompat.startForegroundService(context, intent)
+        }
 
-    companion object {
-        const val APPROACHING_CHANNEL_ID = "approaching_stop_channel"
-        private const val APPROACHING_NOTIFICATION_ID = 2002
+        override fun clearAlerts() {
+            NotificationManagerCompat.from(context).cancel(APPROACHING_NOTIFICATION_ID)
+            snoozeScheduler.cancelSnooze()
+            context.stopService(Intent(context, AlarmPlaybackService::class.java))
+        }
+
+        private fun ensureApproachingChannel() {
+            val channel =
+                NotificationChannel(
+                    APPROACHING_CHANNEL_ID,
+                    "Approaching Stop Warnings",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = "Gentle pre-warning before you reach your alarm radius"
+                    enableVibration(true)
+                }
+            notificationManager.createNotificationChannel(channel)
+        }
+
+        private fun canPostNotifications(): Boolean {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+            return ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+
+        companion object {
+            const val APPROACHING_CHANNEL_ID = "approaching_stop_channel"
+            private const val APPROACHING_NOTIFICATION_ID = 2002
+        }
     }
-}

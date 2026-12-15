@@ -17,35 +17,37 @@ data class DestinationEntity(
     val favoriteLabel: String?,
     val isActiveAlarm: Boolean,
     val lastUsedAt: Long,
-    val createdAt: Long
+    val createdAt: Long,
 ) {
-    fun toDomain(): Destination = Destination(
-        id = id,
-        name = name,
-        address = address,
-        latitude = latitude,
-        longitude = longitude,
-        radiusMeters = radiusMeters,
-        isFavorite = isFavorite,
-        favoriteLabel = favoriteLabel,
-        isActiveAlarm = isActiveAlarm,
-        lastUsedAt = lastUsedAt,
-        createdAt = createdAt
-    )
+    fun toDomain(): Destination =
+        Destination(
+            id = id,
+            name = name,
+            address = address,
+            latitude = latitude,
+            longitude = longitude,
+            radiusMeters = radiusMeters,
+            isFavorite = isFavorite,
+            favoriteLabel = favoriteLabel,
+            isActiveAlarm = isActiveAlarm,
+            lastUsedAt = lastUsedAt,
+            createdAt = createdAt,
+        )
 
     companion object {
-        fun fromDomain(domain: Destination): DestinationEntity = DestinationEntity(
-            id = domain.id,
-            name = domain.name,
-            address = domain.address,
-            latitude = domain.latitude,
-            longitude = domain.longitude,
-            radiusMeters = domain.radiusMeters,
-            isFavorite = domain.isFavorite,
-            favoriteLabel = domain.favoriteLabel,
-            isActiveAlarm = domain.isActiveAlarm,
-            lastUsedAt = domain.lastUsedAt,
-            createdAt = domain.createdAt
-        )
+        fun fromDomain(domain: Destination): DestinationEntity =
+            DestinationEntity(
+                id = domain.id,
+                name = domain.name,
+                address = domain.address,
+                latitude = domain.latitude,
+                longitude = domain.longitude,
+                radiusMeters = domain.radiusMeters,
+                isFavorite = domain.isFavorite,
+                favoriteLabel = domain.favoriteLabel,
+                isActiveAlarm = domain.isActiveAlarm,
+                lastUsedAt = domain.lastUsedAt,
+                createdAt = domain.createdAt,
+            )
     }
 }

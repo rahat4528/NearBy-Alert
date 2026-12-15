@@ -6,28 +6,43 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.kover)
 }
 
-val localProps = Properties().apply {
-    val file = rootProject.file("local.properties")
-    if (file.exists()) {
-        file.inputStream().use { load(it) }
+val localProps =
+    Properties().apply {
+        val file = rootProject.file("local.properties")
+        if (file.exists()) {
+            file.inputStream().use { load(it) }
+        }
     }
-}
 val mapsApiKey: String = localProps.getProperty("MAPS_API_KEY", "").trim()
-val enableGoogleMaps: Boolean = (project.findProperty("ENABLE_GOOGLE_MAPS") as? String)
-    ?.trim()?.toBooleanStrictOrNull() ?: true
-val appTitle: String = (project.findProperty("APP_TITLE") as? String)?.trim()
-    ?.takeIf { it.isNotEmpty() } ?: "DestinationAlarm"
+val supabaseUrl: String =
+    localProps.getProperty("SUPABASE_URL", "")
+        .ifBlank { System.getenv("SUPABASE_URL").orEmpty() }
+        .trim()
+val supabaseAnonKey: String =
+    localProps.getProperty("SUPABASE_ANON_KEY", "")
+        .ifBlank { System.getenv("SUPABASE_ANON_KEY").orEmpty() }
+        .trim()
+val enableGoogleMaps: Boolean =
+    (project.findProperty("ENABLE_GOOGLE_MAPS") as? String)
+        ?.trim()?.toBooleanStrictOrNull() ?: true
+val appTitle: String =
+    (project.findProperty("APP_TITLE") as? String)?.trim()
+        ?.takeIf { it.isNotEmpty() } ?: "DestinationAlarm"
 
 val keystorePropsFile = rootProject.file("keystore.properties")
-val keystoreProps = Properties().apply {
-    if (keystorePropsFile.exists()) {
-        keystorePropsFile.inputStream().use { load(it) }
+val keystoreProps =
+    Properties().apply {
+        if (keystorePropsFile.exists()) {
+            keystorePropsFile.inputStream().use { load(it) }
+        }
     }
-}
-val hasReleaseSigning = keystorePropsFile.exists() &&
-    !keystoreProps.getProperty("storeFile").isNullOrBlank()
+val hasReleaseSigning =
+    keystorePropsFile.exists() &&
+        !keystoreProps.getProperty("storeFile").isNullOrBlank()
 
 android {
     namespace = "com.destinationalarm.app"
@@ -43,6 +58,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
         buildConfigField("boolean", "ENABLE_GOOGLE_MAPS", enableGoogleMaps.toString())
         buildConfigField("String", "APP_TITLE", "\"$appTitle\"")
         resValue("string", "app_name", appTitle)
@@ -68,7 +85,7 @@ android {
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -100,6 +117,34 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+ktlint {
+    android.set(true)
+    ignoreFailures.set(false)
+    filter {
+        exclude("**/generated/**")
+    }
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                classes(
+                    "*_Factory*",
+                    "*_HiltModules*",
+                    "*Hilt_*",
+                    "*_Impl*",
+                    "*_Impl$*",
+                    "*.BuildConfig",
+                    "*.R",
+                    "*.R$*",
+                    "*ComposableSingletons*",
+                )
+            }
+        }
     }
 }
 

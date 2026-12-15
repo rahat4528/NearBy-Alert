@@ -48,11 +48,14 @@ import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class AlarmPlaybackService : Service() {
-
     @Inject lateinit var settingsRepository: SettingsRepository
+
     @Inject lateinit var destinationRepository: DestinationRepository
+
     @Inject lateinit var alarmStateHolder: AlarmStateHolder
+
     @Inject lateinit var sessionManager: TrackingSessionManager
+
     @Inject lateinit var snoozeScheduler: SnoozeScheduler
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -78,7 +81,11 @@ class AlarmPlaybackService : Service() {
         ensureAlarmChannel()
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         when (intent?.action) {
             ACTION_STOP_ALARM -> {
                 stopAlarmAndClearTrip()
@@ -90,8 +97,9 @@ class AlarmPlaybackService : Service() {
             }
             ACTION_TRIGGER_ALARM, null -> {
                 val destId = intent?.getLongExtra(EXTRA_DESTINATION_ID, -1L) ?: -1L
-                val destName = intent?.getStringExtra(EXTRA_DESTINATION_NAME)
-                    ?.takeIf { it.isNotBlank() } ?: "Your Destination"
+                val destName =
+                    intent?.getStringExtra(EXTRA_DESTINATION_NAME)
+                        ?.takeIf { it.isNotBlank() } ?: "Your Destination"
                 val destAddress = intent?.getStringExtra(EXTRA_DESTINATION_ADDRESS).orEmpty()
                 val distanceMeters = intent?.getDoubleExtra(EXTRA_DISTANCE_METERS, 0.0) ?: 0.0
                 val isTestAlarm = intent?.getBooleanExtra(EXTRA_IS_TEST_ALARM, false) ?: false
@@ -100,7 +108,7 @@ class AlarmPlaybackService : Service() {
                     destinationName = destName,
                     distanceMeters = distanceMeters,
                     isEscalated = false,
-                    isTestAlarm = isTestAlarm
+                    isTestAlarm = isTestAlarm,
                 )
 
                 serviceScope.launch {
@@ -111,7 +119,7 @@ class AlarmPlaybackService : Service() {
                         destinationAddress = destAddress,
                         distanceMeters = distanceMeters,
                         isTestAlarm = isTestAlarm,
-                        settings = settings
+                        settings = settings,
                     )
                 }
             }
@@ -133,7 +141,7 @@ class AlarmPlaybackService : Service() {
         destinationAddress: String,
         distanceMeters: Double,
         isTestAlarm: Boolean,
-        settings: AppSettings
+        settings: AppSettings,
     ) {
         snoozeScheduler.cancelSnooze()
         acquireWakeLock()
@@ -149,20 +157,21 @@ class AlarmPlaybackService : Service() {
                 destinationAddress = destinationAddress,
                 distanceMeters = distanceMeters,
                 elapsedSeconds = 0L,
-                snoozeUntilMs = null
+                snoozeUntilMs = null,
             )
         }
 
-        val initialSnapshot = AlarmEscalationPolicy.evaluate(
-            elapsedSeconds = 0L,
-            targetVolumePercent = settings.alarmVolumePercent,
-            gradualIncrease = settings.gradualVolumeIncrease,
-            configuredVibration = settings.vibrationPattern
-        )
+        val initialSnapshot =
+            AlarmEscalationPolicy.evaluate(
+                elapsedSeconds = 0L,
+                targetVolumePercent = settings.alarmVolumePercent,
+                gradualIncrease = settings.gradualVolumeIncrease,
+                configuredVibration = settings.vibrationPattern,
+            )
 
         ensureSystemAlarmStreamAudible(
             targetPercent = settings.alarmVolumePercent,
-            forceMax = false
+            forceMax = false,
         )
         requestAlarmAudioFocus()
         startMediaPlayer(settings.alarmToneUri, initialSnapshot.volumeScalar)
@@ -171,58 +180,60 @@ class AlarmPlaybackService : Service() {
             destinationName = destinationName,
             destinationAddress = destinationAddress,
             distanceMeters = distanceMeters,
-            isTestAlarm = isTestAlarm
+            isTestAlarm = isTestAlarm,
         )
 
         escalationJob?.cancel()
-        escalationJob = serviceScope.launch {
-            var elapsed = 0L
-            while (isActive) {
-                val snapshot = AlarmEscalationPolicy.evaluate(
-                    elapsedSeconds = elapsed,
-                    targetVolumePercent = settings.alarmVolumePercent,
-                    gradualIncrease = settings.gradualVolumeIncrease,
-                    configuredVibration = settings.vibrationPattern
-                )
-
-                mediaPlayer?.let { player ->
-                    runCatching {
-                        player.setVolume(snapshot.volumeScalar, snapshot.volumeScalar)
-                    }
-                }
-
-                if (snapshot.forceMaxSystemAlarmStream) {
-                    ensureSystemAlarmStreamAudible(100, forceMax = true)
-                }
-
-                if (snapshot.effectiveVibration != currentVibrationPattern) {
-                    startVibration(snapshot.effectiveVibration)
-                }
-
-                val wasEscalated = alarmStateHolder.state.value.isEscalated
-                alarmStateHolder.update {
-                    it.copy(
-                        elapsedSeconds = elapsed,
-                        isEscalated = snapshot.isEscalated
-                    )
-                }
-
-                if (snapshot.isEscalated && !wasEscalated) {
-                    notificationManager.notify(
-                        ALARM_NOTIFICATION_ID,
-                        buildAlarmNotification(
-                            destinationName = destinationName,
-                            distanceMeters = distanceMeters,
-                            isEscalated = true,
-                            isTestAlarm = isTestAlarm
+        escalationJob =
+            serviceScope.launch {
+                var elapsed = 0L
+                while (isActive) {
+                    val snapshot =
+                        AlarmEscalationPolicy.evaluate(
+                            elapsedSeconds = elapsed,
+                            targetVolumePercent = settings.alarmVolumePercent,
+                            gradualIncrease = settings.gradualVolumeIncrease,
+                            configuredVibration = settings.vibrationPattern,
                         )
-                    )
-                }
 
-                delay(1_000L)
-                elapsed += 1L
+                    mediaPlayer?.let { player ->
+                        runCatching {
+                            player.setVolume(snapshot.volumeScalar, snapshot.volumeScalar)
+                        }
+                    }
+
+                    if (snapshot.forceMaxSystemAlarmStream) {
+                        ensureSystemAlarmStreamAudible(100, forceMax = true)
+                    }
+
+                    if (snapshot.effectiveVibration != currentVibrationPattern) {
+                        startVibration(snapshot.effectiveVibration)
+                    }
+
+                    val wasEscalated = alarmStateHolder.state.value.isEscalated
+                    alarmStateHolder.update {
+                        it.copy(
+                            elapsedSeconds = elapsed,
+                            isEscalated = snapshot.isEscalated,
+                        )
+                    }
+
+                    if (snapshot.isEscalated && !wasEscalated) {
+                        notificationManager.notify(
+                            ALARM_NOTIFICATION_ID,
+                            buildAlarmNotification(
+                                destinationName = destinationName,
+                                distanceMeters = distanceMeters,
+                                isEscalated = true,
+                                isTestAlarm = isTestAlarm,
+                            ),
+                        )
+                    }
+
+                    delay(1_000L)
+                    elapsed += 1L
+                }
             }
-        }
     }
 
     private fun stopAlarmAndClearTrip() {
@@ -246,20 +257,21 @@ class AlarmPlaybackService : Service() {
         val current = alarmStateHolder.state.value
         stopPlaybackResources()
 
-        val snoozeUntil = snoozeScheduler.scheduleSnooze(
-            destinationId = current.destinationId,
-            destinationName = current.destinationName.ifBlank { "Your Destination" },
-            destinationAddress = current.destinationAddress,
-            distanceMeters = current.distanceMeters,
-            isTestAlarm = current.isTestAlarm
-        )
+        val snoozeUntil =
+            snoozeScheduler.scheduleSnooze(
+                destinationId = current.destinationId,
+                destinationName = current.destinationName.ifBlank { "Your Destination" },
+                destinationAddress = current.destinationAddress,
+                distanceMeters = current.distanceMeters,
+                isTestAlarm = current.isTestAlarm,
+            )
 
         alarmStateHolder.update {
             it.copy(
                 isRinging = false,
                 isSnoozed = true,
                 isEscalated = false,
-                snoozeUntilMs = snoozeUntil
+                snoozeUntilMs = snoozeUntil,
             )
         }
 
@@ -267,29 +279,34 @@ class AlarmPlaybackService : Service() {
         stopSelf()
     }
 
-    private fun startMediaPlayer(toneUriString: String?, initialGain: Float) {
+    private fun startMediaPlayer(
+        toneUriString: String?,
+        initialGain: Float,
+    ) {
         mediaPlayer?.release()
         mediaPlayer = null
 
-        val candidateUris = listOfNotNull(
-            toneUriString?.let { Uri.parse(it) },
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
-        )
+        val candidateUris =
+            listOfNotNull(
+                toneUriString?.let { Uri.parse(it) },
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
+            )
 
         val attributes = alarmAudioAttributes()
         for (uri in candidateUris) {
             val player = MediaPlayer()
-            val started = runCatching {
-                player.setAudioAttributes(attributes)
-                player.setDataSource(this, uri)
-                player.isLooping = true
-                player.setVolume(initialGain, initialGain)
-                player.prepare()
-                player.start()
-                true
-            }.getOrDefault(false)
+            val started =
+                runCatching {
+                    player.setAudioAttributes(attributes)
+                    player.setDataSource(this, uri)
+                    player.isLooping = true
+                    player.setVolume(initialGain, initialGain)
+                    player.prepare()
+                    player.start()
+                    true
+                }.getOrDefault(false)
 
             if (started) {
                 mediaPlayer = player
@@ -307,24 +324,27 @@ class AlarmPlaybackService : Service() {
 
         if (pattern == VibrationPattern.OFF) return
 
-        val timings = when (pattern) {
-            VibrationPattern.STRONG_PULSE -> longArrayOf(0L, 700L, 350L, 700L, 350L)
-            VibrationPattern.CONTINUOUS -> longArrayOf(0L, 1200L, 200L)
-            VibrationPattern.GENTLE -> longArrayOf(0L, 350L, 700L)
-            VibrationPattern.OFF -> return
-        }
-        val amplitudes = when (pattern) {
-            VibrationPattern.STRONG_PULSE -> intArrayOf(0, 255, 0, 255, 0)
-            VibrationPattern.CONTINUOUS -> intArrayOf(0, 255, 0)
-            VibrationPattern.GENTLE -> intArrayOf(0, 140, 0)
-            VibrationPattern.OFF -> return
-        }
+        val timings =
+            when (pattern) {
+                VibrationPattern.STRONG_PULSE -> longArrayOf(0L, 700L, 350L, 700L, 350L)
+                VibrationPattern.CONTINUOUS -> longArrayOf(0L, 1200L, 200L)
+                VibrationPattern.GENTLE -> longArrayOf(0L, 350L, 700L)
+                VibrationPattern.OFF -> return
+            }
+        val amplitudes =
+            when (pattern) {
+                VibrationPattern.STRONG_PULSE -> intArrayOf(0, 255, 0, 255, 0)
+                VibrationPattern.CONTINUOUS -> intArrayOf(0, 255, 0)
+                VibrationPattern.GENTLE -> intArrayOf(0, 140, 0)
+                VibrationPattern.OFF -> return
+            }
 
         val effect = VibrationEffect.createWaveform(timings, amplitudes, 0)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val vibAttrs = VibrationAttributes.Builder()
-                .setUsage(VibrationAttributes.USAGE_ALARM)
-                .build()
+            val vibAttrs =
+                VibrationAttributes.Builder()
+                    .setUsage(VibrationAttributes.USAGE_ALARM)
+                    .build()
             vibrator.vibrate(effect, vibAttrs)
         } else {
             @Suppress("DEPRECATION")
@@ -352,18 +372,22 @@ class AlarmPlaybackService : Service() {
         releaseWakeLock()
     }
 
-    private fun ensureSystemAlarmStreamAudible(targetPercent: Int, forceMax: Boolean) {
+    private fun ensureSystemAlarmStreamAudible(
+        targetPercent: Int,
+        forceMax: Boolean,
+    ) {
         runCatching {
             val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
             val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
             if (previousAlarmVolume == null) {
                 previousAlarmVolume = currentVol
             }
-            val desired = if (forceMax) {
-                maxVol
-            } else {
-                ((maxVol * targetPercent.coerceIn(20, 100)) / 100f).roundToInt().coerceAtLeast(1)
-            }
+            val desired =
+                if (forceMax) {
+                    maxVol
+                } else {
+                    ((maxVol * targetPercent.coerceIn(20, 100)) / 100f).roundToInt().coerceAtLeast(1)
+                }
             if (currentVol < desired) {
                 audioManager.setStreamVolume(AudioManager.STREAM_ALARM, desired, 0)
             }
@@ -379,10 +403,11 @@ class AlarmPlaybackService : Service() {
     }
 
     private fun requestAlarmAudioFocus() {
-        val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-            .setAudioAttributes(alarmAudioAttributes())
-            .setWillPauseWhenDucked(false)
-            .build()
+        val req =
+            AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(alarmAudioAttributes())
+                .setWillPauseWhenDucked(false)
+                .build()
         audioFocusRequest = req
         audioManager.requestAudioFocus(req)
     }
@@ -412,12 +437,13 @@ class AlarmPlaybackService : Service() {
     private fun acquireWakeLock() {
         if (wakeLock?.isHeld == true) return
         runCatching {
-            wakeLock = powerManager.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK,
-                "DestinationAlarm::AlarmRingWakeLock"
-            ).apply {
-                acquire(10 * 60 * 1000L)
-            }
+            wakeLock =
+                powerManager.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "DestinationAlarm::AlarmRingWakeLock",
+                ).apply {
+                    acquire(10 * 60 * 1000L)
+                }
         }
     }
 
@@ -434,14 +460,15 @@ class AlarmPlaybackService : Service() {
         destinationName: String,
         destinationAddress: String,
         distanceMeters: Double,
-        isTestAlarm: Boolean
+        isTestAlarm: Boolean,
     ) {
-        val intent = buildAlarmActivityIntent(
-            destinationName = destinationName,
-            destinationAddress = destinationAddress,
-            distanceMeters = distanceMeters,
-            isTestAlarm = isTestAlarm
-        )
+        val intent =
+            buildAlarmActivityIntent(
+                destinationName = destinationName,
+                destinationAddress = destinationAddress,
+                distanceMeters = distanceMeters,
+                isTestAlarm = isTestAlarm,
+            )
         runCatching { startActivity(intent) }
     }
 
@@ -449,19 +476,20 @@ class AlarmPlaybackService : Service() {
         destinationName: String,
         distanceMeters: Double,
         isEscalated: Boolean,
-        isTestAlarm: Boolean
+        isTestAlarm: Boolean,
     ) {
-        val notification = buildAlarmNotification(
-            destinationName = destinationName,
-            distanceMeters = distanceMeters,
-            isEscalated = isEscalated,
-            isTestAlarm = isTestAlarm
-        )
+        val notification =
+            buildAlarmNotification(
+                destinationName = destinationName,
+                distanceMeters = distanceMeters,
+                isEscalated = isEscalated,
+                isTestAlarm = isTestAlarm,
+            )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 ALARM_NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
             )
         } else {
             startForeground(ALARM_NOTIFICATION_ID, notification)
@@ -472,39 +500,44 @@ class AlarmPlaybackService : Service() {
         destinationName: String,
         distanceMeters: Double,
         isEscalated: Boolean,
-        isTestAlarm: Boolean
+        isTestAlarm: Boolean,
     ): Notification {
-        val title = when {
-            isTestAlarm -> "TEST ALARM • $destinationName"
-            isEscalated -> "URGENT: Wake up! $destinationName"
-            else -> "Wake up! Reaching $destinationName"
-        }
-        val distText = if (isTestAlarm) {
-            "Test alarm ring — verify sound, vibration & lock screen"
-        } else {
-            "You are ${DistanceCalculator.formatDistance(distanceMeters)} from your stop"
-        }
+        val title =
+            when {
+                isTestAlarm -> "TEST ALARM • $destinationName"
+                isEscalated -> "URGENT: Wake up! $destinationName"
+                else -> "Wake up! Reaching $destinationName"
+            }
+        val distText =
+            if (isTestAlarm) {
+                "Test alarm ring — verify sound, vibration & lock screen"
+            } else {
+                "You are ${DistanceCalculator.formatDistance(distanceMeters)} from your stop"
+            }
 
-        val fullScreenPending = PendingIntent.getActivity(
-            this,
-            4001,
-            buildAlarmActivityIntent(destinationName, "", distanceMeters, isTestAlarm),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val fullScreenPending =
+            PendingIntent.getActivity(
+                this,
+                4001,
+                buildAlarmActivityIntent(destinationName, "", distanceMeters, isTestAlarm),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
-        val stopPending = PendingIntent.getService(
-            this,
-            4002,
-            Intent(this, AlarmPlaybackService::class.java).apply { action = ACTION_STOP_ALARM },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val stopPending =
+            PendingIntent.getService(
+                this,
+                4002,
+                Intent(this, AlarmPlaybackService::class.java).apply { action = ACTION_STOP_ALARM },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
-        val snoozePending = PendingIntent.getService(
-            this,
-            4003,
-            Intent(this, AlarmPlaybackService::class.java).apply { action = ACTION_SNOOZE_1M },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val snoozePending =
+            PendingIntent.getService(
+                this,
+                4003,
+                Intent(this, AlarmPlaybackService::class.java).apply { action = ACTION_SNOOZE_1M },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         return NotificationCompat.Builder(this, ALARM_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -527,29 +560,31 @@ class AlarmPlaybackService : Service() {
         destinationName: String,
         destinationAddress: String,
         distanceMeters: Double,
-        isTestAlarm: Boolean
-    ): Intent = Intent(this, AlarmActivity::class.java).apply {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-            Intent.FLAG_ACTIVITY_SINGLE_TOP or
-            Intent.FLAG_ACTIVITY_CLEAR_TOP
-        putExtra(EXTRA_DESTINATION_NAME, destinationName)
-        putExtra(EXTRA_DESTINATION_ADDRESS, destinationAddress)
-        putExtra(EXTRA_DISTANCE_METERS, distanceMeters)
-        putExtra(EXTRA_IS_TEST_ALARM, isTestAlarm)
-    }
+        isTestAlarm: Boolean,
+    ): Intent =
+        Intent(this, AlarmActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_DESTINATION_NAME, destinationName)
+            putExtra(EXTRA_DESTINATION_ADDRESS, destinationAddress)
+            putExtra(EXTRA_DISTANCE_METERS, distanceMeters)
+            putExtra(EXTRA_IS_TEST_ALARM, isTestAlarm)
+        }
 
     private fun ensureAlarmChannel() {
-        val channel = NotificationChannel(
-            ALARM_CHANNEL_ID,
-            "Wake-Up Destination Alarm",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Full-screen alarm alerts when you reach your bus stop"
-            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
-            setBypassDnd(true)
-            setSound(null, null) // MediaPlayer plays directly on USAGE_ALARM stream
-            enableVibration(false)
-        }
+        val channel =
+            NotificationChannel(
+                ALARM_CHANNEL_ID,
+                "Wake-Up Destination Alarm",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Full-screen alarm alerts when you reach your bus stop"
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
+                setSound(null, null) // MediaPlayer plays directly on USAGE_ALARM stream
+                enableVibration(false)
+            }
         notificationManager.createNotificationChannel(channel)
     }
 

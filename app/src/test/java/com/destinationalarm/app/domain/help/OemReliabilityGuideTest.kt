@@ -5,7 +5,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class OemReliabilityGuideTest {
-
     @Test
     fun `detectBrand identifies common Bangladeshi phone manufacturers`() {
         assertThat(OemReliabilityGuide.detectBrand("Xiaomi", "Redmi"))

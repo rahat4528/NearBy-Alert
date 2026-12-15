@@ -9,15 +9,17 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AlarmStateHolder @Inject constructor() {
-    private val _state = MutableStateFlow(AlarmRuntimeState())
-    val state: StateFlow<AlarmRuntimeState> = _state.asStateFlow()
+class AlarmStateHolder
+    @Inject
+    constructor() {
+        private val _state = MutableStateFlow(AlarmRuntimeState())
+        val state: StateFlow<AlarmRuntimeState> = _state.asStateFlow()
 
-    fun update(transform: (AlarmRuntimeState) -> AlarmRuntimeState) {
-        _state.update(transform)
-    }
+        fun update(transform: (AlarmRuntimeState) -> AlarmRuntimeState) {
+            _state.update(transform)
+        }
 
-    fun reset() {
-        _state.value = AlarmRuntimeState()
+        fun reset() {
+            _state.value = AlarmRuntimeState()
+        }
     }
-}

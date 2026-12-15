@@ -9,7 +9,7 @@ data class LocationFix(
     val longitude: Double,
     val accuracyMeters: Float,
     val speedMetersPerSecond: Float,
-    val timestampMs: Long
+    val timestampMs: Long,
 ) {
     val point: GeoPoint
         get() = GeoPoint(latitude, longitude)
@@ -21,7 +21,7 @@ data class TriggerConfig(
     val maxAcceptableAccuracyMeters: Float = DEFAULT_MAX_ACCURACY_METERS,
     val requiredConsecutiveFixes: Int = DEFAULT_CONSECUTIVE_FIXES,
     val smartWarningLookaheadSeconds: Int = DEFAULT_LOOKAHEAD_SECONDS,
-    val enableDoubleRadiusPreWarning: Boolean = true
+    val enableDoubleRadiusPreWarning: Boolean = true,
 ) {
     val clampedRadiusMeters: Int
         get() = DistanceCalculator.clampRadiusMeters(radiusMeters)
@@ -38,18 +38,18 @@ data class TriggerState(
     val hasFiredApproachingWarning: Boolean = false,
     val hasFiredFinalAlarm: Boolean = false,
     val lastValidDistanceMeters: Double? = null,
-    val lastValidFixTimestampMs: Long? = null
+    val lastValidFixTimestampMs: Long? = null,
 )
 
 enum class FixIgnoredReason {
     INVALID_COORDINATES,
     POOR_ACCURACY,
-    ALREADY_TRIGGERED
+    ALREADY_TRIGGERED,
 }
 
 enum class ApproachingReason {
     FAST_BUS_SPEED_LOOKAHEAD,
-    DOUBLE_RADIUS_PROXIMITY
+    DOUBLE_RADIUS_PROXIMITY,
 }
 
 sealed interface TriggerEvent {
@@ -58,11 +58,11 @@ sealed interface TriggerEvent {
     data class ApproachingWarning(
         val distanceMeters: Double,
         val etaSeconds: Long?,
-        val reason: ApproachingReason
+        val reason: ApproachingReason,
     ) : TriggerEvent
 
     data class FinalAlarm(
-        val distanceMeters: Double
+        val distanceMeters: Double,
     ) : TriggerEvent
 }
 
@@ -70,7 +70,7 @@ data class TriggerEvaluation(
     val updatedState: TriggerState,
     val distanceMeters: Double?,
     val ignoredReason: FixIgnoredReason? = null,
-    val event: TriggerEvent = TriggerEvent.None
+    val event: TriggerEvent = TriggerEvent.None,
 )
 
 /**
@@ -82,17 +82,16 @@ data class TriggerEvaluation(
  * - Fires the final alarm strictly once per trip.
  */
 class AlarmTriggerEngine {
-
     fun evaluate(
         fix: LocationFix,
         config: TriggerConfig,
-        currentState: TriggerState
+        currentState: TriggerState,
     ): TriggerEvaluation {
         if (!isValidCoordinate(fix.latitude, fix.longitude)) {
             return TriggerEvaluation(
                 updatedState = currentState,
                 distanceMeters = null,
-                ignoredReason = FixIgnoredReason.INVALID_COORDINATES
+                ignoredReason = FixIgnoredReason.INVALID_COORDINATES,
             )
         }
 
@@ -100,7 +99,7 @@ class AlarmTriggerEngine {
             return TriggerEvaluation(
                 updatedState = currentState,
                 distanceMeters = currentState.lastValidDistanceMeters,
-                ignoredReason = FixIgnoredReason.ALREADY_TRIGGERED
+                ignoredReason = FixIgnoredReason.ALREADY_TRIGGERED,
             )
         }
 
@@ -108,7 +107,7 @@ class AlarmTriggerEngine {
             return TriggerEvaluation(
                 updatedState = currentState,
                 distanceMeters = null,
-                ignoredReason = FixIgnoredReason.POOR_ACCURACY
+                ignoredReason = FixIgnoredReason.POOR_ACCURACY,
             )
         }
 
@@ -119,86 +118,104 @@ class AlarmTriggerEngine {
             val nextCount = currentState.consecutiveInRadiusCount + 1
             if (nextCount >= config.requiredConsecutiveFixes.coerceAtLeast(1)) {
                 return TriggerEvaluation(
-                    updatedState = currentState.copy(
-                        consecutiveInRadiusCount = nextCount,
-                        hasFiredFinalAlarm = true,
-                        lastValidDistanceMeters = distance,
-                        lastValidFixTimestampMs = fix.timestampMs
-                    ),
+                    updatedState =
+                        currentState.copy(
+                            consecutiveInRadiusCount = nextCount,
+                            hasFiredFinalAlarm = true,
+                            lastValidDistanceMeters = distance,
+                            lastValidFixTimestampMs = fix.timestampMs,
+                        ),
                     distanceMeters = distance,
-                    event = TriggerEvent.FinalAlarm(distanceMeters = distance)
+                    event = TriggerEvent.FinalAlarm(distanceMeters = distance),
                 )
             }
 
             // First in-radius fix: wait for confirmation fix, optionally fire approaching if not sent yet
-            val approachingEvent = if (!currentState.hasFiredApproachingWarning) {
+            val approachingEvent =
+                if (!currentState.hasFiredApproachingWarning) {
+                    TriggerEvent.ApproachingWarning(
+                        distanceMeters = distance,
+                        etaSeconds = estimateSimpleEta(distance, fix.speedMetersPerSecond),
+                        reason = approachingReasonFor(fix.speedMetersPerSecond, radius, config),
+                    )
+                } else {
+                    TriggerEvent.None
+                }
+
+            return TriggerEvaluation(
+                updatedState =
+                    currentState.copy(
+                        consecutiveInRadiusCount = nextCount,
+                        hasFiredApproachingWarning =
+                            currentState.hasFiredApproachingWarning ||
+                                approachingEvent is TriggerEvent.ApproachingWarning,
+                        lastValidDistanceMeters = distance,
+                        lastValidFixTimestampMs = fix.timestampMs,
+                    ),
+                distanceMeters = distance,
+                event = approachingEvent,
+            )
+        }
+
+        // Outside radius: reset consecutive in-radius streak
+        val lookaheadMeters =
+            (fix.speedMetersPerSecond.coerceAtLeast(0f)) *
+                config.smartWarningLookaheadSeconds
+        val fastBusExceedsRadius =
+            lookaheadMeters > radius &&
+                distance <= (radius + lookaheadMeters)
+        val insideDoubleRadius =
+            config.enableDoubleRadiusPreWarning &&
+                distance <= (radius * 2.0)
+
+        val shouldWarn =
+            !currentState.hasFiredApproachingWarning &&
+                (fastBusExceedsRadius || insideDoubleRadius)
+
+        val event =
+            if (shouldWarn) {
+                val reason =
+                    if (fastBusExceedsRadius) {
+                        ApproachingReason.FAST_BUS_SPEED_LOOKAHEAD
+                    } else {
+                        ApproachingReason.DOUBLE_RADIUS_PROXIMITY
+                    }
                 TriggerEvent.ApproachingWarning(
                     distanceMeters = distance,
                     etaSeconds = estimateSimpleEta(distance, fix.speedMetersPerSecond),
-                    reason = approachingReasonFor(fix.speedMetersPerSecond, radius, config)
+                    reason = reason,
                 )
             } else {
                 TriggerEvent.None
             }
 
-            return TriggerEvaluation(
-                updatedState = currentState.copy(
-                    consecutiveInRadiusCount = nextCount,
-                    hasFiredApproachingWarning = currentState.hasFiredApproachingWarning ||
-                        approachingEvent is TriggerEvent.ApproachingWarning,
-                    lastValidDistanceMeters = distance,
-                    lastValidFixTimestampMs = fix.timestampMs
-                ),
-                distanceMeters = distance,
-                event = approachingEvent
-            )
-        }
-
-        // Outside radius: reset consecutive in-radius streak
-        val lookaheadMeters = (fix.speedMetersPerSecond.coerceAtLeast(0f)) *
-            config.smartWarningLookaheadSeconds
-        val fastBusExceedsRadius = lookaheadMeters > radius &&
-            distance <= (radius + lookaheadMeters)
-        val insideDoubleRadius = config.enableDoubleRadiusPreWarning &&
-            distance <= (radius * 2.0)
-
-        val shouldWarn = !currentState.hasFiredApproachingWarning &&
-            (fastBusExceedsRadius || insideDoubleRadius)
-
-        val event = if (shouldWarn) {
-            val reason = if (fastBusExceedsRadius) {
-                ApproachingReason.FAST_BUS_SPEED_LOOKAHEAD
-            } else {
-                ApproachingReason.DOUBLE_RADIUS_PROXIMITY
-            }
-            TriggerEvent.ApproachingWarning(
-                distanceMeters = distance,
-                etaSeconds = estimateSimpleEta(distance, fix.speedMetersPerSecond),
-                reason = reason
-            )
-        } else {
-            TriggerEvent.None
-        }
-
         return TriggerEvaluation(
-            updatedState = currentState.copy(
-                consecutiveInRadiusCount = 0,
-                hasFiredApproachingWarning = currentState.hasFiredApproachingWarning || shouldWarn,
-                lastValidDistanceMeters = distance,
-                lastValidFixTimestampMs = fix.timestampMs
-            ),
+            updatedState =
+                currentState.copy(
+                    consecutiveInRadiusCount = 0,
+                    hasFiredApproachingWarning = currentState.hasFiredApproachingWarning || shouldWarn,
+                    lastValidDistanceMeters = distance,
+                    lastValidFixTimestampMs = fix.timestampMs,
+                ),
             distanceMeters = distance,
-            event = event
+            event = event,
         )
     }
 
-    private fun isValidCoordinate(lat: Double, lon: Double): Boolean =
-        lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0
+    private fun isValidCoordinate(
+        lat: Double,
+        lon: Double,
+    ): Boolean = lat.isFinite() && lon.isFinite() && lat in -90.0..90.0 && lon in -180.0..180.0
 
-    private fun isAcceptableAccuracy(accuracyMeters: Float, maxAccuracyMeters: Float): Boolean =
-        accuracyMeters.isFinite() && accuracyMeters > 0f && accuracyMeters <= maxAccuracyMeters
+    private fun isAcceptableAccuracy(
+        accuracyMeters: Float,
+        maxAccuracyMeters: Float,
+    ): Boolean = accuracyMeters.isFinite() && accuracyMeters > 0f && accuracyMeters <= maxAccuracyMeters
 
-    private fun estimateSimpleEta(distanceMeters: Double, speedMps: Float): Long? {
+    private fun estimateSimpleEta(
+        distanceMeters: Double,
+        speedMps: Float,
+    ): Long? {
         if (!speedMps.isFinite() || speedMps < 0.5f) return null
         return (distanceMeters / speedMps).roundToLong().coerceAtLeast(0L)
     }
@@ -206,7 +223,7 @@ class AlarmTriggerEngine {
     private fun approachingReasonFor(
         speedMps: Float,
         radiusMeters: Double,
-        config: TriggerConfig
+        config: TriggerConfig,
     ): ApproachingReason {
         val lookahead = speedMps.coerceAtLeast(0f) * config.smartWarningLookaheadSeconds
         return if (lookahead > radiusMeters) {

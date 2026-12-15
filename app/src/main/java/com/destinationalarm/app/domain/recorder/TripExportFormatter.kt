@@ -11,15 +11,17 @@ import java.util.Locale
  * need only the single CSV file.
  */
 object TripExportFormatter {
-
     private val isoFormatter = DateTimeFormatter.ISO_INSTANT.withZone(ZoneOffset.UTC)
 
-    fun toCsv(trip: RecordedTrip, entries: List<RecordedTripEntry>): String {
+    fun toCsv(
+        trip: RecordedTrip,
+        entries: List<RecordedTripEntry>,
+    ): String {
         val sb = StringBuilder()
         sb.appendLine(
             "timestamp_ms,iso_utc,entry_type,event_type,latitude,longitude,accuracy_m," +
                 "speed_mps,distance_m,battery_pct,service_state,trigger_state," +
-                "dest_name,dest_lat,dest_lng,dest_radius_m,note"
+                "dest_name,dest_lat,dest_lng,dest_radius_m,note",
         )
         val escapedDestName = csvEscape(trip.destinationName)
         for (entry in entries.sortedBy { it.timestampMs }) {
@@ -46,7 +48,10 @@ object TripExportFormatter {
         return sb.toString()
     }
 
-    fun toGpx(trip: RecordedTrip, entries: List<RecordedTripEntry>): String {
+    fun toGpx(
+        trip: RecordedTrip,
+        entries: List<RecordedTripEntry>,
+    ): String {
         val sb = StringBuilder()
         val sorted = entries.sortedBy { it.timestampMs }
         val escapedDest = xmlEscape(trip.destinationName)
@@ -54,7 +59,7 @@ object TripExportFormatter {
         sb.appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
         sb.appendLine(
             "<gpx version=\"1.1\" creator=\"NearByAlert-FieldTest\" " +
-                "xmlns=\"http://www.topografix.com/GPX/1/1\">"
+                "xmlns=\"http://www.topografix.com/GPX/1/1\">",
         )
         sb.appendLine("  <metadata>")
         sb.appendLine("    <name>$escapedDest (Radius ${trip.radiusMeters}m)</name>")
@@ -74,11 +79,12 @@ object TripExportFormatter {
             sb.appendLine("  <wpt lat=\"${event.latitude}\" lon=\"${event.longitude}\">")
             sb.appendLine("    <time>${isoFormatter.format(Instant.ofEpochMilli(event.timestampMs))}</time>")
             sb.appendLine("    <name>${xmlEscape(event.eventType.name)}</name>")
-            val distText = event.distanceToDestMeters?.let {
-                String.format(Locale.US, "%.1fm", it)
-            } ?: "unknown"
+            val distText =
+                event.distanceToDestMeters?.let {
+                    String.format(Locale.US, "%.1fm", it)
+                } ?: "unknown"
             sb.appendLine(
-                "    <desc>${xmlEscape("dist=$distText battery=${event.batteryPercent}% ${event.note}".trim())}</desc>"
+                "    <desc>${xmlEscape("dist=$distText battery=${event.batteryPercent}% ${event.note}".trim())}</desc>",
             )
             sb.appendLine("  </wpt>")
         }
@@ -92,14 +98,15 @@ object TripExportFormatter {
         }.forEach { fix ->
             sb.appendLine("      <trkpt lat=\"${fix.latitude}\" lon=\"${fix.longitude}\">")
             sb.appendLine("        <time>${isoFormatter.format(Instant.ofEpochMilli(fix.timestampMs))}</time>")
-            val desc = buildString {
-                append("acc=").append(fix.accuracyMeters ?: -1f).append("m")
-                append(" speed=").append(fix.speedMps ?: 0f).append("m/s")
-                append(" dist=").append(
-                    fix.distanceToDestMeters?.let { String.format(Locale.US, "%.1f", it) } ?: "na"
-                ).append("m")
-                append(" bat=").append(fix.batteryPercent).append("%")
-            }
+            val desc =
+                buildString {
+                    append("acc=").append(fix.accuracyMeters ?: -1f).append("m")
+                    append(" speed=").append(fix.speedMps ?: 0f).append("m/s")
+                    append(" dist=").append(
+                        fix.distanceToDestMeters?.let { String.format(Locale.US, "%.1f", it) } ?: "na",
+                    ).append("m")
+                    append(" bat=").append(fix.batteryPercent).append("%")
+                }
             sb.appendLine("        <desc>${xmlEscape(desc)}</desc>")
             sb.appendLine("      </trkpt>")
         }
@@ -110,12 +117,13 @@ object TripExportFormatter {
     }
 
     fun buildExportBaseName(trip: RecordedTrip): String {
-        val slug = trip.destinationName
-            .lowercase(Locale.US)
-            .replace(Regex("[^a-z0-9]+"), "_")
-            .trim('_')
-            .take(28)
-            .ifBlank { "stop" }
+        val slug =
+            trip.destinationName
+                .lowercase(Locale.US)
+                .replace(Regex("[^a-z0-9]+"), "_")
+                .trim('_')
+                .take(28)
+                .ifBlank { "stop" }
         return "trip_${trip.id}_$slug"
     }
 
@@ -129,10 +137,11 @@ object TripExportFormatter {
         }
     }
 
-    private fun xmlEscape(value: String): String = value
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
-        .replace("'", "&apos;")
+    private fun xmlEscape(value: String): String =
+        value
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&apos;")
 }

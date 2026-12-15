@@ -78,3 +78,20 @@ R8 mapping file (upload to Play Console for deobfuscated crash reports):
 ./gradlew assembleRelease
 ```
 Output: `app/build/outputs/apk/release/app-release.apk`
+
+---
+
+## 4. GitHub Actions CI/CD Secrets (Tag-Triggered Releases)
+
+Pushing a tag matching `v*` (for example `git tag v1.0.1 && git push origin v1.0.1`) runs `.github/workflows/release.yml`, which builds a signed release APK + AAB and publishes a GitHub Release with auto-generated commit notes.
+
+Configure these **Repository Secrets** under **Settings → Secrets and variables → Actions**:
+
+| Secret Name | Required | Description |
+| :--- | :---: | :--- |
+| `ANDROID_KEYSTORE_BASE64` | Yes | Base64-encoded release `.jks` keystore (`base64 -w 0 release-keystore.jks` on Linux/macOS, or `[Convert]::ToBase64String([IO.File]::ReadAllBytes("release-keystore.jks"))` in PowerShell) |
+| `KEYSTORE_PASSWORD` | Yes | Keystore password (`storePassword`) |
+| `KEY_ALIAS` | Yes | Key alias inside the keystore (`keyAlias`) |
+| `KEY_PASSWORD` | Yes | Private key password (`keyPassword`) |
+| `MAPS_API_KEY` | No | Optional Google Maps/Places API key (leave unset to build with free OpenStreetMap mode only) |
+

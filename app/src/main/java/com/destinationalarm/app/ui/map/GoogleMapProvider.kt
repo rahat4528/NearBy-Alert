@@ -31,22 +31,24 @@ object GoogleMapProvider : MapProvider {
     override fun RenderMap(
         modifier: Modifier,
         state: MapViewportState,
-        onMapClick: ((GeoPoint) -> Unit)?
+        onMapClick: ((GeoPoint) -> Unit)?,
     ) {
-        val cameraPositionState = rememberCameraPositionState {
-            position = CameraPosition.fromLatLngZoom(
-                LatLng(state.cameraTarget.latitude, state.cameraTarget.longitude),
-                zoomForRadius(state.radiusMeters)
-            )
-        }
+        val cameraPositionState =
+            rememberCameraPositionState {
+                position =
+                    CameraPosition.fromLatLngZoom(
+                        LatLng(state.cameraTarget.latitude, state.cameraTarget.longitude),
+                        zoomForRadius(state.radiusMeters),
+                    )
+            }
 
         LaunchedEffect(state.cameraMoveVersion) {
             if (state.cameraMoveVersion > 0) {
                 cameraPositionState.animate(
                     CameraUpdateFactory.newLatLngZoom(
                         LatLng(state.cameraTarget.latitude, state.cameraTarget.longitude),
-                        zoomForRadius(state.radiusMeters)
-                    )
+                        zoomForRadius(state.radiusMeters),
+                    ),
                 )
             }
         }
@@ -57,33 +59,36 @@ object GoogleMapProvider : MapProvider {
         GoogleMap(
             modifier = modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(
-                isMyLocationEnabled = state.hasLocationPermission
-            ),
-            uiSettings = MapUiSettings(
-                myLocationButtonEnabled = false,
-                zoomControlsEnabled = false,
-                compassEnabled = true
-            ),
+            properties =
+                MapProperties(
+                    isMyLocationEnabled = state.hasLocationPermission,
+                ),
+            uiSettings =
+                MapUiSettings(
+                    myLocationButtonEnabled = false,
+                    zoomControlsEnabled = false,
+                    compassEnabled = true,
+                ),
             onMapClick = { latLng ->
                 onMapClick?.invoke(GeoPoint(latLng.latitude, latLng.longitude))
             },
             onMapLongClick = { latLng ->
                 onMapClick?.invoke(GeoPoint(latLng.latitude, latLng.longitude))
-            }
+            },
         ) {
             val pin = state.pinnedLocation
             val user = state.userLocation
 
             if (state.showUserDestinationLine && pin != null && user != null) {
                 Polyline(
-                    points = listOf(
-                        LatLng(user.latitude, user.longitude),
-                        LatLng(pin.latitude, pin.longitude)
-                    ),
+                    points =
+                        listOf(
+                            LatLng(user.latitude, user.longitude),
+                            LatLng(pin.latitude, pin.longitude),
+                        ),
                     color = Color(0xFFFFB300),
                     width = 8f,
-                    pattern = listOf(Dash(24f), Gap(14f))
+                    pattern = listOf(Dash(24f), Gap(14f)),
                 )
             }
 
@@ -92,14 +97,14 @@ object GoogleMapProvider : MapProvider {
                 val pinMarkerState = remember(latLng) { MarkerState(position = latLng) }
                 Marker(
                     state = pinMarkerState,
-                    title = state.pinnedTitle.ifBlank { "Destination Stop" }
+                    title = state.pinnedTitle.ifBlank { "Destination Stop" },
                 )
                 Circle(
                     center = latLng,
                     radius = state.radiusMeters.toDouble(),
                     strokeColor = strokeColor,
                     strokeWidth = 5f,
-                    fillColor = fillColor
+                    fillColor = fillColor,
                 )
             }
 
@@ -109,18 +114,19 @@ object GoogleMapProvider : MapProvider {
                 Marker(
                     state = userMarkerState,
                     title = "Current Position",
-                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                    icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE),
                 )
             }
         }
     }
 
-    private fun zoomForRadius(radiusMeters: Int): Float = when {
-        radiusMeters <= 100 -> 16.5f
-        radiusMeters <= 500 -> 15.0f
-        radiusMeters <= 1500 -> 13.8f
-        radiusMeters <= 5000 -> 12.2f
-        radiusMeters <= 10000 -> 11.0f
-        else -> 10.0f
-    }
+    private fun zoomForRadius(radiusMeters: Int): Float =
+        when {
+            radiusMeters <= 100 -> 16.5f
+            radiusMeters <= 500 -> 15.0f
+            radiusMeters <= 1500 -> 13.8f
+            radiusMeters <= 5000 -> 12.2f
+            radiusMeters <= 10000 -> 11.0f
+            else -> 10.0f
+        }
 }

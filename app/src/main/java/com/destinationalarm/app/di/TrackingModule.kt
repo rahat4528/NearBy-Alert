@@ -11,10 +11,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class TrackingModule {
-
     @Binds
     @Singleton
-    abstract fun bindAlarmDispatcher(
-        impl: ProductionAlarmDispatcher
-    ): AlarmDispatcher
+    abstract fun bindAlarmDispatcher(impl: ProductionAlarmDispatcher): AlarmDispatcher
 }

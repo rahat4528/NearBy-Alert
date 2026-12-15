@@ -27,102 +27,109 @@ data class HomeUiState(
     val favorites: List<Destination> = emptyList(),
     val recents: List<Destination> = emptyList(),
     val settings: AppSettings = AppSettings(),
-    val hasGoogleMapsKey: Boolean = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank()
+    val hasGoogleMapsKey: Boolean = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank(),
 )
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(
-    private val destinationRepository: DestinationRepository,
-    private val settingsRepository: SettingsRepository,
-    private val sessionManager: TrackingSessionManager,
-    private val alarmDispatcher: ProductionAlarmDispatcher
-) : ViewModel() {
-
-    val uiState: StateFlow<HomeUiState> = combine(
-        destinationRepository.observeActiveAlarm(),
-        sessionManager.trackingState,
-        destinationRepository.observeFavorites(),
-        destinationRepository.observeRecents(),
-        settingsRepository.settings
-    ) { activeAlarm, tracking, favorites, recents, settings ->
-        HomeUiState(
-            activeAlarm = activeAlarm,
-            tracking = tracking,
-            favorites = favorites,
-            recents = recents.filterNot { it.isFavorite },
-            settings = settings,
-            hasGoogleMapsKey = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank()
-        )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = HomeUiState()
-    )
-
-    fun armSavedDestination(
-        context: Context,
-        destination: Destination,
-        onStarted: () -> Unit
-    ) {
-        viewModelScope.launch {
-            val savedId = destinationRepository.setActiveAlarm(destination)
-            sessionManager.startTrackingService(context, savedId)
-            onStarted()
-        }
-    }
-
-    fun startTrackingActiveAlarm(context: Context, destination: Destination) {
-        sessionManager.startTrackingService(context, destination.id)
-    }
-
-    fun triggerTestAlarm() {
-        alarmDispatcher.triggerTestAlarm()
-    }
-
-    fun clearActiveAlarm(context: Context) {
-        viewModelScope.launch {
-            sessionManager.stopTrackingService(context)
-            destinationRepository.clearActiveAlarm()
-        }
-    }
-
-    fun removeFavorite(destination: Destination) {
-        viewModelScope.launch {
-            destinationRepository.toggleFavorite(
-                id = destination.id,
-                isFavorite = false,
-                label = null
+class HomeViewModel
+    @Inject
+    constructor(
+        private val destinationRepository: DestinationRepository,
+        private val settingsRepository: SettingsRepository,
+        private val sessionManager: TrackingSessionManager,
+        private val alarmDispatcher: ProductionAlarmDispatcher,
+    ) : ViewModel() {
+        val uiState: StateFlow<HomeUiState> =
+            combine(
+                destinationRepository.observeActiveAlarm(),
+                sessionManager.trackingState,
+                destinationRepository.observeFavorites(),
+                destinationRepository.observeRecents(),
+                settingsRepository.settings,
+            ) { activeAlarm, tracking, favorites, recents, settings ->
+                HomeUiState(
+                    activeAlarm = activeAlarm,
+                    tracking = tracking,
+                    favorites = favorites,
+                    recents = recents.filterNot { it.isFavorite },
+                    settings = settings,
+                    hasGoogleMapsKey = BuildConfig.ENABLE_GOOGLE_MAPS && BuildConfig.MAPS_API_KEY.isNotBlank(),
+                )
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000L),
+                initialValue = HomeUiState(),
             )
-        }
-    }
 
-    fun deleteDestination(destination: Destination) {
-        viewModelScope.launch {
-            destinationRepository.deleteDestination(destination.id)
-        }
-    }
-
-    fun cycleMapProvider() {
-        viewModelScope.launch {
-            val current = uiState.value.settings.mapProvider
-            val next = when (current) {
-                MapProviderPreference.AUTO -> MapProviderPreference.OPEN_STREET_MAP
-                MapProviderPreference.OPEN_STREET_MAP -> MapProviderPreference.GOOGLE_MAPS
-                MapProviderPreference.GOOGLE_MAPS -> MapProviderPreference.AUTO
+        fun armSavedDestination(
+            context: Context,
+            destination: Destination,
+            onStarted: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                val savedId = destinationRepository.setActiveAlarm(destination)
+                sessionManager.startTrackingService(context, savedId)
+                onStarted()
             }
-            settingsRepository.updateMapProvider(next)
         }
-    }
 
-    fun cycleDistanceUnit() {
-        viewModelScope.launch {
-            val current = uiState.value.settings.distanceUnit
-            val next = when (current) {
-                DistanceUnit.AUTO_METRIC -> DistanceUnit.METERS_ONLY
-                DistanceUnit.METERS_ONLY -> DistanceUnit.KILOMETERS_ONLY
-                DistanceUnit.KILOMETERS_ONLY -> DistanceUnit.AUTO_METRIC
+        fun startTrackingActiveAlarm(
+            context: Context,
+            destination: Destination,
+        ) {
+            sessionManager.startTrackingService(context, destination.id)
+        }
+
+        fun triggerTestAlarm() {
+            alarmDispatcher.triggerTestAlarm()
+        }
+
+        fun clearActiveAlarm(context: Context) {
+            viewModelScope.launch {
+                sessionManager.stopTrackingService(context)
+                destinationRepository.clearActiveAlarm()
             }
-            settingsRepository.updateDistanceUnit(next)
+        }
+
+        fun removeFavorite(destination: Destination) {
+            viewModelScope.launch {
+                destinationRepository.toggleFavorite(
+                    id = destination.id,
+                    isFavorite = false,
+                    label = null,
+                )
+            }
+        }
+
+        fun deleteDestination(destination: Destination) {
+            viewModelScope.launch {
+                destinationRepository.deleteDestination(destination.id)
+            }
+        }
+
+        fun cycleMapProvider() {
+            viewModelScope.launch {
+                val current = uiState.value.settings.mapProvider
+                val next =
+                    when (current) {
+                        MapProviderPreference.AUTO -> MapProviderPreference.OPEN_STREET_MAP
+                        MapProviderPreference.OPEN_STREET_MAP -> MapProviderPreference.GOOGLE_MAPS
+                        MapProviderPreference.GOOGLE_MAPS -> MapProviderPreference.AUTO
+                    }
+                settingsRepository.updateMapProvider(next)
+            }
+        }
+
+        fun cycleDistanceUnit() {
+            viewModelScope.launch {
+                val current = uiState.value.settings.distanceUnit
+                val next =
+                    when (current) {
+                        DistanceUnit.AUTO_METRIC -> DistanceUnit.METERS_ONLY
+                        DistanceUnit.METERS_ONLY -> DistanceUnit.KILOMETERS_ONLY
+                        DistanceUnit.KILOMETERS_ONLY -> DistanceUnit.AUTO_METRIC
+                    }
+                settingsRepository.updateDistanceUnit(next)
+            }
         }
     }
-}

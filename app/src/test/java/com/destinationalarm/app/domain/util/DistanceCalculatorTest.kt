@@ -6,7 +6,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class DistanceCalculatorTest {
-
     private val farmgate = GeoPoint(23.7561, 90.3872)
     private val shahbagh = GeoPoint(23.7389, 90.3958)
     private val uttaraHouseBuilding = GeoPoint(23.8759, 90.3996)
@@ -40,7 +39,7 @@ class DistanceCalculatorTest {
         assertThat(DistanceCalculator.isInsideRadius(nearFarmgate, farmgate, 300)).isTrue()
         assertThat(DistanceCalculator.isInsideRadius(nearFarmgate, farmgate, 100)).isFalse()
         assertThat(
-            DistanceCalculator.isInsideRadius(nearFarmgate, farmgate, distance.toInt() + 1)
+            DistanceCalculator.isInsideRadius(nearFarmgate, farmgate, distance.toInt() + 1),
         ).isTrue()
     }
 
@@ -50,17 +49,17 @@ class DistanceCalculatorTest {
         val approachingPoint = GeoPoint(23.7597, 90.3872)
         // Radius = 300m -> pre-warning window is (300m, 600m]
         assertThat(
-            DistanceCalculator.isInsidePreWarningRadius(approachingPoint, farmgate, 300)
+            DistanceCalculator.isInsidePreWarningRadius(approachingPoint, farmgate, 300),
         ).isTrue()
 
         // Radius = 500m -> already inside primary radius, so pre-warning is false
         assertThat(
-            DistanceCalculator.isInsidePreWarningRadius(approachingPoint, farmgate, 500)
+            DistanceCalculator.isInsidePreWarningRadius(approachingPoint, farmgate, 500),
         ).isFalse()
 
         // Radius = 100m -> 400m is beyond 2x (200m), so pre-warning is false
         assertThat(
-            DistanceCalculator.isInsidePreWarningRadius(approachingPoint, farmgate, 100)
+            DistanceCalculator.isInsidePreWarningRadius(approachingPoint, farmgate, 100),
         ).isFalse()
     }
 

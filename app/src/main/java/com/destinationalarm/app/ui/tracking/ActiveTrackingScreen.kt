@@ -62,8 +62,9 @@ import com.destinationalarm.app.domain.health.HealthIssueType
 import com.destinationalarm.app.domain.health.HealthSeverity
 import com.destinationalarm.app.domain.health.HealthWarning
 import com.destinationalarm.app.domain.model.GeoPoint
+import com.destinationalarm.app.domain.tracking.DetectedActivityType
+import com.destinationalarm.app.domain.tracking.DutyCycleMode
 import com.destinationalarm.app.domain.tracking.EtaCalculator
-import com.destinationalarm.app.domain.tracking.LocationPriorityTier
 import com.destinationalarm.app.domain.tracking.TrackingStatus
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import com.destinationalarm.app.ui.map.MapProviderResolver
@@ -74,7 +75,7 @@ import kotlin.math.roundToInt
 @Composable
 fun ActiveTrackingScreen(
     viewModel: ActiveTrackingViewModel,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -83,17 +84,19 @@ fun ActiveTrackingScreen(
 
     var cameraVersion by remember { mutableIntStateOf(1) }
 
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { _ -> }
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.RequestPermission(),
+        ) { _ -> }
 
     LaunchedEffect(Unit) {
         viewModel.ensureTrackingStarted(context)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
+            val granted =
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
             if (!granted) {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
@@ -106,19 +109,21 @@ fun ActiveTrackingScreen(
         }
     }
 
-    val mapProvider = MapProviderResolver.resolve(
-        preference = state.settings.mapProvider,
-        hasGoogleMapsKey = state.hasGoogleMapsKey,
-        buildFlagEnabled = BuildConfig.ENABLE_GOOGLE_MAPS
-    )
+    val mapProvider =
+        MapProviderResolver.resolve(
+            preference = state.settings.mapProvider,
+            hasGoogleMapsKey = state.hasGoogleMapsKey,
+            buildFlagEnabled = BuildConfig.ENABLE_GOOGLE_MAPS,
+        )
 
-    val hasLocationPermission = ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_FINE_LOCATION
-    ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
-        context,
-        Manifest.permission.ACCESS_COARSE_LOCATION
-    ) == PackageManager.PERMISSION_GRANTED
+    val hasLocationPermission =
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_FINE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        ) == PackageManager.PERMISSION_GRANTED
 
     Scaffold(
         topBar = {
@@ -128,12 +133,12 @@ fun ActiveTrackingScreen(
                         Text(
                             text = destination?.name ?: stringResource(R.string.tracking_default_title),
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = stringResource(R.string.tracking_map_label, mapProvider.displayName),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
@@ -141,89 +146,132 @@ fun ActiveTrackingScreen(
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
-                }
+                },
             )
-        }
+        },
     ) { innerPadding ->
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
         ) {
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
             ) {
-                val cameraTarget = tracking.currentLocation
-                    ?: destination?.geoPoint
-                    ?: GeoPoint.DHAKA_CENTER
+                val cameraTarget =
+                    tracking.currentLocation
+                        ?: destination?.geoPoint
+                        ?: GeoPoint.DHAKA_CENTER
 
                 mapProvider.RenderMap(
                     modifier = Modifier.fillMaxSize(),
-                    state = MapViewportState(
-                        cameraTarget = cameraTarget,
-                        cameraMoveVersion = cameraVersion,
-                        pinnedLocation = destination?.geoPoint,
-                        pinnedTitle = destination?.name.orEmpty(),
-                        radiusMeters = destination?.radiusMeters ?: 500,
-                        userLocation = tracking.currentLocation,
-                        showUserDestinationLine = true,
-                        hasLocationPermission = hasLocationPermission
-                    ),
-                    onMapClick = null
+                    state =
+                        MapViewportState(
+                            cameraTarget = cameraTarget,
+                            cameraMoveVersion = cameraVersion,
+                            pinnedLocation = destination?.geoPoint,
+                            pinnedTitle = destination?.name.orEmpty(),
+                            radiusMeters = destination?.radiusMeters ?: 500,
+                            userLocation = tracking.currentLocation,
+                            showUserDestinationLine = true,
+                            hasLocationPermission = hasLocationPermission,
+                        ),
+                    onMapClick = null,
                 )
 
-                val statusBadge = when (tracking.status) {
-                    TrackingStatus.APPROACHING -> stringResource(R.string.tracking_status_approaching)
-                    TrackingStatus.ALARM_TRIGGERED -> stringResource(R.string.tracking_status_triggered)
-                    TrackingStatus.SIGNAL_WEAK -> stringResource(R.string.tracking_status_weak)
-                    TrackingStatus.TRACKING -> when (tracking.locationTier) {
-                        LocationPriorityTier.NEAR_HIGH_ACCURACY -> stringResource(R.string.tracking_status_near)
-                        LocationPriorityTier.MID_BALANCED -> stringResource(R.string.tracking_status_mid)
-                        LocationPriorityTier.FAR_RELAXED -> stringResource(R.string.tracking_status_far)
+                val intervalLabel =
+                    if (tracking.policyIntervalMs < 1_000L) {
+                        "${tracking.policyIntervalMs}ms"
+                    } else if (tracking.policyIntervalMs % 1_000L == 0L) {
+                        "${tracking.policyIntervalMs / 1_000L}s"
+                    } else {
+                        String.format(java.util.Locale.US, "%.1fs", tracking.policyIntervalMs / 1000.0)
                     }
-                    TrackingStatus.IDLE -> stringResource(R.string.tracking_status_starting)
-                }
+                val modeBadge =
+                    when (tracking.policyMode) {
+                        DutyCycleMode.INITIAL_ACQUISITION ->
+                            stringResource(R.string.tracking_status_policy_initial, intervalLabel)
+                        DutyCycleMode.HIGH_PRECISION_APPROACH ->
+                            stringResource(R.string.tracking_status_policy_high, intervalLabel)
+                        DutyCycleMode.STALE_RECOVERY ->
+                            stringResource(R.string.tracking_status_policy_recovery, intervalLabel)
+                        DutyCycleMode.BALANCED_MOVING ->
+                            stringResource(R.string.tracking_status_policy_balanced, intervalLabel)
+                        DutyCycleMode.RELAXED_FAR_STILL ->
+                            stringResource(R.string.tracking_status_policy_still, intervalLabel)
+                    }
+                val activityLabel =
+                    when (tracking.detectedActivity) {
+                        DetectedActivityType.IN_VEHICLE ->
+                            stringResource(R.string.tracking_activity_in_vehicle)
+                        DetectedActivityType.STILL ->
+                            stringResource(R.string.tracking_activity_still)
+                        DetectedActivityType.WALKING ->
+                            stringResource(R.string.tracking_activity_walking)
+                        DetectedActivityType.ON_BICYCLE ->
+                            stringResource(R.string.tracking_activity_bicycle)
+                        DetectedActivityType.UNKNOWN -> null
+                    }
+                val trackingLabel =
+                    if (activityLabel != null) {
+                        stringResource(R.string.tracking_status_with_activity, modeBadge, activityLabel)
+                    } else {
+                        modeBadge
+                    }
+                val statusBadge =
+                    when (tracking.status) {
+                        TrackingStatus.APPROACHING -> stringResource(R.string.tracking_status_approaching)
+                        TrackingStatus.ALARM_TRIGGERED -> stringResource(R.string.tracking_status_triggered)
+                        TrackingStatus.SIGNAL_WEAK -> stringResource(R.string.tracking_status_weak)
+                        TrackingStatus.TRACKING -> trackingLabel
+                        TrackingStatus.IDLE -> stringResource(R.string.tracking_status_starting)
+                    }
 
-                val badgeColor = when (tracking.status) {
-                    TrackingStatus.ALARM_TRIGGERED -> MaterialTheme.colorScheme.error
-                    TrackingStatus.APPROACHING -> MaterialTheme.colorScheme.secondary
-                    else -> MaterialTheme.colorScheme.primary
-                }
-                val badgeTextColor = when (tracking.status) {
-                    TrackingStatus.ALARM_TRIGGERED -> MaterialTheme.colorScheme.onError
-                    TrackingStatus.APPROACHING -> MaterialTheme.colorScheme.onSecondary
-                    else -> MaterialTheme.colorScheme.onPrimary
-                }
+                val badgeColor =
+                    when (tracking.status) {
+                        TrackingStatus.ALARM_TRIGGERED -> MaterialTheme.colorScheme.error
+                        TrackingStatus.APPROACHING -> MaterialTheme.colorScheme.secondary
+                        else -> MaterialTheme.colorScheme.primary
+                    }
+                val badgeTextColor =
+                    when (tracking.status) {
+                        TrackingStatus.ALARM_TRIGGERED -> MaterialTheme.colorScheme.onError
+                        TrackingStatus.APPROACHING -> MaterialTheme.colorScheme.onSecondary
+                        else -> MaterialTheme.colorScheme.onPrimary
+                    }
 
                 Surface(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = 12.dp),
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 12.dp),
                     shape = RoundedCornerShape(50),
                     color = badgeColor,
-                    shadowElevation = 6.dp
+                    shadowElevation = 6.dp,
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = Icons.Default.NotificationsActive,
                             contentDescription = null,
                             tint = badgeTextColor,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = statusBadge,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = badgeTextColor
+                            color = badgeTextColor,
                         )
                     }
                 }
@@ -232,31 +280,34 @@ fun ActiveTrackingScreen(
                     val primaryWarning = state.healthWarnings.first()
                     HealthWarningBanner(
                         warning = primaryWarning,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier =
+                            Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                         onFixClick = {
                             when (primaryWarning.type) {
                                 HealthIssueType.GPS_DISABLED -> {
                                     context.startActivity(
-                                        Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                        Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS),
                                     )
                                 }
                                 HealthIssueType.LOCATION_PERMISSION_MISSING,
-                                HealthIssueType.BACKGROUND_LOCATION_MISSING -> {
+                                HealthIssueType.BACKGROUND_LOCATION_MISSING,
+                                -> {
                                     context.startActivity(
                                         Intent(
                                             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                            Uri.fromParts("package", context.packageName, null)
-                                        )
+                                            Uri.fromParts("package", context.packageName, null),
+                                        ),
                                     )
                                 }
                                 HealthIssueType.LOW_BATTERY,
-                                HealthIssueType.NO_GPS_FIX_TOO_LONG -> {
+                                HealthIssueType.NO_GPS_FIX_TOO_LONG,
+                                -> {
                                     viewModel.refreshHealthWarnings()
                                 }
                             }
-                        }
+                        },
                     )
                 }
             }
@@ -264,32 +315,34 @@ fun ActiveTrackingScreen(
             Surface(
                 tonalElevation = 8.dp,
                 shadowElevation = 12.dp,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom
+                        verticalAlignment = Alignment.Bottom,
                     ) {
                         Column {
                             Text(
                                 text = stringResource(R.string.tracking_distance_left),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                text = tracking.remainingDistanceMeters?.let {
-                                    DistanceCalculator.formatDistance(it, state.settings.distanceUnit)
-                                } ?: stringResource(R.string.tracking_waiting_gps),
+                                text =
+                                    tracking.remainingDistanceMeters?.let {
+                                        DistanceCalculator.formatDistance(it, state.settings.distanceUnit)
+                                    } ?: stringResource(R.string.tracking_waiting_gps),
                                 style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = MaterialTheme.colorScheme.primary,
                             )
                         }
 
@@ -299,42 +352,44 @@ fun ActiveTrackingScreen(
                                     imageVector = Icons.Default.Schedule,
                                     contentDescription = null,
                                     modifier = Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = stringResource(R.string.tracking_eta_label),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Text(
                                 text = EtaCalculator.formatEta(tracking.etaSeconds),
                                 style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
                             )
                         }
                     }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         MetricPill(
                             modifier = Modifier.weight(1f),
                             icon = Icons.Default.Speed,
                             label = stringResource(R.string.tracking_bus_speed),
-                            value = tracking.speedMps?.let {
-                                stringResource(R.string.tracking_speed_kmh, (it * 3.6f).roundToInt())
-                            } ?: stringResource(R.string.tracking_speed_unknown)
+                            value =
+                                tracking.speedMps?.let {
+                                    stringResource(R.string.tracking_speed_kmh, (it * 3.6f).roundToInt())
+                                } ?: stringResource(R.string.tracking_speed_unknown),
                         )
                         MetricPill(
                             modifier = Modifier.weight(1f),
                             icon = Icons.Default.GpsFixed,
                             label = stringResource(R.string.tracking_gps_accuracy),
-                            value = tracking.accuracyMeters?.let {
-                                stringResource(R.string.tracking_accuracy_m, it.roundToInt())
-                            } ?: stringResource(R.string.tracking_accuracy_unknown)
+                            value =
+                                tracking.accuracyMeters?.let {
+                                    stringResource(R.string.tracking_accuracy_m, it.roundToInt())
+                                } ?: stringResource(R.string.tracking_accuracy_unknown),
                         )
                     }
 
@@ -342,21 +397,23 @@ fun ActiveTrackingScreen(
                         onClick = {
                             viewModel.cancelTrip(context, onNavigateBack)
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .height(56.dp),
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.elevatedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                        colors =
+                            ButtonDefaults.elevatedButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
                     ) {
                         Icon(Icons.Default.Close, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.tracking_cancel),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
@@ -369,45 +426,49 @@ fun ActiveTrackingScreen(
 private fun HealthWarningBanner(
     warning: HealthWarning,
     modifier: Modifier = Modifier,
-    onFixClick: () -> Unit
+    onFixClick: () -> Unit,
 ) {
     val isCritical = warning.severity == HealthSeverity.CRITICAL
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isCritical) {
-                MaterialTheme.colorScheme.errorContainer
-            } else {
-                MaterialTheme.colorScheme.secondaryContainer
-            }
-        ),
-        shape = RoundedCornerShape(14.dp)
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (isCritical) {
+                        MaterialTheme.colorScheme.errorContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+            ),
+        shape = RoundedCornerShape(14.dp),
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = Icons.Default.WarningAmber,
                 contentDescription = null,
-                tint = if (isCritical) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                }
+                tint =
+                    if (isCritical) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    },
             )
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = warning.title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
                 )
                 Text(
                     text = warning.message,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
                 )
             }
             if (warning.type == HealthIssueType.GPS_DISABLED ||
@@ -427,34 +488,34 @@ private fun MetricPill(
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     label: String,
-    value: String
+    value: String,
 ) {
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(14.dp)
+        shape = RoundedCornerShape(14.dp),
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = value,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
                 )
             }
         }

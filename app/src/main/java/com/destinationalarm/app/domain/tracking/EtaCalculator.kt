@@ -7,7 +7,7 @@ import kotlin.math.roundToLong
  */
 class EtaCalculator(
     private val windowSize: Int = 5,
-    private val minMovingSpeedMps: Float = 0.8f
+    private val minMovingSpeedMps: Float = 0.8f,
 ) {
     private val recentSpeedsMps = ArrayDeque<Float>()
 
@@ -26,14 +26,15 @@ class EtaCalculator(
 
     fun estimateEtaSeconds(
         remainingDistanceMeters: Double,
-        instantaneousSpeedMps: Float? = null
+        instantaneousSpeedMps: Float? = null,
     ): Long? {
         val safeDistance = remainingDistanceMeters.coerceAtLeast(0.0)
         if (safeDistance == 0.0) return 0L
 
-        val effectiveSpeed = averageSpeedMps()
-            ?: instantaneousSpeedMps?.takeIf { it.isFinite() && it >= minMovingSpeedMps }
-            ?: return null
+        val effectiveSpeed =
+            averageSpeedMps()
+                ?: instantaneousSpeedMps?.takeIf { it.isFinite() && it >= minMovingSpeedMps }
+                ?: return null
 
         return (safeDistance / effectiveSpeed).roundToLong().coerceAtLeast(1L)
     }

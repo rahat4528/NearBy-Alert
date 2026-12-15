@@ -3,31 +3,31 @@ package com.destinationalarm.app.domain.model
 enum class DistanceUnit {
     AUTO_METRIC,
     METERS_ONLY,
-    KILOMETERS_ONLY
+    KILOMETERS_ONLY,
 }
 
 enum class MapProviderPreference {
     AUTO,
     GOOGLE_MAPS,
-    OPEN_STREET_MAP
+    OPEN_STREET_MAP,
 }
 
 enum class AppLanguage {
     ENGLISH,
-    BANGLA
+    BANGLA,
 }
 
 enum class ThemeMode {
     SYSTEM,
     DARK,
-    LIGHT
+    LIGHT,
 }
 
 enum class VibrationPattern {
     STRONG_PULSE,
     CONTINUOUS,
     GENTLE,
-    OFF
+    OFF,
 }
 
 data class AppSettings(
@@ -43,5 +43,7 @@ data class AppSettings(
     val gradualVolumeIncrease: Boolean = true,
     val preWarningEnabled: Boolean = true,
     val onboardingCompleted: Boolean = false,
-    val tripRecorderEnabled: Boolean = false
+    val tripRecorderEnabled: Boolean = false,
+    val communityStopsEnabled: Boolean = true,
+    val communityContributionCount: Int = 0,
 )

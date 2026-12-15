@@ -13,45 +13,49 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class SettingsRepositoryImpl @Inject constructor(
-    private val dataStore: SettingsDataStore
-) : SettingsRepository {
+class SettingsRepositoryImpl
+    @Inject
+    constructor(
+        private val dataStore: SettingsDataStore,
+    ) : SettingsRepository {
+        override val settings: Flow<AppSettings> = dataStore.settingsFlow
 
-    override val settings: Flow<AppSettings> = dataStore.settingsFlow
+        override suspend fun updateDistanceUnit(unit: DistanceUnit) = dataStore.updateDistanceUnit(unit)
 
-    override suspend fun updateDistanceUnit(unit: DistanceUnit) =
-        dataStore.updateDistanceUnit(unit)
+        override suspend fun updateMapProvider(provider: MapProviderPreference) = dataStore.updateMapProvider(provider)
 
-    override suspend fun updateMapProvider(provider: MapProviderPreference) =
-        dataStore.updateMapProvider(provider)
+        override suspend fun updateDefaultRadius(radiusMeters: Int) = dataStore.updateDefaultRadius(radiusMeters)
 
-    override suspend fun updateDefaultRadius(radiusMeters: Int) =
-        dataStore.updateDefaultRadius(radiusMeters)
+        override suspend fun updateLanguage(language: AppLanguage) = dataStore.updateLanguage(language)
 
-    override suspend fun updateLanguage(language: AppLanguage) =
-        dataStore.updateLanguage(language)
+        override suspend fun updateThemeMode(themeMode: ThemeMode) = dataStore.updateThemeMode(themeMode)
 
-    override suspend fun updateThemeMode(themeMode: ThemeMode) =
-        dataStore.updateThemeMode(themeMode)
+        override suspend fun updateAlarmTone(
+            uri: String?,
+            title: String,
+        ) = dataStore.updateAlarmTone(uri, title)
 
-    override suspend fun updateAlarmTone(uri: String?, title: String) =
-        dataStore.updateAlarmTone(uri, title)
+        override suspend fun updateVibrationPattern(pattern: VibrationPattern) =
+            dataStore.updateVibrationPattern(
+                pattern,
+            )
 
-    override suspend fun updateVibrationPattern(pattern: VibrationPattern) =
-        dataStore.updateVibrationPattern(pattern)
+        override suspend fun updateAlarmVolumePercent(percent: Int) = dataStore.updateAlarmVolumePercent(percent)
 
-    override suspend fun updateAlarmVolumePercent(percent: Int) =
-        dataStore.updateAlarmVolumePercent(percent)
+        override suspend fun updateGradualVolume(enabled: Boolean) = dataStore.updateGradualVolume(enabled)
 
-    override suspend fun updateGradualVolume(enabled: Boolean) =
-        dataStore.updateGradualVolume(enabled)
+        override suspend fun updatePreWarningEnabled(enabled: Boolean) = dataStore.updatePreWarningEnabled(enabled)
 
-    override suspend fun updatePreWarningEnabled(enabled: Boolean) =
-        dataStore.updatePreWarningEnabled(enabled)
+        override suspend fun setOnboardingCompleted(completed: Boolean) = dataStore.setOnboardingCompleted(completed)
 
-    override suspend fun setOnboardingCompleted(completed: Boolean) =
-        dataStore.setOnboardingCompleted(completed)
+        override suspend fun updateTripRecorderEnabled(enabled: Boolean) = dataStore.updateTripRecorderEnabled(enabled)
 
-    override suspend fun updateTripRecorderEnabled(enabled: Boolean) =
-        dataStore.updateTripRecorderEnabled(enabled)
-}
+        override suspend fun updateCommunityStopsEnabled(enabled: Boolean) =
+            dataStore.updateCommunityStopsEnabled(enabled)
+
+        override suspend fun updateCommunityContributionCount(count: Int) =
+            dataStore.updateCommunityContributionCount(count)
+
+        override suspend fun incrementCommunityContributionCount() =
+            dataStore.incrementCommunityContributionCount()
+    }

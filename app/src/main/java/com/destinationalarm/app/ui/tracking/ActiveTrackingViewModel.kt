@@ -29,82 +29,89 @@ data class ActiveTrackingUiState(
     val tracking: TrackingState = TrackingState(),
     val settings: AppSettings = AppSettings(),
     val healthWarnings: List<HealthWarning> = emptyList(),
-    val hasGoogleMapsKey: Boolean = BuildConfig.MAPS_API_KEY.isNotBlank()
+    val hasGoogleMapsKey: Boolean = BuildConfig.MAPS_API_KEY.isNotBlank(),
 )
 
 @HiltViewModel
-class ActiveTrackingViewModel @Inject constructor(
-    private val sessionManager: TrackingSessionManager,
-    private val destinationRepository: DestinationRepository,
-    settingsRepository: SettingsRepository,
-    private val systemHealthMonitor: SystemHealthMonitor,
-    private val geofenceManager: GeofenceManager,
-    private val watchdogScheduler: TrackingWatchdogScheduler
-) : ViewModel() {
+class ActiveTrackingViewModel
+    @Inject
+    constructor(
+        private val sessionManager: TrackingSessionManager,
+        private val destinationRepository: DestinationRepository,
+        settingsRepository: SettingsRepository,
+        private val systemHealthMonitor: SystemHealthMonitor,
+        private val geofenceManager: GeofenceManager,
+        private val watchdogScheduler: TrackingWatchdogScheduler,
+    ) : ViewModel() {
+        private val liveWarnings = MutableStateFlow<List<HealthWarning>>(emptyList())
 
-    private val liveWarnings = MutableStateFlow<List<HealthWarning>>(emptyList())
+        val uiState: StateFlow<ActiveTrackingUiState> =
+            combine(
+                sessionManager.trackingState,
+                destinationRepository.observeActiveAlarm(),
+                settingsRepository.settings,
+                liveWarnings,
+            ) { tracking, activeDbDest, settings, polledWarnings ->
+                val effectiveTracking =
+                    if (tracking.destination == null && activeDbDest != null) {
+                        tracking.copy(destination = activeDbDest)
+                    } else {
+                        tracking
+                    }
+                val mergedWarnings = polledWarnings.ifEmpty { tracking.healthWarnings }
+                ActiveTrackingUiState(
+                    tracking = effectiveTracking,
+                    settings = settings,
+                    healthWarnings = mergedWarnings,
+                    hasGoogleMapsKey = BuildConfig.MAPS_API_KEY.isNotBlank(),
+                )
+            }.stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000L),
+                initialValue = ActiveTrackingUiState(),
+            )
 
-    val uiState: StateFlow<ActiveTrackingUiState> = combine(
-        sessionManager.trackingState,
-        destinationRepository.observeActiveAlarm(),
-        settingsRepository.settings,
-        liveWarnings
-    ) { tracking, activeDbDest, settings, polledWarnings ->
-        val effectiveTracking = if (tracking.destination == null && activeDbDest != null) {
-            tracking.copy(destination = activeDbDest)
-        } else {
-            tracking
-        }
-        val mergedWarnings = polledWarnings.ifEmpty { tracking.healthWarnings }
-        ActiveTrackingUiState(
-            tracking = effectiveTracking,
-            settings = settings,
-            healthWarnings = mergedWarnings,
-            hasGoogleMapsKey = BuildConfig.MAPS_API_KEY.isNotBlank()
-        )
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = ActiveTrackingUiState()
-    )
-
-    init {
-        viewModelScope.launch {
-            while (isActive) {
-                refreshHealthWarnings()
-                delay(5_000L)
-            }
-        }
-    }
-
-    fun refreshHealthWarnings() {
-        val current = sessionManager.trackingState.value
-        liveWarnings.value = systemHealthMonitor.evaluateTrackingHealth(
-            trackingState = current,
-            trackingStartedTimestampMs = current.trackingStartedTimestampMs
-        )
-    }
-
-    fun ensureTrackingStarted(context: Context) {
-        viewModelScope.launch {
-            val current = sessionManager.trackingState.value
-            if (!current.isTracking) {
-                val active = destinationRepository.observeActiveAlarm().first()
-                if (active != null) {
-                    sessionManager.startTrackingService(context, active.id)
+        init {
+            viewModelScope.launch {
+                while (isActive) {
+                    refreshHealthWarnings()
+                    delay(5_000L)
                 }
             }
-            refreshHealthWarnings()
         }
-    }
 
-    fun cancelTrip(context: Context, onCancelled: () -> Unit) {
-        viewModelScope.launch {
-            sessionManager.stopTrackingService(context)
-            geofenceManager.unregisterBackupGeofence()
-            watchdogScheduler.cancelWatchdog()
-            destinationRepository.clearActiveAlarm()
-            onCancelled()
+        fun refreshHealthWarnings() {
+            val current = sessionManager.trackingState.value
+            liveWarnings.value =
+                systemHealthMonitor.evaluateTrackingHealth(
+                    trackingState = current,
+                    trackingStartedTimestampMs = current.trackingStartedTimestampMs,
+                )
+        }
+
+        fun ensureTrackingStarted(context: Context) {
+            viewModelScope.launch {
+                val current = sessionManager.trackingState.value
+                if (!current.isTracking) {
+                    val active = destinationRepository.observeActiveAlarm().first()
+                    if (active != null) {
+                        sessionManager.startTrackingService(context, active.id)
+                    }
+                }
+                refreshHealthWarnings()
+            }
+        }
+
+        fun cancelTrip(
+            context: Context,
+            onCancelled: () -> Unit,
+        ) {
+            viewModelScope.launch {
+                sessionManager.stopTrackingService(context)
+                geofenceManager.unregisterBackupGeofence()
+                watchdogScheduler.cancelWatchdog()
+                destinationRepository.clearActiveAlarm()
+                onCancelled()
+            }
         }
     }
-}

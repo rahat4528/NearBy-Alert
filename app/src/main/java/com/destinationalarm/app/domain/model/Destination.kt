@@ -11,7 +11,7 @@ data class Destination(
     val favoriteLabel: String? = null,
     val isActiveAlarm: Boolean = false,
     val lastUsedAt: Long = System.currentTimeMillis(),
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
 ) {
     val geoPoint: GeoPoint
         get() = GeoPoint(latitude, longitude)

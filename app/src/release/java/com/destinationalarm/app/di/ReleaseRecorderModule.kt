@@ -13,7 +13,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class ReleaseRecorderModule {
-
     @Binds
     @Singleton
     abstract fun bindTripRecorder(impl: NoOpTripRecorder): TripRecorder

@@ -31,12 +31,15 @@ import com.destinationalarm.app.domain.recorder.TripEventType
 import com.destinationalarm.app.domain.recorder.TripRecorder
 import com.destinationalarm.app.domain.repository.DestinationRepository
 import com.destinationalarm.app.domain.repository.SettingsRepository
-import com.destinationalarm.app.domain.tracking.AdaptiveLocationPolicy
-import com.destinationalarm.app.domain.tracking.AdaptiveLocationRequestSpec
 import com.destinationalarm.app.domain.tracking.AlarmDispatcher
 import com.destinationalarm.app.domain.tracking.AlarmTriggerEngine
+import com.destinationalarm.app.domain.tracking.DutyCycleMode
 import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.LocationFix
+import com.destinationalarm.app.domain.tracking.LocationPolicy
+import com.destinationalarm.app.domain.tracking.LocationPolicyDecision
+import com.destinationalarm.app.domain.tracking.LocationPolicyInput
+import com.destinationalarm.app.domain.tracking.LocationPolicyState
 import com.destinationalarm.app.domain.tracking.LocationPriorityTier
 import com.destinationalarm.app.domain.tracking.TrackingState
 import com.destinationalarm.app.domain.tracking.TrackingStatus
@@ -63,27 +66,39 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class TrackingForegroundService : Service() {
-
     @Inject lateinit var fusedLocationClient: FusedLocationProviderClient
+
     @Inject lateinit var destinationRepository: DestinationRepository
+
     @Inject lateinit var settingsRepository: SettingsRepository
+
     @Inject lateinit var sessionManager: TrackingSessionManager
+
     @Inject lateinit var alarmDispatcher: AlarmDispatcher
+
     @Inject lateinit var geofenceManager: GeofenceManager
+
     @Inject lateinit var watchdogScheduler: TrackingWatchdogScheduler
+
     @Inject lateinit var systemHealthMonitor: SystemHealthMonitor
+
     @Inject lateinit var tripRecorder: TripRecorder
+
+    @Inject lateinit var activityRecognitionManager: ActivityRecognitionManager
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val triggerEngine = AlarmTriggerEngine()
     private val etaCalculator = EtaCalculator()
+    private val locationPolicy = LocationPolicy()
 
     private var handlerThread: HandlerThread? = null
     private var locationCallback: LocationCallback? = null
     private var healthMonitorJob: Job? = null
     private var activeDestination: Destination? = null
     private var triggerState = TriggerState()
-    private var currentTier: LocationPriorityTier? = null
+    private var policyState = LocationPolicyState.INITIAL
+    private var currentAppliedIntervalMs: Long? = null
+    private var currentAppliedUseHighAccuracy: Boolean? = null
     private var lastNotificationUpdateMs: Long = 0L
     private var trackingStartedMs: Long? = null
     private var gpsLostLogged: Boolean = false
@@ -101,22 +116,30 @@ class TrackingForegroundService : Service() {
         handlerThread = HandlerThread("TrackingLocationThread").apply { start() }
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
         when (intent?.action) {
             ACTION_STOP -> {
                 stopTrackingAndSelf()
                 return START_NOT_STICKY
+            }
+            ACTION_RE_EVALUATE_POLICY -> {
+                reEvaluatePolicyFromLastState()
             }
             ACTION_START, null -> {
                 val destId = intent?.getLongExtra(EXTRA_DESTINATION_ID, -1L) ?: -1L
                 // Immediately enter foreground to satisfy Android 8+ requirements
                 startInForeground("Starting trip tracking...", "Waiting for GPS fix")
                 serviceScope.launch {
-                    val destination = if (destId > 0L) {
-                        destinationRepository.getDestinationById(destId)
-                    } else {
-                        destinationRepository.observeActiveAlarm().first()
-                    }
+                    val destination =
+                        if (destId > 0L) {
+                            destinationRepository.getDestinationById(destId)
+                        } else {
+                            destinationRepository.observeActiveAlarm().first()
+                        }
                     if (destination == null) {
                         stopTrackingAndSelf()
                     } else {
@@ -142,8 +165,10 @@ class TrackingForegroundService : Service() {
     private fun beginTracking(destination: Destination) {
         activeDestination = destination
         triggerState = TriggerState()
+        policyState = LocationPolicyState.INITIAL
         etaCalculator.reset()
-        currentTier = null
+        currentAppliedIntervalMs = null
+        currentAppliedUseHighAccuracy = null
         trackingStartedMs = System.currentTimeMillis()
         gpsLostLogged = false
         alarmDispatcher.clearAlerts()
@@ -159,102 +184,178 @@ class TrackingForegroundService : Service() {
                 isTracking = true,
                 destination = destination,
                 status = TrackingStatus.TRACKING,
-                trackingStartedTimestampMs = trackingStartedMs
+                trackingStartedTimestampMs = trackingStartedMs,
             )
         }
 
         geofenceManager.registerBackupGeofence(destination)
         watchdogScheduler.startWatchdog()
+        activityRecognitionManager.startMonitoring()
         startHealthMonitorLoop()
 
-        val initialSpec = AdaptiveLocationPolicy.specForDistance(
-            remainingDistanceMeters = null,
-            radiusMeters = destination.radiusMeters
-        )
-        applyLocationSpec(initialSpec)
+        val initialDecision =
+            locationPolicy.evaluate(
+                input =
+                    LocationPolicyInput(
+                        distanceToDestinationMeters = null,
+                        selectedRadiusMeters = destination.radiusMeters,
+                        currentSpeedMps = 0f,
+                        detectedActivity = sessionManager.trackingState.value.detectedActivity,
+                        accuracyMeters = 999f,
+                        timeSinceLastFixMs = 0L,
+                    ),
+                state = policyState,
+            )
+        policyState = initialDecision.updatedState
+        applyLocationDecision(initialDecision)
+        sessionManager.updateState {
+            it.copy(
+                locationTier = mapModeToTier(initialDecision.mode),
+                policyMode = initialDecision.mode,
+                policyIntervalMs = initialDecision.intervalMs,
+                policyReason = initialDecision.reason,
+            )
+        }
         updatePersistentNotification(
             title = "Tracking to ${destination.name}",
             content = "Waiting for GPS fix • Radius ${
                 DistanceCalculator.formatRadiusLabel(destination.radiusMeters)
-            }"
+            }",
         )
     }
 
     private fun startHealthMonitorLoop() {
         healthMonitorJob?.cancel()
-        healthMonitorJob = serviceScope.launch {
-            while (isActive) {
-                val currentState = sessionManager.trackingState.value
-                val warnings = systemHealthMonitor.evaluateTrackingHealth(
-                    trackingState = currentState,
-                    trackingStartedTimestampMs = trackingStartedMs
-                )
-                sessionManager.updateState { it.copy(healthWarnings = warnings) }
+        healthMonitorJob =
+            serviceScope.launch {
+                while (isActive) {
+                    val currentState = sessionManager.trackingState.value
+                    val warnings =
+                        systemHealthMonitor.evaluateTrackingHealth(
+                            trackingState = currentState,
+                            trackingStartedTimestampMs = trackingStartedMs,
+                        )
+                    sessionManager.updateState { it.copy(healthWarnings = warnings) }
 
-                val critical = warnings.firstOrNull { it.severity == HealthSeverity.CRITICAL }
-                val destName = activeDestination?.name ?: "destination"
-                if (critical != null) {
-                    updatePersistentNotification(
-                        title = "Warning: ${critical.title}",
-                        content = "Tracking to $destName needs attention"
-                    )
-                }
+                    val critical = warnings.firstOrNull { it.severity == HealthSeverity.CRITICAL }
+                    val destName = activeDestination?.name ?: "destination"
+                    if (critical != null) {
+                        updatePersistentNotification(
+                            title = "Warning: ${critical.title}",
+                            content = "Tracking to $destName needs attention",
+                        )
+                    }
 
-                val hasGpsLoss = warnings.any {
-                    it.type == HealthIssueType.NO_GPS_FIX_TOO_LONG ||
-                        it.type == HealthIssueType.GPS_DISABLED
-                }
-                if (hasGpsLoss && !gpsLostLogged) {
-                    gpsLostLogged = true
-                    tripRecorder.logEvent(
-                        eventType = TripEventType.GPS_LOST,
-                        batteryPercent = systemHealthMonitor.readBatteryPercent(),
-                        serviceState = currentState.status.name,
-                        note = warnings.firstOrNull {
+                    val hasGpsLoss =
+                        warnings.any {
                             it.type == HealthIssueType.NO_GPS_FIX_TOO_LONG ||
                                 it.type == HealthIssueType.GPS_DISABLED
-                        }?.title.orEmpty()
-                    )
+                        }
+                    if (hasGpsLoss && !gpsLostLogged) {
+                        gpsLostLogged = true
+                        tripRecorder.logEvent(
+                            eventType = TripEventType.GPS_LOST,
+                            batteryPercent = systemHealthMonitor.readBatteryPercent(),
+                            serviceState = currentState.status.name,
+                            note =
+                                warnings.firstOrNull {
+                                    it.type == HealthIssueType.NO_GPS_FIX_TOO_LONG ||
+                                        it.type == HealthIssueType.GPS_DISABLED
+                                }?.title.orEmpty(),
+                        )
+                    }
+                    reEvaluatePolicyFromLastState()
+                    delay(20_000L)
                 }
-                delay(20_000L)
             }
+    }
+
+    private fun reEvaluatePolicyFromLastState() {
+        val destination = activeDestination ?: return
+        if (triggerState.hasFiredFinalAlarm) return
+        val snapshot = sessionManager.trackingState.value
+        val timeSinceLastFixMs =
+            snapshot.lastValidFixTimestampMs?.let { ts ->
+                (System.currentTimeMillis() - ts).coerceAtLeast(0L)
+            } ?: 0L
+        val decision =
+            locationPolicy.evaluate(
+                input =
+                    LocationPolicyInput(
+                        distanceToDestinationMeters = snapshot.remainingDistanceMeters,
+                        selectedRadiusMeters = destination.radiusMeters,
+                        currentSpeedMps = snapshot.speedMps ?: 0f,
+                        detectedActivity = snapshot.detectedActivity,
+                        accuracyMeters = snapshot.accuracyMeters ?: 999f,
+                        timeSinceLastFixMs = timeSinceLastFixMs,
+                    ),
+                state = policyState,
+            )
+        policyState = decision.updatedState
+        applyLocationDecision(decision)
+        sessionManager.updateState {
+            it.copy(
+                locationTier = mapModeToTier(decision.mode),
+                policyMode = decision.mode,
+                policyIntervalMs = decision.intervalMs,
+                policyReason = decision.reason,
+            )
+        }
+    }
+
+    private fun mapModeToTier(mode: DutyCycleMode): LocationPriorityTier {
+        return when (mode) {
+            DutyCycleMode.INITIAL_ACQUISITION,
+            DutyCycleMode.HIGH_PRECISION_APPROACH,
+            DutyCycleMode.STALE_RECOVERY,
+            -> LocationPriorityTier.NEAR_HIGH_ACCURACY
+            DutyCycleMode.BALANCED_MOVING -> LocationPriorityTier.MID_BALANCED
+            DutyCycleMode.RELAXED_FAR_STILL -> LocationPriorityTier.FAR_RELAXED
         }
     }
 
     @SuppressLint("MissingPermission")
-    private fun applyLocationSpec(spec: AdaptiveLocationRequestSpec) {
+    private fun applyLocationDecision(decision: LocationPolicyDecision) {
         if (!hasLocationPermission()) {
             sessionManager.updateState { it.copy(status = TrackingStatus.SIGNAL_WEAK) }
             updatePersistentNotification(
                 title = "Tracking paused",
-                content = "Location permission missing. Tap to grant permission."
+                content = "Location permission missing. Tap to grant permission.",
             )
             return
         }
-        if (currentTier == spec.tier && locationCallback != null) return
+        val unchanged =
+            currentAppliedIntervalMs == decision.intervalMs &&
+                currentAppliedUseHighAccuracy == decision.useHighAccuracy &&
+                locationCallback != null
+        if (unchanged) return
 
-        currentTier = spec.tier
+        currentAppliedIntervalMs = decision.intervalMs
+        currentAppliedUseHighAccuracy = decision.useHighAccuracy
         stopLocationUpdates()
 
-        val priority = if (spec.useHighAccuracy) {
-            Priority.PRIORITY_HIGH_ACCURACY
-        } else {
-            Priority.PRIORITY_BALANCED_POWER_ACCURACY
-        }
+        val priority =
+            if (decision.useHighAccuracy) {
+                Priority.PRIORITY_HIGH_ACCURACY
+            } else {
+                Priority.PRIORITY_BALANCED_POWER_ACCURACY
+            }
 
-        val request = LocationRequest.Builder(priority, spec.intervalMs)
-            .setMinUpdateIntervalMillis(spec.minUpdateIntervalMs)
-            .setWaitForAccurateLocation(false)
-            .build()
+        val request =
+            LocationRequest.Builder(priority, decision.intervalMs)
+                .setMinUpdateIntervalMillis(decision.minUpdateIntervalMs)
+                .setWaitForAccurateLocation(false)
+                .build()
 
-        val callback = object : LocationCallback() {
-            override fun onLocationResult(result: LocationResult) {
-                val location = result.lastLocation ?: return
-                serviceScope.launch {
-                    handleLocationUpdate(location)
+        val callback =
+            object : LocationCallback() {
+                override fun onLocationResult(result: LocationResult) {
+                    val location = result.lastLocation ?: return
+                    serviceScope.launch {
+                        handleLocationUpdate(location)
+                    }
                 }
             }
-        }
         locationCallback = callback
         val looper = handlerThread?.looper ?: mainLooper
         fusedLocationClient.requestLocationUpdates(request, callback, looper)
@@ -269,39 +370,44 @@ class TrackingForegroundService : Service() {
 
     private suspend fun handleLocationUpdate(location: Location) {
         val destination = activeDestination ?: return
-        val fix = LocationFix(
-            latitude = location.latitude,
-            longitude = location.longitude,
-            accuracyMeters = if (location.hasAccuracy()) location.accuracy else 999f,
-            speedMetersPerSecond = if (location.hasSpeed()) location.speed else 0f,
-            timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
-        )
+        val fix =
+            LocationFix(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                accuracyMeters = if (location.hasAccuracy()) location.accuracy else 999f,
+                speedMetersPerSecond = if (location.hasSpeed()) location.speed else 0f,
+                timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis(),
+            )
 
         val settings = settingsRepository.settings.first()
-        val config = TriggerConfig(
-            target = destination.geoPoint,
-            radiusMeters = destination.radiusMeters,
-            enableDoubleRadiusPreWarning = settings.preWarningEnabled
-        )
+        val config =
+            TriggerConfig(
+                target = destination.geoPoint,
+                radiusMeters = destination.radiusMeters,
+                enableDoubleRadiusPreWarning = settings.preWarningEnabled,
+            )
         val evaluation = triggerEngine.evaluate(fix, config, triggerState)
         triggerState = evaluation.updatedState
 
-        val rawDistance = evaluation.distanceMeters ?: DistanceCalculator.haversineDistanceMeters(
-            fix.point,
-            destination.geoPoint
-        )
+        val rawDistance =
+            evaluation.distanceMeters ?: DistanceCalculator.haversineDistanceMeters(
+                fix.point,
+                destination.geoPoint,
+            )
         val batteryPercent = systemHealthMonitor.readBatteryPercent()
-        val triggerSummary = buildString {
-            append("consec=").append(triggerState.consecutiveInRadiusCount)
-            append(";preWarn=").append(triggerState.hasFiredApproachingWarning)
-            append(";fired=").append(triggerState.hasFiredFinalAlarm)
-            evaluation.ignoredReason?.let { append(";ignored=").append(it.name) }
-        }
-        val logServiceState = when {
-            triggerState.hasFiredFinalAlarm -> TrackingStatus.ALARM_TRIGGERED.name
-            triggerState.hasFiredApproachingWarning -> TrackingStatus.APPROACHING.name
-            else -> TrackingStatus.TRACKING.name
-        }
+        val triggerSummary =
+            buildString {
+                append("consec=").append(triggerState.consecutiveInRadiusCount)
+                append(";preWarn=").append(triggerState.hasFiredApproachingWarning)
+                append(";fired=").append(triggerState.hasFiredFinalAlarm)
+                evaluation.ignoredReason?.let { append(";ignored=").append(it.name) }
+            }
+        val logServiceState =
+            when {
+                triggerState.hasFiredFinalAlarm -> TrackingStatus.ALARM_TRIGGERED.name
+                triggerState.hasFiredApproachingWarning -> TrackingStatus.APPROACHING.name
+                else -> TrackingStatus.TRACKING.name
+            }
         tripRecorder.logFix(
             RecordedTripEntry(
                 tripId = 0L,
@@ -315,8 +421,8 @@ class TrackingForegroundService : Service() {
                 batteryPercent = batteryPercent,
                 serviceState = logServiceState,
                 triggerState = triggerSummary,
-                note = evaluation.ignoredReason?.name.orEmpty()
-            )
+                note = evaluation.ignoredReason?.name.orEmpty(),
+            ),
         )
 
         if (evaluation.ignoredReason != null || evaluation.distanceMeters == null) {
@@ -334,29 +440,44 @@ class TrackingForegroundService : Service() {
                 distanceToDestMeters = evaluation.distanceMeters,
                 batteryPercent = batteryPercent,
                 serviceState = logServiceState,
-                triggerState = triggerSummary
+                triggerState = triggerSummary,
             )
         }
 
         if (fix.speedMetersPerSecond > 0f) {
             etaCalculator.recordSpeed(fix.speedMetersPerSecond)
         }
-        val etaSeconds = etaCalculator.estimateEtaSeconds(
-            remainingDistanceMeters = evaluation.distanceMeters,
-            instantaneousSpeedMps = fix.speedMetersPerSecond
-        )
+        val etaSeconds =
+            etaCalculator.estimateEtaSeconds(
+                remainingDistanceMeters = evaluation.distanceMeters,
+                instantaneousSpeedMps = fix.speedMetersPerSecond,
+            )
 
-        val nextSpec = AdaptiveLocationPolicy.specForDistance(
-            remainingDistanceMeters = evaluation.distanceMeters,
-            radiusMeters = destination.radiusMeters
-        )
-        applyLocationSpec(nextSpec)
+        val prevFixTs = sessionManager.trackingState.value.lastValidFixTimestampMs
+        val timeSincePrevFixMs =
+            prevFixTs?.let { prev -> (fix.timestampMs - prev).coerceAtLeast(0L) } ?: 0L
+        val policyDecision =
+            locationPolicy.evaluate(
+                input =
+                    LocationPolicyInput(
+                        distanceToDestinationMeters = evaluation.distanceMeters,
+                        selectedRadiusMeters = destination.radiusMeters,
+                        currentSpeedMps = fix.speedMetersPerSecond,
+                        detectedActivity = sessionManager.trackingState.value.detectedActivity,
+                        accuracyMeters = fix.accuracyMeters,
+                        timeSinceLastFixMs = timeSincePrevFixMs,
+                    ),
+                state = policyState,
+            )
+        policyState = policyDecision.updatedState
+        applyLocationDecision(policyDecision)
 
-        val nextStatus = when {
-            triggerState.hasFiredFinalAlarm -> TrackingStatus.ALARM_TRIGGERED
-            triggerState.hasFiredApproachingWarning -> TrackingStatus.APPROACHING
-            else -> TrackingStatus.TRACKING
-        }
+        val nextStatus =
+            when {
+                triggerState.hasFiredFinalAlarm -> TrackingStatus.ALARM_TRIGGERED
+                triggerState.hasFiredApproachingWarning -> TrackingStatus.APPROACHING
+                else -> TrackingStatus.TRACKING
+            }
 
         sessionManager.updateState {
             it.copy(
@@ -367,12 +488,15 @@ class TrackingForegroundService : Service() {
                 etaSeconds = etaSeconds,
                 accuracyMeters = fix.accuracyMeters,
                 speedMps = fix.speedMetersPerSecond,
-                locationTier = nextSpec.tier,
+                locationTier = mapModeToTier(policyDecision.mode),
+                policyMode = policyDecision.mode,
+                policyIntervalMs = policyDecision.intervalMs,
+                policyReason = policyDecision.reason,
                 status = nextStatus,
                 lastValidFixTimestampMs = fix.timestampMs,
                 consecutiveInRadiusCount = triggerState.consecutiveInRadiusCount,
                 approachingWarningSent = triggerState.hasFiredApproachingWarning,
-                alarmTriggered = triggerState.hasFiredFinalAlarm
+                alarmTriggered = triggerState.hasFiredFinalAlarm,
             )
         }
 
@@ -387,7 +511,7 @@ class TrackingForegroundService : Service() {
                 title = "Tracking to ${destination.name} • $formattedDist left",
                 content = "ETA $etaText • Radius ${
                     DistanceCalculator.formatRadiusLabel(destination.radiusMeters, unit)
-                }"
+                }",
             )
         }
 
@@ -404,12 +528,12 @@ class TrackingForegroundService : Service() {
                     batteryPercent = batteryPercent,
                     serviceState = nextStatus.name,
                     triggerState = triggerSummary,
-                    note = event.reason.name
+                    note = event.reason.name,
                 )
                 alarmDispatcher.dispatchApproachingWarning(
                     destination = destination,
                     distanceMeters = event.distanceMeters,
-                    etaSeconds = event.etaSeconds
+                    etaSeconds = event.etaSeconds,
                 )
             }
             is TriggerEvent.FinalAlarm -> {
@@ -423,20 +547,21 @@ class TrackingForegroundService : Service() {
                     distanceToDestMeters = event.distanceMeters,
                     batteryPercent = batteryPercent,
                     serviceState = nextStatus.name,
-                    triggerState = triggerSummary
+                    triggerState = triggerSummary,
                 )
                 alarmDispatcher.dispatchFinalAlarm(
                     destination = destination,
-                    distanceMeters = event.distanceMeters
+                    distanceMeters = event.distanceMeters,
                 )
                 // Stop rapid GPS polling and backup layers once alarm has fired once for this trip
                 healthMonitorJob?.cancel()
                 stopLocationUpdates()
+                activityRecognitionManager.stopMonitoring()
                 geofenceManager.unregisterBackupGeofence()
                 watchdogScheduler.cancelWatchdog()
                 updatePersistentNotification(
                     title = "Arrived near ${destination.name}!",
-                    content = "$formattedDist away • Wake-up alarm triggered"
+                    content = "$formattedDist away • Wake-up alarm triggered",
                 )
             }
             TriggerEvent.None -> Unit
@@ -445,10 +570,11 @@ class TrackingForegroundService : Service() {
 
     private fun acquireBriefWakeLock() {
         runCatching {
-            val wl = powerManager.newWakeLock(
-                PowerManager.PARTIAL_WAKE_LOCK,
-                "DestinationAlarm::TriggerWakeLock"
-            )
+            val wl =
+                powerManager.newWakeLock(
+                    PowerManager.PARTIAL_WAKE_LOCK,
+                    "DestinationAlarm::TriggerWakeLock",
+                )
             wl.acquire(10_000L)
         }
     }
@@ -456,6 +582,7 @@ class TrackingForegroundService : Service() {
     private fun stopTrackingAndSelf() {
         healthMonitorJob?.cancel()
         stopLocationUpdates()
+        activityRecognitionManager.stopMonitoring()
         geofenceManager.unregisterBackupGeofence()
         watchdogScheduler.cancelWatchdog()
         alarmDispatcher.clearAlerts()
@@ -467,44 +594,55 @@ class TrackingForegroundService : Service() {
         stopSelf()
     }
 
-    private fun startInForeground(title: String, content: String) {
+    private fun startInForeground(
+        title: String,
+        content: String,
+    ) {
         val notification = buildTrackingNotification(title, content)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 TRACKING_NOTIFICATION_ID,
                 notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
             )
         } else {
             startForeground(TRACKING_NOTIFICATION_ID, notification)
         }
     }
 
-    private fun updatePersistentNotification(title: String, content: String) {
+    private fun updatePersistentNotification(
+        title: String,
+        content: String,
+    ) {
         notificationManager.notify(
             TRACKING_NOTIFICATION_ID,
-            buildTrackingNotification(title, content)
+            buildTrackingNotification(title, content),
         )
     }
 
-    private fun buildTrackingNotification(title: String, content: String): Notification {
-        val openAppIntent = PendingIntent.getActivity(
-            this,
-            0,
-            Intent(this, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+    private fun buildTrackingNotification(
+        title: String,
+        content: String,
+    ): Notification {
+        val openAppIntent =
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
-        val cancelIntent = PendingIntent.getService(
-            this,
-            1,
-            Intent(this, TrackingForegroundService::class.java).apply {
-                action = ACTION_STOP
-            },
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val cancelIntent =
+            PendingIntent.getService(
+                this,
+                1,
+                Intent(this, TrackingForegroundService::class.java).apply {
+                    action = ACTION_STOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
 
         return NotificationCompat.Builder(this, TRACKING_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -521,32 +659,36 @@ class TrackingForegroundService : Service() {
     }
 
     private fun ensureTrackingChannel() {
-        val channel = NotificationChannel(
-            TRACKING_CHANNEL_ID,
-            "Active Trip Tracking",
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = "Persistent notification showing distance left to your bus stop"
-            setShowBadge(false)
-        }
+        val channel =
+            NotificationChannel(
+                TRACKING_CHANNEL_ID,
+                "Active Trip Tracking",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = "Persistent notification showing distance left to your bus stop"
+                setShowBadge(false)
+            }
         notificationManager.createNotificationChannel(channel)
     }
 
     private fun hasLocationPermission(): Boolean {
-        val fine = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_FINE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
-        val coarse = ContextCompat.checkSelfPermission(
-            this,
-            Manifest.permission.ACCESS_COARSE_LOCATION
-        ) == PackageManager.PERMISSION_GRANTED
+        val fine =
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
+        val coarse =
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
         return fine || coarse
     }
 
     companion object {
         const val ACTION_START = "com.destinationalarm.app.action.START_TRACKING"
         const val ACTION_STOP = "com.destinationalarm.app.action.STOP_TRACKING"
+        const val ACTION_RE_EVALUATE_POLICY = "com.destinationalarm.app.action.RE_EVALUATE_POLICY"
         const val EXTRA_DESTINATION_ID = "extra_destination_id"
         private const val TRACKING_CHANNEL_ID = "tracking_foreground_channel"
         private const val TRACKING_NOTIFICATION_ID = 2001
