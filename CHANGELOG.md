@@ -1,25 +1,27 @@
 # Changelog
 
-All notable changes to **NearBy Alert (`DestinationAlarm`)** will be documented in this file.
+All notable changes to **NearBy Alert** (`com.destinationalarm.app`) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-### Changed
-- Updated `README.md` with explicit multi-module architecture (`:app`, `:shared`, `:wear`), optional feature isolation, code-accurate privacy/network disclosures, CI badge, and latest Kover & unit test counts.
-- Replaced all unmeasured battery drain estimates in `README.md` and `TESTING.md` with **Not yet measured** and step-by-step `adb shell dumpsys batterystats` measurement instructions, removing `< 5% / hour` claims from headings.
-- Updated `TESTING.md` to accurately document the real `MockLocationTripTest` end-to-end instrumentation scenarios (`TrackingForegroundService` arrival trigger + `WatchdogRecoveryHelper` mid-trip restart) and current unit test suites.
+- Pending physical device field rides, Play Console declarations review, and GitHub Actions workflow push (requires `workflow` OAuth scope).
 
-### Added
-- `images/` folder containing clearly marked screenshot placeholders (`screenshot_home.png`, `screenshot_picker.png`, `screenshot_tracking.png`, `screenshot_alarm.png`, `screenshot_settings.png`), demo animation placeholder (`demo.gif`), and [images/README.md](images/README.md).
+## [1.0.0-rc1] - 2026-12-15
+### Changed
+- Standardized fallback project naming across Gradle (`settings.gradle.kts` `NearByAlert`, `app/build.gradle.kts` `"NearBy Alert"`, `wear` `"NearBy Alert Watch"`) while keeping permanent `applicationId = "com.destinationalarm.app"`.
+- Tightened optional gradual alarm volume ramp in `AlarmEscalationPolicy` from `15 s` to at most **`5 s`** (`RAMP_DURATION_SECONDS = 5L`, optional via Settings toggle; starts immediately at target volume when off).
+- Physically removed synthesized placeholder `.wav` clips from `src/main/res/raw/` into `app/src/debug/res/raw/` behind a `VoiceFallbackPlayer` interface (`DebugVoiceFallbackPlayer` in debug, `NoOpVoiceFallbackPlayer` in release builds), verified `0` `.wav` files bundled inside `app-release.apk`.
+- Updated `README.md`, `TESTING.md`, `DECISIONS.md`, and Play compliance docs to replace every battery drain estimate with **Not yet measured** + measurement procedure, update `MockLocationTripTest` docs, add `images/` placeholders, and update latest unit test (`81`) & Kover (`20.6%` overall / `93.7%` core logic) metrics.
+- Bumped `:app` and `:wear` versions to `versionCode = 2`, `versionName = "1.0.0-rc1"`.
 
 ## [1.0.0] - 2026-12-15
 ### Added
 - **Core Route-Independent Bus Stop Alarm**: Swappable `MapProvider` (OpenStreetMap default, build-flagged Google Maps), cached rate-limited `GeocodingProvider` + offline Dhaka bus hubs, preset (`1 km`, `500 m`, `300 m`, `100 m`, `10 m`) and custom (`10 m–20 km`) radius picker with `< 100 m` accuracy advisory.
 - **Background Reliability & Trigger Engine**: `TrackingForegroundService` (`foregroundServiceType="location"`), pure Kotlin `AlarmTriggerEngine` (Haversine distance, `100 m` accuracy filter, 2-fix confirmation, speed-aware early warning, single-fire guarantee), `BackupGeofencePolicy` (`max(radius, 150 m)` boost on `< 100 m`), WorkManager/AlarmManager watchdog, boot recovery notification, and health warnings.
-- **Lock-Screen Wake-Up Alarm**: Full-screen `AlarmActivity` + `AlarmPlaybackService` (`USAGE_ALARM` audio stream, 15 s gradual ramp, 60 s escalation, 1-min snooze) + optional Bangla (`bn-BD`) / English `TextToSpeech` spoken distance cues (`NumberToBanglaFormatter`, `VoiceAnnouncementScheduler`, debug-only raw fallback).
+- **Lock-Screen Wake-Up Alarm**: Full-screen `AlarmActivity` + `AlarmPlaybackService` (`USAGE_ALARM` audio stream, 60 s full escalation, 1-min snooze) + optional Bangla (`bn-BD`) / English `TextToSpeech` spoken distance cues (`NumberToBanglaFormatter`, `VoiceAnnouncementScheduler`).
 - **Activity-Aware GPS Duty Cycling (`LocationPolicy`)**: Speed/distance/activity transition policy with `100 km/h` `2x`-margin safety ceiling, traffic `STILL` protection, asymmetric hysteresis, and optional `ACTIVITY_RECOGNITION` permission rationale.
 - **Optional Crowd-Sourced Dhaka Bus Stops**: Opt-in Supabase + PostGIS backend (`OkHttpSupabaseStopService`, anonymous auth, RLS, `StopDeduplicator`, `CommunityStopSyncWorker` offline Room queue) that runs 100% offline with zero data sent when disabled.
 - **Optional Wear OS Companion & Quick-Access Surfaces**: `:shared` Wear Data Layer protocol + `:wear` wrist haptics app, Jetpack Glance `NearByGlanceWidget`, `TripQuickSettingsTileService` (`unlockAndRun`), and top-3 launcher shortcuts sharing `TripControlUseCase`.
-- **Non-Technical UX, Bilingual Guide & Release Hosting**: Plain-language English + বাংলা UI copy, built-in `UserGuideScreen`, 6-brand **Keep It Working** OEM reliability guide, bilingual GitHub Pages website (`gh-pages`), signed release APK (`v1.0.0`), debug-only `TripRecorder` + `tools/report.py`, and dual Kover coverage reporting (`koverCoreLogicReport`).
+- **Non-Technical UX, Bilingual Guide & Release Hosting**: Plain-language English + বাংলা UI copy, built-in `UserGuideScreen`, 6-brand **Keep It Working** OEM reliability guide, bilingual GitHub Pages website (`gh-pages`), debug-only `TripRecorder` + `tools/report.py`, and dual Kover coverage reporting (`koverCoreLogicReport`).

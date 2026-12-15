@@ -13,15 +13,17 @@ Use the text below when completing **App Content → Sensitive Permissions** and
 > During 1–8 hour bus journeys, users turn off their screen to sleep or switch to other apps. Without background location access (`ACCESS_BACKGROUND_LOCATION`), Play Services backup geofencing cannot operate if the operating system or OEM battery manager suspends the app, and active trips cannot be reliably restored or monitored after device Doze or reboot.
 
 ### Prominent In-App Disclosure (Implemented in `OnboardingScreen`)
-Before launching the system `ACCESS_BACKGROUND_LOCATION` prompt, the app shows an explicit modal disclosure dialog (`onboarding_bg_disclosure_body`):
-> *"NearBy Alert collects location data in the background to monitor your distance to your chosen bus stop and trigger your wake-up alarm even when the screen is off, the phone is in your pocket, or the app is not open on screen. All location data stays strictly on your device and is never shared or uploaded."*
+Before launching the system `ACCESS_BACKGROUND_LOCATION` prompt, the app shows an explicit modal disclosure dialog (`onboarding_bg_disclosure_body`, or `onboarding_bg_disclosure_body_with_community` when Community Stops is enabled & configured):
+> *"NearBy Alert collects precise and background location data ONLY while a bus trip alarm is active, so it can monitor distance to your chosen stop and trigger your wake-up alarm even when the screen is off, the phone is in your pocket, or the app is not open on screen. All location tracking data stays strictly on your device and is never shared or uploaded."*
+
+*(For exact Community Stops disclosure text and complete Play Console form answers, see [docs/release/POLICY_DECLARATIONS.md](release/POLICY_DECLARATIONS.md).)*
 
 ### Video Demonstration Checklist for Play Review
 Record a short screen-recording (< 60s) showing:
-1. Launching the app and viewing the **Reliability Setup** prominent disclosure for Background Location.
+1. Launching the app and viewing **Quick Phone Setup** prominent disclosure for Background Location.
 2. Granting **While using the app** → **Allow all the time**.
-3. Picking a destination on the map, choosing a radius (`500 m`), and tapping **Set Destination Alarm**.
-4. Locking the screen / navigating to home screen while the persistent **"Tracking to <Stop> • X km left"** notification remains visible.
+3. Picking a destination on the map, choosing a radius (`500 m`), and tapping **Confirm**.
+4. Locking the screen / navigating to home screen while the persistent notification displays remaining distance.
 5. Simulating arrival so the full-screen wake-up alarm appears.
 
 ---
@@ -47,12 +49,7 @@ Record a short screen-recording (< 60s) showing:
 
 ---
 
-## 5. Google Play Data Safety Form Answers
+## 5. Google Play Data Safety Summary (See `docs/release/DATA_SAFETY.md` for Full Mode A / Mode B Tables)
 
-| Question | Answer |
-| :--- | :--- |
-| Does your app collect or share any of the required user data types? | **No** |
-| Is all of the user data collected by your app encrypted in transit? | **N/A (No user data is collected or transmitted to a developer backend)** |
-| Do you provide a way for users to request that their data is deleted? | **N/A (All saved stops/settings are stored strictly on-device in Room/DataStore)** |
-| Location (Approximate / Precise) | **Not collected, not shared** — processed ephemerally on-device solely to compute distance to the user's selected stop. |
-| Analytics, Advertising, Crash Reporting SDKs | **None** |
+- **When `SUPABASE_URL` is blank (offline-only release build)**: **No** backend data collected or shared (`OkHttpSupabaseStopService.isConfigured() == false`, zero analytics/ads SDKs; OSM map tile & place search requests contain no user identifiers).
+- **When `SUPABASE_URL` & `SUPABASE_ANON_KEY` are configured (Community Stops enabled by default, toggleable OFF in Settings)**: Collects only optional user-contributed bus stops (`name_en`, `name_bn`, pinned coordinates, `+1/-1` votes, report reason), coarse bounding-box sync regions, and a random passwordless Anonymous Auth UUID — **never** live trip GPS history, email, phone, or device identifiers. See [docs/release/DATA_SAFETY.md](release/DATA_SAFETY.md).

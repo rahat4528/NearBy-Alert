@@ -11,12 +11,13 @@ data class EscalationSnapshot(
 
 /**
  * Pure Kotlin alarm escalation and snooze rules:
- * - Optional gradual ramp over [RAMP_DURATION_SECONDS] (15 s) from 30% up to configured volume.
+ * - Optional gradual ramp over [RAMP_DURATION_SECONDS] (5 s max) from 30% up to configured volume.
+ *   When disabled, starts immediately at configured volume.
  * - After [ESCALATION_THRESHOLD_SECONDS] (60 s) without user dismissal/snooze,
  *   escalates to 100% volume and continuous high-intensity vibration.
  */
 object AlarmEscalationPolicy {
-    const val RAMP_DURATION_SECONDS = 15L
+    const val RAMP_DURATION_SECONDS = 5L
     const val ESCALATION_THRESHOLD_SECONDS = 60L
     const val SNOOZE_DURATION_MS = 60_000L
     private const val MIN_RAMP_RATIO = 0.30f

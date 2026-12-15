@@ -1,6 +1,6 @@
-# Release Checklist — v1.0.0 (`NearBy Alert / DestinationAlarm`)
+# Release Checklist — v1.0.0-rc1 (NearBy Alert)
 
-Complete every check before tagging `v1.0.0` (`git tag v1.0.0 && git push origin v1.0.0`).
+Complete every check before tagging a public Play production release (`git tag v1.0.0`).
 
 ---
 
@@ -19,7 +19,7 @@ Complete every check before tagging `v1.0.0` (`git tag v1.0.0 && git push origin
 
 ## 3. Spoken Voice & Localization QA
 - [ ] Native Bangla speaker reviewed spoken resources in `app/src/main/res/values-bn/strings.xml` (`voice_spoken_threshold_bn`, `voice_spoken_arrival_bn`, `voice_spoken_preview_bn`).
-- [ ] Placeholder WAV files under `app/src/main/res/raw/` replaced with native studio recordings matching `docs/VOICE_ASSETS.md` filenames (`[ ] Verify recordings or note placeholder status`).
+- [ ] Native studio recordings supplied into `app/src/main/res/raw/` if offline raw audio fallback is desired in release (placeholder clips remain isolated in `app/src/debug/res/raw/` and are absent from release builds; see `docs/VOICE_ASSETS.md`).
 - [ ] All 5 voice/audio checks in `docs/VOICE_ASSETS.md` completed on device (missing `bn-BD` TTS fallback, Silent/DND `USAGE_ALARM`, Bluetooth headset routing, phone call interruption, locked-screen process survival).
 
 ## 4. Physical Device Reliability, Battery & Offline QA

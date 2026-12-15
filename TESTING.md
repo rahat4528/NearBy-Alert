@@ -10,13 +10,13 @@
 ```bash
 ./gradlew testDebugUnitTest :shared:testDebugUnitTest
 ```
-Covers (`79` unit tests total: `74` in `:app`, `5` in `:shared`):
+Covers (`81` unit tests total: `76` in `:app`, `5` in `:shared`):
 - **Core Trigger, Distance & Duty-Cycling (`:app`)**:
   - `DistanceCalculatorTest`: Haversine straight-line distance accuracy, radius clamping (`10 m–20 km`), coordinate/unit formatting.
   - `AlarmTriggerEngineTest`: accuracy filtering (`<= 0` or `> 100 m`), 2-consecutive-fix confirmation, streak reset on exit, speed-aware early warning (`speed * 60 s > radius`), once-per-trip firing, invalid coordinate rejection.
   - `BackupGeofencePolicyTest`: enforces `max(selectedRadius, 150 m)` geofence registration and suppresses direct geofence arrival triggers when `< 100 m`.
   - `LocationPolicyTest` & `SimulatedPolicyCsvReplayTest`: activity-aware (`IN_VEHICLE`, `STILL`, `WALKING`, `ON_BICYCLE`) and speed/distance intervals, `100 km/h` `2x`-margin safety ceiling property checks, hysteresis, and recorded trip CSV replay.
-  - `AdaptiveLocationPolicyTest`, `EtaCalculatorTest`, `AlarmEscalationPolicyTest`, `TrackingHealthEvaluatorTest`, `SimulatedBusTripIntegrationTest`.
+  - `AlarmEscalationPolicyTest` (`<= 5 s` optional gradual ramp, instant target volume when disabled, `60 s` full escalation), `DestinationEntityContractTest`, `AdaptiveLocationPolicyTest`, `EtaCalculatorTest`, `TrackingHealthEvaluatorTest`, `SimulatedBusTripIntegrationTest`.
 - **Voice, Quick Access, Community Stops & Field Recorder (`:app`)**:
   - `NumberToBanglaFormatterTest` & `VoiceAnnouncementSchedulerTest`: Bangla numeral/word conversion (`১০০`, `৫০০`, `১ কিলোমিটার`, `দেড় কিলোমিটার`) and non-repeating threshold scheduling.
   - `TripControlUseCaseTest` & `GlanceWidgetStateMapperTest`: shared start/cancel state transitions, permission/GPS checks, and widget state mapping.

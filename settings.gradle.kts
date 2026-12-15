@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "DestinationAlarm"
+rootProject.name = "NearByAlert"
 include(":app")
 include(":shared")
 include(":wear")

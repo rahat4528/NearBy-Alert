@@ -1,4 +1,4 @@
-# Technical Interview Preparation — NearBy Alert (`DestinationAlarm`)
+# Technical Interview Preparation — NearBy Alert
 
 Grounded strictly in the actual codebase (`app/`, `supabase/`, `docs/`, and `tools/`).
 
@@ -25,7 +25,7 @@ No—by design, `STILL` **never** stops tracking. In `LocationPolicy.kt`, `STILL
 Android TTS engines handle raw ASCII/Unicode digits inconsistently across Bangla (`bn-BD`) voices and miss colloquial distance expressions like **`দেড় কিলোমিটার`** (`1.5 km`) or **`আড়াই কিলোমিটার`** (`2.5 km`). Converting integers through an explicit `0..99` cardinal table (`BANGLA_0_TO_99`) and unit rules makes spoken output natural, unambiguous, and unit-tested (`NumberToBanglaFormatterTest`) independent of the TTS binary.
 
 ### 7. What happens if `TextToSpeech` fails, has no `bn-BD` voice pack offline, or gets interrupted by a phone call?
-- Missing `bn-BD` voice data is detected in `AlarmVoicePlayer` (`TextToSpeech.LANG_MISSING_DATA`), surfaces an `ACTION_INSTALL_TTS_DATA` prompt in Settings, and skips spoken playback cleanly in release builds (placeholder `res/raw/voice_*.wav` chimes are `BuildConfig.DEBUG`-only until studio Bangla recordings replace them).
+- Missing `bn-BD` voice data is detected in `AlarmVoicePlayer` (`TextToSpeech.LANG_MISSING_DATA`), surfaces an `ACTION_INSTALL_TTS_DATA` prompt in Settings, and skips spoken playback cleanly in release builds (`NoOpVoiceFallbackPlayer` with zero placeholder audio clips packaged in release; `DebugVoiceFallbackPlayer` uses `src/debug/res/raw/` in debug).
 - Because `AlarmPlaybackService` starts its siren and `VibrationEffect` unconditionally, voice failure can never prevent wake-up.
 - On incoming/active phone calls (`AUDIOFOCUS_LOSS_TRANSIENT`), `AlarmVoicePlayer.stopSpeaking()` cancels voice playback and `AlarmPlaybackService` gently attenuates loop siren volume (`0.15x`) without crashing, keeping vibration and the lock-screen UI running.
 

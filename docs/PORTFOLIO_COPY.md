@@ -1,4 +1,4 @@
-# Portfolio, Resume & LinkedIn Copy — NearBy Alert (`DestinationAlarm`)
+# Portfolio, Resume & LinkedIn Copy — NearBy Alert
 
 > **Verification rule**: All empirical metrics below carry `[MEASURE ME]` until measured via `docs/FIELD_TEST_PROTOCOL.md` and `docs/BATTERY_BENCHMARK.md`. Zero statistics or user counts are fabricated.
 
@@ -21,7 +21,7 @@ Designed and built a production-focused Kotlin + Jetpack Compose Android applica
 Because network coverage drops on highways and budget Xiaomi, Oppo, Vivo, Realme, and Infinix devices aggressively terminate background apps, NearBy Alert puts **reliability and zero-internet execution first**. Every location fix is validated through a pure Kotlin domain layer (`AlarmTriggerEngine`, `LocationPolicy`) decoupled from Android framework APIs, backed independently by Play Services Geofencing, WorkManager/AlarmManager watchdogs, and honest failure banners. When enabled by the user, an optional Supabase (Postgres + PostGIS + Row Level Security + passwordless Anonymous Auth) layer allows commuters to share bilingual English/Bangla bus stops offline-first without exposing personal travel trajectories.
 
 ### Highlights
-- **Zero-dependency pure Kotlin core** (`79 unit tests` passing in Gradle across `:app` and `:shared`, `93.7%` Kover line coverage across `domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder` vs `20.6%` overall `:app`, including a 1,500-trial randomized safety-invariant property test verifying worst-case `100 km/h x 2` braking margins across any radius).
+- **Zero-dependency pure Kotlin core** (`79 unit tests` passing in Gradle across `:app` and `:shared`, `93.7%` Kover line coverage across `domain/tracking`, `domain/util`, `domain/voice`, `domain/recorder` vs `20.2%` overall `:app`, including a 1,500-trial randomized safety-invariant property test verifying worst-case `100 km/h x 2` braking margins across any radius).
 - **Resilient lock-screen alerting** over `AudioAttributes.USAGE_ALARM` with gradual escalation, vibration, full-screen intent UI, call-interruption focus handling, and spoken Bangla (`bn-BD`) distance phrases (`NumberToBanglaFormatter` + Android TTS).
 - **Debug-isolated field instrumentation** (`src/debug` `RoomTripRecorder` + `tools/report.py`) generating CSV/GPX exports and `matplotlib` analysis charts without adding overhead or `FileProvider` exposure to release APKs.
 
@@ -41,7 +41,7 @@ Because network coverage drops on highways and budget Xiaomi, Oppo, Vivo, Realme
 
 Most navigation apps assume two things that aren't true on Dhaka buses: that you have stable mobile data, and that your bus follows the route on the map.
 
-I built **NearBy Alert (`DestinationAlarm`)**—an open-source, offline-first Android GPS stop alarm in Kotlin & Jetpack Compose built for sleeping intercity passengers and daily commuters.
+I built **NearBy Alert** (`com.destinationalarm.app`)—an open-source, offline-first Android GPS stop alarm in Kotlin & Jetpack Compose built for sleeping intercity passengers and daily commuters.
 
 What went into making it reliable in real conditions:
 - **Route-independent pure Kotlin triggers**: Haversine straight-line distance, `100 m` accuracy filtering against urban cell jumps, double-fix confirmation, and speed lookahead (`speed * 60 s`) for fast highway coaches.

@@ -1,4 +1,4 @@
-# NearBy Alert (`DestinationAlarm`)
+# NearBy Alert
 
 [![Android CI](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml/badge.svg)](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml)
 [![Website & Easy Guide](https://img.shields.io/badge/Website-Live%20Guide%20%26%20Demo-0EA5E9?logo=githubpages&logoColor=white)](https://rahat4528.github.io/NearBy-Alert/)
@@ -88,7 +88,7 @@ Built with **MVVM + Clean Architecture** across **3 Gradle modules**, strictly s
 - **Optional / Toggleable Modules** (zero impact on core reliability when absent, denied, or disabled):
   - **Google Maps / Places (`ENABLE_GOOGLE_MAPS`)**: Build-flagged alternative behind `MapProvider` / `GeocodingProvider`; defaults cleanly to OSMDroid + offline hubs.
   - **Community Bus Stops (`settings.communityStopsEnabled`)**: Room cache + background `CommunityStopSyncWorker` (`UNMETERED` + battery-not-low constraints) to optional Supabase/PostGIS RPCs.
-  - **Spoken Bangla & English Voice (`AlarmVoicePlayer`)**: Optional Android `TextToSpeech` (`bn-BD` / `en-US`) with `NumberToBanglaFormatter` + `VoiceAnnouncementScheduler`. Bundled `res/raw/voice_*.wav` clips are synthesized placeholders restricted to `BuildConfig.DEBUG` and disabled in release builds ([docs/VOICE_ASSETS.md](docs/VOICE_ASSETS.md)).
+  - **Spoken Bangla & English Voice (`AlarmVoicePlayer`)**: Optional Android `TextToSpeech` (`bn-BD` / `en-US`) with `NumberToBanglaFormatter` + `VoiceAnnouncementScheduler`. Synthesized placeholder `.wav` clips live only in `app/src/debug/res/raw/` (`DebugVoiceFallbackPlayer`), while release builds bind `NoOpVoiceFallbackPlayer` with zero placeholder audio clips packaged ([docs/VOICE_ASSETS.md](docs/VOICE_ASSETS.md)).
   - **Activity Recognition (`ACTIVITY_RECOGNITION`)**: Optional permission checked by `ActivityRecognitionManager`; falls back to speed/distance polling if declined.
   - **Wear OS Companion (`WearBridge`)**: `CapabilityClient` check mirrors `APPROACHING` / `ARRIVED` / distance only if a paired Wear device is reachable, failing silently after short retry.
   - **Quick-Access Surfaces**: Jetpack Glance `NearByGlanceWidget`, `TripQuickSettingsTileService` (`unlockAndRun`), and top-3 launcher shortcuts sharing `TripControlUseCase`.
@@ -109,7 +109,7 @@ Built with **MVVM + Clean Architecture** across **3 Gradle modules**, strictly s
 | **Maps & Geocoding** | Swappable `MapProvider` (OSMDroid `6.1.20` default, optional Google Maps SDK), cached OSM Nominatim (`1,100 ms` throttle) + offline Dhaka presets |
 | **Persistence & Background** | Room (`2.6.1`), Preferences DataStore (`1.1.1`), WorkManager (`2.10.0`), AlarmManager, Jetpack Glance |
 | **Optional Community Backend** | Supabase (PostgreSQL + PostGIS + `pg_trgm` + Row Level Security + Anonymous Auth), OkHttp (`4.12.0`) |
-| **Speech & Audio** | Android `TextToSpeech` (`bn-BD` / `en-US`), `AudioAttributes.USAGE_ALARM`, `MediaPlayer` + `VibrationEffect` (debug-only `res/raw` placeholders disabled in release) |
+| **Speech & Audio** | Android `TextToSpeech` (`bn-BD` / `en-US`), `AudioAttributes.USAGE_ALARM`, `MediaPlayer` + `VibrationEffect` (debug-only raw placeholders isolated from release) |
 | **Quality & Tooling** | JUnit4, MockK, Google Truth, Turbine, Coroutines Test, ktlint (`12.1.2`), Kover (`0.9.1`), Android Lint, Python (`tools/report.py`) |
 
 ---
@@ -142,9 +142,9 @@ python -m unittest discover -s tools -p "test_*.py" -v
 
 | Check / Benchmark | Latest Observed Result | Procedure / Evidence |
 | :--- | :--- | :--- |
-| **Automated JVM Unit Tests** | **79 passing** (`74` in `:app`, `5` in `:shared`; `0` skipped, `0` failures, `0` errors) | `./gradlew testDebugUnitTest :shared:testDebugUnitTest` |
-| **Code Quality & Builds** | **`ktlintCheck`, `lintDebug`, `lintVitalRelease`, `assembleDebug`, `assembleRelease` green** | Signed APK `4.8 MB` (`4,999,954` bytes) built locally |
-| **Kover Coverage (Overall `:app`)** | **`20.2%` line** (`1743/8622`), **`18.5%` branch** (`514/2777`) | `./gradlew koverXmlReport` (excludes generated Hilt/Room/`R`/`BuildConfig` classes) |
+| **Automated JVM Unit Tests** | **81 passing** (`76` in `:app`, `5` in `:shared`; `0` skipped, `0` failures, `0` errors) | `./gradlew testDebugUnitTest :shared:testDebugUnitTest` |
+| **Code Quality & Builds** | **`ktlintCheck`, `lintDebug`, `lintVitalRelease`, `assembleDebug`, `assembleRelease`, `bundleRelease` green** | Signed `1.0.0-rc1` APK (`4.7 MB`, `0` placeholder `.wav` files bundled) |
+| **Kover Coverage (Overall `:app`)** | **`20.6%` line** (`1778/8636`), **`18.9%` branch** (`514/2725`) | `./gradlew koverXmlReport` (excludes generated Hilt/Room/`R`/`BuildConfig` classes) |
 | **Kover Coverage (Core Logic)** | **`93.7%` line** (`725/774`), **`85.4%` branch** (`276/323`) | `./gradlew koverCoreLogicReport` (`domain/tracking` `93.0%`, `domain/util` `95.7%`, `domain/voice` `96.3%`, `domain/recorder` `92.1%`) |
 | **Instrumented E2E (`MockLocationTripTest`)** | **Not yet run on device/emulator** (compiles cleanly via `compileDebugAndroidTestKotlin`) | See [TESTING.md](TESTING.md) |
 | **Battery Drain (`% / hr`, Fixed vs. Adaptive)** | **Not yet measured** | Run `adb shell dumpsys batterystats --reset` before a 1-hr+ screen-off trip, then extract `adb shell dumpsys batterystats --charged com.destinationalarm.app` per [TESTING.md](TESTING.md#6-battery-usage-measurement-procedure) and [docs/BATTERY_BENCHMARK.md](docs/BATTERY_BENCHMARK.md) |

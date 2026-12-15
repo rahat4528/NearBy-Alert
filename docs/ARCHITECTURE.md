@@ -1,6 +1,6 @@
-# Architecture — NearBy Alert (`DestinationAlarm`)
+# Architecture — NearBy Alert
 
-NearBy Alert spans 3 Gradle modules (`:app`, `:shared`, `:wear`) built around strict unidirectional dependencies so **all mathematical, trigger, duty-cycling, deduplication, Wear protocol, and Bangla formatting logic lives in pure Kotlin** (`app/.../domain/` and `:shared`) with zero Android framework imports, enabling fast JVM verification alongside isolated hardware/OS reliability layers.
+NearBy Alert (`com.destinationalarm.app`) spans 3 Gradle modules (`:app`, `:shared`, `:wear`) built around strict unidirectional dependencies so **all mathematical, trigger, duty-cycling, deduplication, Wear protocol, and Bangla formatting logic lives in pure Kotlin** (`app/.../domain/` and `:shared`) with zero Android framework imports, enabling fast JVM verification alongside isolated hardware/OS reliability layers.
 
 ---
 
@@ -19,7 +19,7 @@ flowchart TB
     subgraph Service["Android Runtime & Reliability Layer"]
         TrackSvc["TrackingForegroundService"]
         AlarmSvc["AlarmPlaybackService"]
-        VoicePlay["AlarmVoicePlayer (TTS + debug-only res/raw placeholders)"]
+        VoicePlay["AlarmVoicePlayer (TTS + NoOp in release / debug res/raw)"]
         GeoMgr["GeofenceManager & GeofenceReceiver"]
         Watchdog["TrackingWatchdogWorker + BootReceiver"]
         ActRec["ActivityRecognitionManager & Receiver"]
@@ -177,7 +177,7 @@ flowchart TB
     Revive -- "Yes" --> Layer1
     Revive -- "Blocked (Android 12+ BG limit)" --> HonestAlert["Post Tap-to-Resume Notification + Red Home Banner"]
 
-    Layer1 -->|"2 consecutive in-radius fixes"| Wake["AlarmPlaybackService (USAGE_ALARM, 15s ramp -> 60s escalation, Vibration, Voice, Lock-Screen Activity)"]
+    Layer1 -->|"2 consecutive in-radius fixes"| Wake["AlarmPlaybackService (USAGE_ALARM, optional <=5s ramp -> 60s escalation, Vibration, Voice, Lock-Screen Activity)"]
     Layer2 -->|"Backup trigger if FGS stalled"| Wake
 ```
 

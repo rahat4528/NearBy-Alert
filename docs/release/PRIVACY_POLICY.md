@@ -1,6 +1,6 @@
-# Privacy Policy — NearBy Alert (`DestinationAlarm`)
+# Privacy Policy — NearBy Alert
 
-**Effective Date:** December 11, 2026  
+**Effective Date:** December 15, 2026  
 **Package ID:** `com.destinationalarm.app`  
 **Contact Email:** `[INSERT_SUPPORT_EMAIL]`  
 

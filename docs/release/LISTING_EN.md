@@ -10,7 +10,7 @@ Verify character limits directly inside Play Console (`[VERIFY IN CONSOLE]`).
 | :--- | :---: | :--- |
 | **`NearBy Alert: Bus Stop Alarm`** | 29 chars | Recommended: brandable + immediate utility |
 | `NearBy Alert — Stop Alarm` | 25 chars | Clean spacing with em-dash |
-| `DestinationAlarm: Bus WakeUp` | 28 chars | Matches working project title |
+| `NearBy Alert` | 12 chars | Matches in-app launcher title |
 
 ---
 
@@ -47,7 +47,7 @@ PRIVACY & SAFETY
 
 ---
 
-## 4. What's New (`v1.0.0`)
+## 4. What's New (`v1.0.0-rc1`)
 
 ```text
 Initial v1.0.0 release of NearBy Alert:

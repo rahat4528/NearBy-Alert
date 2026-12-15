@@ -1,6 +1,6 @@
-# Privacy, Data Model & Threat Model — NearBy Alert (DestinationAlarm)
+# Privacy, Data Model & Threat Model — NearBy Alert
 
-NearBy Alert is **privacy-first and offline-first**: its core wake-up alarm works without internet access, without user accounts, and without ever transmitting your travel history. Enabling the **Community Dhaka Bus Stops** feature is **strictly optional** and can be turned completely off at any time in **Settings**.
+NearBy Alert (`com.destinationalarm.app`) is **privacy-first and offline-first**: its core wake-up alarm works without internet access, without user accounts, and without ever transmitting your travel history. Enabling the **Community Dhaka Bus Stops** feature is **strictly optional** and can be turned completely off at any time in **Settings** (when Supabase keys are omitted at build time, community sync is completely inert).
 
 ---
 
