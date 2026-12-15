@@ -44,5 +44,5 @@
 ## 4. Blocking Conditions Before Public Google Play Launch
 1. Execute **`docs/MY_TODO.md`** physical-phone tests (offline locked-screen rides on at least 3 OEM devices including Xiaomi/Oppo/Vivo/Infinix, Doze/reboot tests, `MockLocationTripTest`, Quick Access widget/tile, Wear pairing if shipping `:wear`, and `dumpsys batterystats` measurements).
 2. Replace temporary local keystore with your permanent **Google Play Upload Keystore** (`keystore.properties`), replace `[INSERT_SUPPORT_EMAIL]` in privacy docs, and deploy live privacy URL (`https://rahat4528.github.io/NearBy-Alert/privacy.html` already hosted via `gh-pages`).
-3. Capture 8 real screenshots + demo GIF for `images/` and screen-recorded Play Console justification videos (`ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE_LOCATION`).
+3. Capture 8 real screenshots + demo GIF for `docs/images/` (`docs/CAPTURE_GUIDE.md`, `docs/DEMO_SHOTLIST.md`), export `docs/play-assets/*.svg` PNGs, and record Play Console justification videos (`ACCESS_BACKGROUND_LOCATION`, `FOREGROUND_SERVICE_LOCATION`).
 4. Authorize `gh auth refresh -h github.com -s workflow` and push `.github/workflows/` so GitHub Actions CI runs green on PR #8 & `main`.

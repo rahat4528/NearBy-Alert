@@ -6,7 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-- Pending physical device field rides, Play Console declarations review, and GitHub Actions workflow push (requires `workflow` OAuth scope).
+- Pending physical device captures (`docs/images/*`), field rides, Play Console declarations review, and GitHub Actions workflow push (`workflow` OAuth scope).
+- Added repeatable real-device media capture kit (`docs/CAPTURE_GUIDE.md`, `docs/DEMO_SHOTLIST.md`, `scripts/adb-demo-mode.*`, `scripts/capture-screenshots.*`, `scripts/record-screen.*`, `scripts/convert-media.*`, `scripts/stage-demo-route.*`) and editable Play Store SVG templates under `docs/play-assets/`, removing synthetic placeholder PNGs/GIFs.
 
 ## [1.0.0-rc1] - 2026-12-15
 ### Changed

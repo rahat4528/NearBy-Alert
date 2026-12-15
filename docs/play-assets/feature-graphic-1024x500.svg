@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+  <!-- Editable Google Play Feature Graphic (1024x500). Export to 24-bit PNG or JPEG (no alpha, <= 15 MB). Keep main elements inside 64px safe margin. -->
+  <defs>
+    <linearGradient id="heroBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07111A" />
+      <stop offset="55%" stop-color="#0D2C54" />
+      <stop offset="100%" stop-color="#0D47A1" />
+    </linearGradient>
+    <radialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#22C55E" stop-opacity="0.32" />
+      <stop offset="100%" stop-color="#22C55E" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1024" height="500" fill="url(#heroBg)" />
+  <!-- Subtle coordinate grid -->
+  <g stroke="#FFFFFF" stroke-opacity="0.05" stroke-width="1">
+    <line x1="0" y1="100" x2="1024" y2="100" />
+    <line x1="0" y1="200" x2="1024" y2="200" />
+    <line x1="0" y1="300" x2="1024" y2="300" />
+    <line x1="0" y1="400" x2="1024" y2="400" />
+    <line x1="160" y1="0" x2="160" y2="500" />
+    <line x1="320" y1="0" x2="320" y2="500" />
+    <line x1="480" y1="0" x2="480" y2="500" />
+    <line x1="640" y1="0" x2="640" y2="500" />
+    <line x1="800" y1="0" x2="800" y2="500" />
+  </g>
+
+  <!-- Left: Wake-up radius rings + Amber Stop Pin -->
+  <circle cx="220" cy="250" r="170" fill="url(#ringGlow)" />
+  <circle cx="220" cy="250" r="145" fill="none" stroke="#22C55E" stroke-opacity="0.45" stroke-width="3" stroke-dasharray="10 8" />
+  <circle cx="220" cy="250" r="95" fill="#22C55E" fill-opacity="0.12" stroke="#22C55E" stroke-width="3" />
+  <g transform="translate(118, 128) scale(1.88)">
+    <path fill="#FFB300" d="M54,22C39.64,22 28,33.64 28,48c0,19.5 26,42 26,42s26,-22.5 26,-42C80,33.64 68.36,22 54,22zM54,57c-4.97,0 -9,-4.03 -9,-9s4.03,-9 9,-9s9,4.03 9,9S58.97,57 54,57z" />
+  </g>
+
+  <!-- Right: Typography inside safe margins (>= 64px) -->
+  <g font-family="Segoe UI, Roboto, Arial, sans-serif">
+    <rect x="415" y="102" width="286" height="36" rx="18" fill="#22C55E" fill-opacity="0.18" stroke="#22C55E" stroke-opacity="0.6" />
+    <text x="435" y="126" font-size="16" font-weight="700" fill="#4ADE80" letter-spacing="0.5">OFFLINE • SILENT MODE READY</text>
+
+    <text x="415" y="212" font-size="72" font-weight="800" fill="#FFFFFF" letter-spacing="-1">NearBy Alert</text>
+    <text x="415" y="262" font-size="28" font-weight="600" fill="#E2E8F0">Offline Bus Stop Wake-Up Alarm</text>
+    <text x="415" y="308" font-size="22" font-weight="500" fill="#94A3B8">Works on any route • Lock-screen alarm • English &amp; Bangla</text>
+
+    <!-- Preset chips -->
+    <g transform="translate(415, 344)">
+      <rect x="0" y="0" width="90" height="38" rx="10" fill="#FFFFFF" fill-opacity="0.1" stroke="#38BDF8" stroke-opacity="0.4" />
+      <text x="45" y="25" text-anchor="middle" font-size="17" font-weight="700" fill="#E0F2FE">1 km</text>
+      <rect x="104" y="0" width="98" height="38" rx="10" fill="#FFB300" />
+      <text x="153" y="25" text-anchor="middle" font-size="17" font-weight="800" fill="#07111A">500 m</text>
+      <rect x="216" y="0" width="98" height="38" rx="10" fill="#FFFFFF" fill-opacity="0.1" stroke="#38BDF8" stroke-opacity="0.4" />
+      <text x="265" y="25" text-anchor="middle" font-size="17" font-weight="700" fill="#E0F2FE">300 m</text>
+      <rect x="328" y="0" width="98" height="38" rx="10" fill="#FFFFFF" fill-opacity="0.1" stroke="#38BDF8" stroke-opacity="0.4" />
+      <text x="377" y="25" text-anchor="middle" font-size="17" font-weight="700" fill="#E0F2FE">100 m</text>
+    </g>
+  </g>
+</svg>

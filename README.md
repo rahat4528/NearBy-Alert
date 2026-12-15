@@ -29,19 +29,24 @@ On highways into Dhaka and crowded local buses across the city, a conductor ofte
 
 ---
 
-## Demo & Screenshots (`images/` Placeholders)
+## Demo & Screenshots (Real Device Captures in `docs/images/`)
 
-> **All files currently in [`images/`](images/README.md) are clearly labeled placeholders** so the layout renders cleanly until real phone screenshots and screen recordings are captured following [docs/release/SCREENSHOT_PLAN.md](docs/release/SCREENSHOT_PLAN.md) and [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+> **No mockups or synthetic screens.** Every media asset under [`docs/images/`](docs/images/README.md) is captured directly from a real Android device or emulator using [`docs/CAPTURE_GUIDE.md`](docs/CAPTURE_GUIDE.md). Where mock GPS (`Lockito` or `adb emu geo fix`) was used for desk staging, the demo explicitly notes **"Simulated route"**.
 
-![Demo GIF Placeholder](images/demo.gif)
+### Demo (Simulated Route)
+![NearBy Alert simulated route demo — picks destination in 3 taps, tracks offline with screen locked in Airplane Mode, and wakes user over the lock screen](docs/images/demo.gif)  
+*Simulated route (staged with mock GPS) following [`docs/DEMO_SHOTLIST.md`](docs/DEMO_SHOTLIST.md) and [`docs/CAPTURE_GUIDE.md`](docs/CAPTURE_GUIDE.md).*
 
-| Screen | What It Does | Preview (Placeholder) |
-| :--- | :--- | :---: |
-| **1. Home (3-Tap Entry)** | Big **Set Destination** button, honest **Alarm Active / Paused** status card, 3-step guide + **How to Use**, 1-tap Favorites & Recent stops, **Test Alarm** | ![Home Screen Placeholder](images/screenshot_home.png) |
-| **2. Map, Search & Radius Picker** | Free **OpenStreetMap** (`OsmMapProvider`) or build-flagged Google Maps, cached search (offline hubs + Nominatim + optional community stops), pin drop, `10 m–20 km` circle (`< 100 m` accuracy notice) | ![Map Picker Placeholder](images/screenshot_picker.png) |
-| **3. Active Tracking & Health Status** | Live straight-line map overlay, remaining distance, smoothed ETA, speed & accuracy pills, live duty-cycle badge (`LocationPolicy`), and health warnings (`GPS off`, `Battery < 15%`, `2+ min stale fix`) | ![Live Tracking Placeholder](images/screenshot_tracking.png) |
-| **4. Lock-Screen Wake-Up Alarm** | Full-screen `AlarmActivity` over lock screen, `USAGE_ALARM` siren + escalating vibration, optional spoken Bangla cue, big **I'm Awake / Stop Alarm** and **Snooze 1 min** buttons | ![Lock-Screen Alarm Placeholder](images/screenshot_alarm.png) |
-| **5. Setup, OEM Help & Settings** | Background-location disclosure, 6-brand **Keep It Working** guide, English/বাংলা toggle, Voice, Community DB opt-in, Smartwatch toggle, and **How to Use Guide** | ![Settings & OEM Help Placeholder](images/screenshot_settings.png) |
+| # | Screen | What It Shows | Real Capture (`docs/images/`) |
+| :-: | :--- | :--- | :---: |
+| **1** | **Home** | Set Destination button, active/paused card, Favorites, 3-step guide card | ![NearBy Alert home screen showing Set Destination button, saved favorites, and 3-step beginner guide](docs/images/01-home.png) |
+| **2** | **Pick Destination** | Free OpenStreetMap view centered on Dhaka, stop search, dropped pin | ![NearBy Alert map destination picker showing Dhaka bus stop search and pin drop](docs/images/02-pick-destination.png) |
+| **3** | **Radius Picker** | Wake-up radius circle, `1 km`–`10 m` presets, slider & `< 100 m` accuracy notice | ![NearBy Alert radius selector showing wake-up circle on map and preset chips](docs/images/03-radius.png) |
+| **4** | **Active Tracking** | Live straight-line connector, distance left, adaptive policy badge | ![NearBy Alert active trip screen tracking straight-line distance offline with live status badge](docs/images/04-tracking.png) |
+| **5** | **Lock-Screen Alarm** | Full-screen `AlarmActivity` over lock screen with **I'm Awake / Stop Alarm** and **Snooze 1 min** | ![NearBy Alert full-screen wake-up alarm ringing over lock screen with Stop and Snooze 1 min buttons](docs/images/05-lock-screen-alarm.png) |
+| **6** | **Ready Check & OEM Setup** | Quick Phone Setup permissions & **Keep It Working** OEM battery survival guide | ![NearBy Alert permission readiness checklist and 6-brand phone battery reliability guide](docs/images/06-ready-check.png) |
+| **7** | **Settings (বাংলা)** | Full Bangla interface, spoken Bangla voice controls, and `<= 5 s` optional alarm ramp | ![NearBy Alert settings screen in Bangla showing spoken voice options and optional 5 second alarm ramp](docs/images/07-settings-bangla.png) |
+| **8** | **Dark Mode** | High-contrast dark theme for comfortable reading on night bus rides | ![NearBy Alert dark mode screen designed for comfortable readability on night buses](docs/images/08-dark-mode.png) |
 
 ---
 
@@ -157,7 +162,7 @@ python -m unittest discover -s tools -p "test_*.py" -v
 - [Architecture & Mermaid Diagrams](docs/ARCHITECTURE.md) | [Decision Log](DECISIONS.md) | [ADRs](docs/decisions/README.md)
 - [Testing Guide & Battery Measurement Procedure](TESTING.md) | [Battery Benchmark Protocol](docs/BATTERY_BENCHMARK.md) | [Field-Test Protocol](docs/FIELD_TEST_PROTOCOL.md)
 - [Privacy & Threat Model](docs/PRIVACY.md) | [Play Store Release Docs](docs/release/RELEASE_CHECKLIST.md) | [Voice Assets](docs/VOICE_ASSETS.md)
-- [Case Study](docs/CASE_STUDY.md) | [90s Demo Script](docs/DEMO_SCRIPT.md) | [Contributing](CONTRIBUTING.md) | [Changelog](CHANGELOG.md)
+- [Case Study](docs/CASE_STUDY.md) | [Capture Guide](docs/CAPTURE_GUIDE.md) | [Demo Shot List](docs/DEMO_SHOTLIST.md) | [Release Signing Guide](docs/SIGNING.md) | [Contributing](CONTRIBUTING.md) | [Changelog](CHANGELOG.md)
 
 ## License
 

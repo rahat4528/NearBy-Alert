@@ -1,28 +1,37 @@
-# Google Play Listing Graphics & Screenshot Plan
+# Google Play Store Asset Checklist & Storyboard (`docs/release/SCREENSHOT_PLAN.md`)
 
-Do **not** fabricate mock screenshots for Play Store. Capture all 8 screenshots from real debug/release builds on an Android phone (Android 14/15 recommended) at clean resolution matching the exact specs below. Verify current Play Console file limits (`[VERIFY IN CONSOLE]`).
-
----
-
-## 1. Graphic Asset Specifications
-
-| Asset | Exact Dimensions | Format / Requirements | Checklist |
-| :--- | :--- | :--- | :---: |
-| **App Icon** | **`512 x 512 px`** | 32-bit PNG (with alpha), max 1,024 KB; must align visually with `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` adaptive icon (`ic_launcher_foreground` + `ic_launcher_background`); verify circular, squircle, and rounded-square crops cleanly. | `[ ] Exported & checked` |
-| **Feature Graphic** | **`1024 x 500 px`** | JPEG or 24-bit PNG (no alpha); keep core typography/logo inside centered safe margin (at least 64 px padding from edges); headline *"Never Miss Your Dhaka Bus Stop — Even Offline"*. | `[ ] Exported` |
-| **Phone Screenshots (8 max)** | **`1080 x 2400 px`** or **`1080 x 1920 px`** (9:16 – 20:9, min side >= 320 px, max <= 3840 px) | JPEG or 24-bit PNG (no alpha); clear legibility at thumbnail scale; keep framing clean without cluttering system status bar warnings. | `[ ] Captured all 8` |
+Capture every screenshot and video clip directly from real debug/release builds running on Android hardware or a clean emulator—never fabricate UI mockups. Confirm current Play Console format/size caps directly inside Google Play Console (`[VERIFY IN CONSOLE]`).
 
 ---
 
-## 2. Ordered 8-Screenshot Storyboard (Real Builds Only)
+## 1. Play Console Store Graphic Checklist
 
-| # | Screen / Topic | Exact Scene to Capture | English Overlay Caption | বাংলা ক্যাপশন | Captured? |
+| Asset | Required Size & Count | Format & Size Limit `[VERIFY IN CONSOLE]` | Editable Source / Where Stored | Done? |
+| :--- | :--- | :--- | :--- | :---: |
+| **App Icon** | **`512 x 512 px`** (`1` required) | **32-bit PNG** (with alpha), max **`1,024 KB`**; matches `ic_launcher` (`#0D47A1` bg + `#FFB300` pin) | Editable SVG: [`docs/play-assets/app-icon-512x512.svg`](../play-assets/app-icon-512x512.svg) (export PNG outside Git or alongside assets) | `[ ]` |
+| **Feature Graphic** | **`1024 x 500 px`** (`1` required) | **JPEG or 24-bit PNG** (no alpha), max **`15 MB`**; keep logo/text >= `64 px` inside edges | Editable SVG: [`docs/play-assets/feature-graphic-1024x500.svg`](../play-assets/feature-graphic-1024x500.svg) | `[ ]` |
+| **Phone Screenshots** | **At least `2`**, plan uses **`8`** (`1080x2400` or `1080x1920`, aspect ratio <= `2:1`) | **JPEG or 24-bit PNG** (no alpha), min dimension `320 px`, max dimension `3840 px`, max **`8 MB` each** | Captured via [`scripts/capture-screenshots.sh`](../../scripts/capture-screenshots.sh) / [`.ps1`](../../scripts/capture-screenshots.ps1) into [`docs/images/`](../images/README.md) | `[ ]` |
+| **Promo Video *(Optional)*** | `1` **YouTube URL** (public or unlisted, ads disabled, non-monetized `[VERIFY IN CONSOLE]`) | `60–90 s` MP4 uploaded to YouTube (recorded w/ alarm audio using [`docs/DEMO_SHOTLIST.md`](../DEMO_SHOTLIST.md); note `"Simulated route"` if mock GPS used) | [`scripts/convert-media.sh`](../../scripts/convert-media.sh) / [`.ps1`](../../scripts/convert-media.ps1) -> `docs/images/demo-promo.mp4` | `[ ]` |
+
+### Exporting the Editable SVG Templates (`512x512` & `1024x500`) to PNG
+Open either `.svg` in **Inkscape**, **Figma**, or **Chrome/Edge** and export at exact canvas size, or run Inkscape CLI:
+```bash
+inkscape docs/play-assets/app-icon-512x512.svg --export-type=png --export-width=512 --export-height=512 --export-filename=app-icon-512x512.png
+inkscape docs/play-assets/feature-graphic-1024x500.svg --export-type=png --export-width=1024 --export-height=500 --export-filename=feature-graphic-1024x500.png
+```
+*(If exporting `feature-graphic-1024x500.png` as 24-bit PNG with no alpha, verify your export tool strips alpha channel or exports JPEG `[VERIFY IN CONSOLE]`.)*
+
+---
+
+## 2. Ordered 8-Screenshot Mapping (`docs/images/*`, Real Captures Only)
+
+| # | Target Filename (`docs/images/`) | Real Screen / State to Capture | English Overlay Caption | বাংলা ক্যাপশন | Captured? |
 | :-: | :--- | :--- | :--- | :--- | :---: |
-| **1** | **Hero Hook (Lock-Screen / Home Overview)** | **HomeScreen** or framed **Lock-Screen Wake-Up Alert** with active Farmgate alarm ready | **Wake up before your stop — on ANY bus route** | **যেকোনো বাস রুটেই স্টপ আসার আগে জেগে উঠুন** | `[ ]` |
-| **2** | **3-Tap Map & Search Picker** | **DestinationPickerScreen** showing OpenStreetMap centered on Dhaka with search dropdown + Community / Offline stop badges | **Find stops or tap any pin on free maps** | **ম্যাপে খুঁজুন বা পিন বসিয়ে গন্তব্য ঠিক করুন** | `[ ]` |
-| **3** | **Radius Circle Control** | Map bottom sheet showing `500 m` circle overlay, `1 km / 500 m / 300 m / 100 m / 10 m` presets & slider | **Set 10 m to 20 km radius on the map** | **১০ মিটার থেকে ২০ কিমি পর্যন্ত ব্যাসার্ধ ঠিক করুন** | `[ ]` |
-| **4** | **Lock-Screen Wake-Up Alarm** | **AlarmActivity** pulsing over PIN/lock screen with oversized **I'm Awake / Stop Alarm** and **Snooze 1 min** buttons | **Rings loud & wakes lock screen — even in Silent Mode** | **সাইলেন্ট মোডেও লক স্ক্রিনে জোরালো অ্যালার্ম** | `[ ]` |
-| **5** | **Offline Proof (Airplane Mode)** | **ActiveTrackingScreen** with Airplane Mode icon visible in status bar, Haversine straight-line distance & adaptive `LocationPolicy` pill | **Works 100% offline — detours never break tracking** | **ইন্টারনেট ছাড়াও চলে — রুট বদলালেও চিন্তা নেই** | `[ ]` |
-| **6** | **Bangla Voice & Settings** | **SettingsScreen** switched to **বাংলা** showing Voice Announcements (`বাংলা bn-BD`, speech rate, threshold chips) | **Spoken Bangla distance & arrival cues** | **বাংলায় দূরত্ব ও পৌঁছানোর ভয়েস ঘোষণা** | `[ ]` |
-| **7** | **OEM Battery Survival Guide** | **OemHelpScreen (Keep It Working)** showing Xiaomi / Oppo / Vivo / Realme / Samsung / Infinix checklist | **Built-in anti-kill guide for budget phones** | **Xiaomi/Oppo/Vivo ফোনে অ্যালার্ম সচল রাখার গাইড** | `[ ]` |
-| **8** | **Privacy & Optional Community Stops** | **Onboarding Background Location Disclosure** + **Suggest this stop** / Privacy settings switch | **Your GPS stays on your device — zero ads** | **আপনার লোকেশন ফোনেই থাকে — কোনো বিজ্ঞাপন নেই** | `[ ]` |
+| **1** | `01-home.png` | `HomeScreen`: big **Set Destination**, saved Favorites (`Home`, `Office`), 3-step How It Works card | **Set a bus stop alarm in 3 taps** | **মাত্র ৩ ট্যাপে বাস স্টপ অ্যালার্ম** | `[ ]` |
+| **2** | `02-pick-destination.png` | `DestinationPickerScreen`: OpenStreetMap centered on Dhaka with search dropdown + dropped pin | **Search stops or drop any pin on free maps** | **ম্যাপে খুঁজুন বা পিন বসিয়ে গন্তব্য ঠিক করুন** | `[ ]` |
+| **3** | `03-radius.png` | Bottom sheet expanded showing `500 m` circle, preset chips (`1 km .. 10 m`), and Confirm button | **Pick a 10 m to 20 km wake-up circle** | **১০ মিটার থেকে ২০ কিমি অ্যালার্ম দূরত্ব** | `[ ]` |
+| **4** | `04-tracking.png` | `ActiveTrackingScreen`: straight-line route overlay, distance remaining, status pill *(plus Airplane Mode icon if offline shot)* | **Works 100% offline — any bus route** | **ইন্টারনেট ছাড়াই চলে — রুট বদলালেও চিন্তা নেই** | `[ ]` |
+| **5** | `05-lock-screen-alarm.png` | `AlarmActivity` ringing over lock screen with **I'm Awake / Stop Alarm** and **Snooze 1 min** | **Wakes you over lock screen — even on Silent** | **সাইলেন্ট মোডেও লক স্ক্রিনে জোরালো অ্যালার্ম** | `[ ]` |
+| **6** | `06-ready-check.png` | `OnboardingScreen` or `OemHelpScreen` (*Keep It Working* Xiaomi/Oppo/Vivo/Samsung toggles) | **Quick Phone Setup & anti-kill guide** | **সহজ ফোন সেটআপ ও ব্যাটারি নিরাপত্তা গাইড** | `[ ]` |
+| **7** | `07-settings-bangla.png` | `SettingsScreen` switched to **বাংলা (Bangla)** showing Voice & Alarm controls | **Bangla & English UI + spoken alerts** | **সম্পূর্ণ বাংলা ইন্টারফেস ও ভয়েস ঘোষণা** | `[ ]` |
+| **8** | `08-dark-mode.png` | `HomeScreen` or `ActiveTrackingScreen` in Dark Mode for night rides | **High-contrast Dark Mode for night buses** | **রাতের যাত্রায় চোখের আরামদায়ক ডার্ক মোড** | `[ ]` |

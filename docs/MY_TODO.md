@@ -64,9 +64,22 @@ Because GitHub OAuth requires the `workflow` scope to push `.github/workflows/*.
 
 ---
 
-## 5. Capture Real Screenshots, Demo GIF & Review Videos
-1. Follow [`docs/release/SCREENSHOT_PLAN.md`](release/SCREENSHOT_PLAN.md) to replace all placeholder PNGs in [`images/`](../images/README.md), and [`docs/DEMO_SCRIPT.md`](DEMO_SCRIPT.md) to replace `images/demo.gif`.
-2. Record Unlisted YouTube demo videos per [`docs/release/VIDEO_SCRIPTS.md`](release/VIDEO_SCRIPTS.md) for Google Play review (`ACCESS_BACKGROUND_LOCATION` disclosure + locked-screen ring + `FOREGROUND_SERVICE_LOCATION` ongoing notification).
+## 5. Capture Real Screenshots, Demo GIF & Play Store Graphics
+*(No mockups — use real screenshots & recordings only. See [`docs/CAPTURE_GUIDE.md`](CAPTURE_GUIDE.md) and [`docs/DEMO_SHOTLIST.md`](DEMO_SHOTLIST.md).)*
+1. Connect a phone (`adb devices`) and enable clean SystemUI Demo Mode (clock `09:00`, battery `100%`, hidden notifications):
+   ```powershell
+   .\scripts\adb-demo-mode.ps1 on
+   .\scripts\capture-screenshots.ps1
+   .\scripts\adb-demo-mode.ps1 off
+   ```
+   Saves `01-home.png` through `08-dark-mode.png` directly into `docs/images/`.
+2. Stage a **simulated route** (zero changes to production builds) & record the 60–90s video WITH sound using your phone's built-in screen recorder (*Media + Mic*) or a 2nd phone filming the speaker, then pull and convert:
+   ```powershell
+   .\scripts\stage-demo-route.ps1 phone-lockito   # follow Lockito prompts; run reset-mock afterward!
+   .\scripts\record-screen.ps1 -SecondsLimit 85 -OutMp4 raw-capture.mp4   # video-only adb alternative (<= 180s)
+   .\scripts\convert-media.ps1 raw-capture.mp4 docs/images
+   ```
+   Remember: label any mock-GPS recording as **"Simulated route"**, convert editable [`docs/play-assets/app-icon-512x512.svg`](play-assets/app-icon-512x512.svg) & [`docs/play-assets/feature-graphic-1024x500.svg`](play-assets/feature-graphic-1024x500.svg) to PNG per [`docs/release/SCREENSHOT_PLAN.md`](release/SCREENSHOT_PLAN.md), and record Play review permission videos per [`docs/release/VIDEO_SCRIPTS.md`](release/VIDEO_SCRIPTS.md).
 
 ---
 
