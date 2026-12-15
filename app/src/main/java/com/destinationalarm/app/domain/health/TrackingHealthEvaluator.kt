@@ -70,7 +70,9 @@ object TrackingHealthEvaluator {
                     type = HealthIssueType.BACKGROUND_LOCATION_MISSING,
                     severity = HealthSeverity.WARNING,
                     title = "Background location not set to Always",
-                    message = "Allow \"All the time\" location so backup geofences work if killed.",
+                    message =
+                        "Allow \"All the time\" location so your wake-up backup keeps working " +
+                            "if your phone closes the app.",
                 )
         }
 
@@ -79,9 +81,10 @@ object TrackingHealthEvaluator {
                 HealthWarning(
                     type = HealthIssueType.FULL_SCREEN_INTENT_MISSING,
                     severity = HealthSeverity.WARNING,
-                    title = "Lock-screen pop-up disabled",
+                    title = "Full-screen alarm pop-up is off",
                     message =
-                        "Notification alarm still rings, but enable Full-Screen Intent to wake your lock screen.",
+                        "Sound will still ring, but turn on full-screen alerts in settings " +
+                            "so Stop appears on the lock screen.",
                 )
         }
 

@@ -1,12 +1,24 @@
 # NearBy Alert (`DestinationAlarm`)
 
-[![Android CI](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml/badge.svg)](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml)
-[![Coverage (Kover)](https://img.shields.io/badge/coverage-Kover_XML_in_CI-blue)](https://github.com/rahat4528/NearBy-Alert/actions/workflows/ci.yml)
+[![Website & Easy Guide](https://img.shields.io/badge/Website-Live%20Guide%20%26%20Demo-0EA5E9?logo=githubpages&logoColor=white)](https://rahat4528.github.io/NearBy-Alert/)
+[![Download Android APK](https://img.shields.io/badge/Download%20APK-v1.0.0%20(4.8MB)-22C55E?logo=android&logoColor=white)](https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Android API](https://img.shields.io/badge/minSdk-26-orange.svg)](app/build.gradle.kts)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0.21-purple.svg)](gradle/libs.versions.toml)
 
 **A route-independent, offline-first GPS wake-up alarm built to keep sleeping and distracted bus passengers in Dhaka from missing their stop.**
+
+[Live Website & Guide (EN / বাংলা)](https://rahat4528.github.io/NearBy-Alert/) • [Direct APK Download (v1.0.0)](https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk) • [GitHub Releases](https://github.com/rahat4528/NearBy-Alert/releases/tag/v1.0.0)
+
+---
+
+## Direct App Install & APK Download
+
+> **No coding or setup required for passengers.** Download directly on any Android 8.0+ phone and follow the built-in **How to Use** guide inside the app.
+
+1. **Download the APK**: [**NearBy-Alert-v1.0.0.apk (4.8 MB)**](https://github.com/rahat4528/NearBy-Alert/releases/latest/download/NearBy-Alert-v1.0.0.apk) (or visit [**GitHub Release v1.0.0**](https://github.com/rahat4528/NearBy-Alert/releases/tag/v1.0.0) with `SHA-256: 48d91472750b231a4ce7cb3f20b9346e9ae1fbac362732d235cb79d50969dad1`).
+2. **Tap & Install**: Open the downloaded APK on your phone, allow *"Install unknown apps"* for your browser if prompted once, and tap **Install**.
+3. **3-Tap Ride Setup**: Open NearBy Alert -> tap **Set Destination** (or save Home/Office) -> choose **500 m / 1 km** -> lock your screen and rest. Also open **How to Use** & **Keep It Working** inside the app if you use Xiaomi, Oppo, Vivo, Realme, or Samsung.
 
 ---
 
@@ -128,8 +140,8 @@ All empirical field rides and on-device battery runs are marked `[MEASURE ME]` u
 
 | Check / Artifact | Measured Result | Protocol / Evidence |
 | :--- | :--- | :--- |
-| **Automated JVM Suite** | **79 unit tests passing** (`74` in `:app`, `5` in `:shared`; `0 skipped`, `0 failures`, `0 errors`), `ktlintCheck` + `lintDebug` + `assembleDebug` + `assembleRelease` green | Latest local Gradle run on `hardening-2` |
-| **Kover Coverage (Overall `:app`)** | **`20.6%` line** (`1743/8475`), **`18.6%` branch** (`514/2757`) | All non-generated classes across `ui/`, `service/`, `data/`, `quickaccess/`, `debug/`, and `domain/` (excludes Hilt/Room/`R`/`BuildConfig` generated code only) |
+| **Automated JVM Suite** | **79 unit tests passing** (`74` in `:app`, `5` in `:shared`; `0` skipped, `0 failures`, `0 errors`), `ktlintCheck` + `lintDebug` + `assembleDebug` + `assembleRelease` green | Latest local Gradle run on `main` |
+| **Kover Coverage (Overall `:app`)** | **`20.2%` line** (`1743/8622`), **`18.5%` branch** (`514/2777`) | All non-generated classes across `ui/`, `service/`, `data/`, `quickaccess/`, `debug/`, and `domain/` (excludes Hilt/Room/`R`/`BuildConfig` generated code only) |
 | **Kover Coverage (Core Logic)** | **`93.7%` line** (`725/774`), **`85.4%` branch** (`276/323`) | `./gradlew koverCoreLogicReport` aggregating `domain/tracking` (`93.0%`), `domain/util` (`95.7%`), `domain/voice` (`96.3%`), and `domain/recorder` (`92.1%`) |
 | **Instrumented E2E (`MockLocationTripTest`)** | `[UNVERIFIED ON DEVICE]` (compiles cleanly via `:app:compileDebugAndroidTestKotlin`) | Drives real `TrackingForegroundService` + `WatchdogRecoveryHelper` (`docs/TESTING_CHECKLIST.md`) |
 | **Fixed vs. Adaptive Battery Drain (`%/hr`)** | `[MEASURE ME]` | [docs/BATTERY_BENCHMARK.md](docs/BATTERY_BENCHMARK.md) |

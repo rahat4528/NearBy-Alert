@@ -15,6 +15,7 @@ import com.destinationalarm.app.domain.model.AppLanguage
 import com.destinationalarm.app.domain.recorder.TripLogScreenProvider
 import com.destinationalarm.app.service.TrackingForegroundService
 import com.destinationalarm.app.ui.help.OemHelpScreen
+import com.destinationalarm.app.ui.help.UserGuideScreen
 import com.destinationalarm.app.ui.home.HomeScreen
 import com.destinationalarm.app.ui.home.HomeViewModel
 import com.destinationalarm.app.ui.onboarding.OnboardingScreen
@@ -33,6 +34,7 @@ object Routes {
     const val ACTIVE_TRACKING = "tracking"
     const val SETTINGS = "settings"
     const val OEM_HELP = "oem_help"
+    const val USER_GUIDE = "user_guide"
     const val TRIP_LOG = "trip_log"
 
     fun pickerRoute(destinationId: Long? = null): String =
@@ -98,6 +100,7 @@ fun DestinationAlarmNavHost(
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
                 onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
+                onOpenUserGuide = { navController.navigate(Routes.USER_GUIDE) },
             )
         }
 
@@ -146,6 +149,7 @@ fun DestinationAlarmNavHost(
                 onNavigateBack = { navController.popBackStack() },
                 onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
                 onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
+                onOpenUserGuide = { navController.navigate(Routes.USER_GUIDE) },
                 onOpenTripLog =
                     if (tripLogScreenProvider?.isAvailable == true) {
                         { navController.navigate(Routes.TRIP_LOG) }
@@ -168,6 +172,14 @@ fun DestinationAlarmNavHost(
                     onNavigateBack = { navController.popBackStack() },
                 )
             }
+        }
+
+        composable(Routes.USER_GUIDE) {
+            UserGuideScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenOemHelp = { navController.navigate(Routes.OEM_HELP) },
+                onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
+            )
         }
     }
 }

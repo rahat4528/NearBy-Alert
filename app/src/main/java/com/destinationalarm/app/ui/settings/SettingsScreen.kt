@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.DirectionsBus
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PhoneAndroid
@@ -80,6 +81,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onOpenOnboarding: () -> Unit,
     onOpenOemHelp: () -> Unit,
+    onOpenUserGuide: () -> Unit,
     onOpenTripLog: (() -> Unit)? = null,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -530,6 +532,15 @@ fun SettingsScreen(
 
             item {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_reliability)) {
+                    Button(
+                        onClick = onOpenUserGuide,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(Icons.Default.Info, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_user_guide))
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
                     SettingsToggleRow(
                         title = stringResource(R.string.settings_wear_title),
                         subtitle = stringResource(R.string.settings_wear_sub),

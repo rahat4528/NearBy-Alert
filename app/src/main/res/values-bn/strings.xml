@@ -5,9 +5,9 @@
     <string name="home_set_destination_sub">ম্যাপে ট্যাপ করুন বা ঢাকার স্টপ খুঁজুন</string>
     <string name="home_no_active_alarm">কোনো সক্রিয় অ্যালার্ম নেই</string>
     <string name="home_no_active_alarm_sub">অ্যালার্ম দিতে উপরে গন্তব্য নির্বাচন করুন।</string>
-    <string name="home_live_tracking_badge">লাইভ ট্র্যাকিং • %1$s</string>
-    <string name="home_tracking_stopped_badge">ট্র্যাকিং বন্ধ আছে • চালু করতে ট্যাপ করুন</string>
-    <string name="home_remaining_summary">বাকি: %1$s • সম্ভাব্য সময় %2$s</string>
+    <string name="home_live_tracking_badge">অ্যালার্ম চালু • %1$s</string>
+    <string name="home_tracking_stopped_badge">অ্যালার্ম থেমে আছে • চালু করতে ট্যাপ করুন</string>
+    <string name="home_remaining_summary">বাকি: %1$s • প্রায় %2$s</string>
     <string name="home_live_map">লাইভ ম্যাপ</string>
     <string name="home_resume_trip">পুনরায় চালু করুন</string>
     <string name="home_edit_stop">পরিবর্তন</string>
@@ -16,7 +16,7 @@
     <string name="home_no_favorites">কোনো প্রিয় স্টপ সংরক্ষিত নেই</string>
     <string name="home_no_favorites_sub">বাড়ি, অফিস বা ভার্সিটি সেভ করুন ১ ট্যাপে চালু করতে।</string>
     <string name="home_recent">সাম্প্রতিক স্টপ</string>
-    <string name="home_arm_alarm">চালু করুন</string>
+    <string name="home_arm_alarm">অ্যালার্ম চালু</string>
     <string name="home_radius_prefix">দূরত্ব: %1$s</string>
     <string name="home_units_auto">একক: অটো (মি/কিমি)</string>
     <string name="home_units_meters">একক: মিটার</string>
@@ -51,14 +51,14 @@
     <string name="tracking_status_approaching">স্টপের কাছাকাছি</string>
     <string name="tracking_status_triggered">অ্যালার্ম বেজে উঠেছে</string>
     <string name="tracking_status_weak">জিপিএস সিগন্যাল দুর্বল</string>
-    <string name="tracking_status_near">হাই প্রিসিশন (১.৫ সে.)</string>
+    <string name="tracking_status_near">একদম কাছাকাছি</string>
     <string name="tracking_status_mid">ট্র্যাকিং (১০ সে.)</string>
-    <string name="tracking_status_far">ব্যাটারি সেভার (৩০ সে.)</string>
-    <string name="tracking_status_policy_initial">জিপিএস খুঁজছে (%1$s)</string>
-    <string name="tracking_status_policy_high">হাই প্রিসিশন (%1$s)</string>
-    <string name="tracking_status_policy_recovery">সিগন্যাল রিকভারি (%1$s)</string>
-    <string name="tracking_status_policy_balanced">অ্যাডাপ্টিভ (%1$s)</string>
-    <string name="tracking_status_policy_still">জ্যাম/স্থির সেভার (%1$s)</string>
+    <string name="tracking_status_far">পথে আছেন • ব্যাটারি সেভ মোড</string>
+    <string name="tracking_status_policy_initial">অবস্থান খুঁজছে (%1$s)</string>
+    <string name="tracking_status_policy_high">কাছাকাছি • লাইভ (%1$s)</string>
+    <string name="tracking_status_policy_recovery">জিপিএস আবার খুঁজছে (%1$s)</string>
+    <string name="tracking_status_policy_balanced">পথে আছেন (%1$s)</string>
+    <string name="tracking_status_policy_still">জ্যামে স্থির • ব্যাটারি বাঁচছে (%1$s)</string>
     <string name="tracking_status_with_activity">%1$s • %2$s</string>
     <string name="tracking_activity_in_vehicle">যানবাহনে</string>
     <string name="tracking_activity_still">স্থির</string>
@@ -67,7 +67,7 @@
     <string name="tracking_status_starting">শুরু হচ্ছে…</string>
     <string name="tracking_distance_left">বাকি দূরত্ব</string>
     <string name="tracking_waiting_gps">জিপিএস সিগন্যালের অপেক্ষায়…</string>
-    <string name="tracking_eta_label">সম্ভাব্য সময়</string>
+    <string name="tracking_eta_label">আনুমানিক সময়</string>
     <string name="tracking_bus_speed">বাসের গতি</string>
     <string name="tracking_gps_accuracy">জিপিএস নির্ভুলতা</string>
     <string name="tracking_cancel">ট্র্যাকিং বাতিল করুন</string>
@@ -87,24 +87,24 @@
     <string name="alarm_snooze_button">১ মিনিট স্নুজ</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_title">নির্ভরযোগ্যতা সেটআপ</string>
-    <string name="onboarding_subtitle">স্ক্রিন বন্ধ থাকলেও যেন অ্যালার্ম ঠিকমতো বাজে তার জন্য অনুমতিগুলো দিন।</string>
-    <string name="onboarding_perm_fine_title">১. সঠিক লোকেশন (GPS)</string>
-    <string name="onboarding_perm_fine_desc">বাস রুট বদলালেও সঠিক স্টপ শনাক্ত করতে সাহায্য করে।</string>
-    <string name="onboarding_perm_bg_title">২. ব্যাকগ্রাউন্ড লোকেশন (সর্বদা অনুমতি)</string>
-    <string name="onboarding_perm_bg_desc">স্ক্রিন বন্ধ বা পকেটে থাকলেও ব্যাকআপ জিওফেন্স চালু রাখে।</string>
+    <string name="onboarding_title">সহজ ফোন সেটআপ</string>
+    <string name="onboarding_subtitle">পকেটে বা লক স্ক্রিনেও যেন অ্যালার্ম ঠিকমতো বাজে, সেজন্য নিচের অনুমতিগুলো একবার চালু করুন।</string>
+    <string name="onboarding_perm_fine_title">১. সঠিক লোকেশন</string>
+    <string name="onboarding_perm_fine_desc">বাস রুট বদলালেও আপনার নামার স্টপ ঠিকমতো চিনতে সাহায্য করে।</string>
+    <string name="onboarding_perm_bg_title">২. স্ক্রিন বন্ধ থাকলেও লোকেশন (সর্বদা)</string>
+    <string name="onboarding_perm_bg_desc">স্ক্রিন বন্ধ বা অন্য অ্যাপ ব্যবহার করলেও স্টপের দূরত্ব মাপতে থাকে।</string>
     <string name="onboarding_perm_notif_title">৩. নোটিফিকেশন</string>
     <string name="onboarding_perm_notif_desc">বাকি দূরত্ব এবং জরুরি অ্যালার্ম দেখায়।</string>
     <string name="onboarding_perm_fsi_title">৪. লক স্ক্রিনে ফুল-স্ক্রিন অ্যালার্ম</string>
     <string name="onboarding_perm_fsi_desc">লক স্ক্রিনের উপরে বড় বন্ধ ও স্নুজ বাটন দেখায়।</string>
-    <string name="onboarding_perm_exact_title">৫. নির্ভুল অ্যালার্ম (১ মিনিট স্নুজ)</string>
-    <string name="onboarding_perm_exact_desc">Doze মোডেও ঠিক ৬০ সেকেন্ড পর স্নুজ অ্যালার্ম বাজায়।</string>
-    <string name="onboarding_perm_battery_title">৬. ব্যাটারি অপ্টিমাইজেশন বন্ধ করুন</string>
-    <string name="onboarding_perm_battery_desc">দীর্ঘ বাস যাত্রায় সিস্টেম সেটিংস থেকে অ্যাপটিকে Unrestricted করুন।</string>
-    <string name="onboarding_perm_activity_title">৭. অ্যাক্টিভিটি শনাক্তকরণ (ঐচ্ছিক ব্যাটারি সেভার)</string>
-    <string name="onboarding_perm_activity_desc">দূরে যানজটে থেমে থাকলে ব্যাটারি বাঁচাতে সাহায্য করে। না দিলেও অ্যালার্ম সম্পূর্ণভাবে কাজ করবে।</string>
+    <string name="onboarding_perm_exact_title">৫. ঠিক সময়ে স্নুজ অ্যালার্ম</string>
+    <string name="onboarding_perm_exact_desc">স্ক্রিন বন্ধ থাকলেও ১ মিনিট স্নুজ চাপলে ঠিক ৬০ সেকেন্ড পর আবার বাজবে।</string>
+    <string name="onboarding_perm_battery_title">৬. ফোন যেন অ্যালার্ম বন্ধ না করে (ব্যাটারি)</string>
+    <string name="onboarding_perm_battery_desc">দীর্ঘ বাস যাত্রায় অ্যালার্ম চালু রাখতে ব্যাটারি সেটিংস থেকে \"Unrestricted\" বা \"কোনো সীমাবদ্ধতা নেই\" বেছে নিন।</string>
+    <string name="onboarding_perm_activity_title">৭. জ্যাম ও গতি শনাক্তকরণ (ঐচ্ছিক ব্যাটারি সেভার)</string>
+    <string name="onboarding_perm_activity_desc">দূরে যানজটে আটকে থাকলে ব্যাটারি বাঁচায়। না দিলেও অ্যালার্ম আগের মতোই কাজ করবে।</string>
     <string name="onboarding_activity_disclosure_title">ঐচ্ছিক ব্যাটারি সেভার অনুমতি</string>
-    <string name="onboarding_activity_disclosure_body">অ্যাক্টিভিটি শনাক্তকরণ চালু থাকলে আপনার বাস স্টপ থেকে দূরে ট্রাফিক জ্যামে আটকে আছে কিনা তা বুঝে অ্যাপটি নিরাপদে ব্যাটারি বাঁচাতে পারে।\n\nঅনুমতি না দিলেও কেবল জিপিএস গতি ও দূরত্ব ব্যবহার করে অ্যালার্ম ঠিকমতো কাজ করবে।</string>
+    <string name="onboarding_activity_disclosure_body">এই ঐচ্ছিক সেটিং চালু থাকলে বাস স্টপ থেকে দূরে ট্রাফিক জ্যামে থেমে থাকলে অ্যাপটি কম ব্যাটারি খরচ করে।\n\nঅনুমতি না দিলেও কেবল জিপিএস গতি ও দূরত্ব ব্যবহার করে অ্যালার্ম সম্পূর্ণভাবে কাজ করবে।</string>
     <string name="onboarding_action_grant">অনুমতি দিন</string>
     <string name="onboarding_action_allow_always">সর্বদা দিন</string>
     <string name="onboarding_action_grant_fine_first">আগে GPS দিন</string>
@@ -114,7 +114,7 @@
     <string name="onboarding_continue">অ্যাপে প্রবেশ করুন</string>
     <string name="onboarding_bg_disclosure_title">ব্যাকগ্রাউন্ড লোকেশন তথ্য</string>
     <string name="onboarding_bg_disclosure_body">স্ক্রিন বন্ধ থাকা অবস্থায় বা ফোন পকেটে থাকলেও আপনার নির্বাচিত বাস স্টপের দূরত্ব পর্যবেক্ষণ করে অ্যালার্ম বাজানোর জন্য NearBy Alert শুধুমাত্র যাত্রা চালু থাকা অবস্থায় ব্যাকগ্রাউন্ডে লোকেশন ব্যবহার করে।\n\nআপনার সব লোকেশন তথ্য শুধুমাত্র আপনার ফোনেই থাকে এবং কোথাও আপলোড বা শেয়ার করা হয় না।</string>
-    <string name="onboarding_bg_disclosure_body_with_community">স্ক্রিন বন্ধ থাকা অবস্থায় বা পকেটে থাকলেও নির্বাচিত স্টপের দূরত্ব মাপতে NearBy Alert শুধুমাত্র যাত্রা চালু থাকা অবস্থায় ব্যাকগ্রাউন্ডে লোকেশন ব্যবহার করে।\n\nআপনার লাইভ যাত্রার তথ্য ফোনের বাইরে যায় না। কেবল ঐচ্ছিক কমিউনিটি স্টপ ডেটাবেস চালু রাখলে ম্যাপ এলাকার সাধারণ অংশ এবং আপনার স্বেচ্ছায় পাঠানো স্টপ বেনামে সিঙ্ক হয় (সেটিংস থেকে যেকোনো সময় বন্ধ করা যায়)।</string>
+    <string name="onboarding_bg_disclosure_body_with_community">স্ক্রিন বন্ধ থাকা অবস্থায় বা পকেটে থাকলেও নির্বাচিত স্টপের দূরত্ব মাপতে NearBy Alert শুধুমাত্র যাত্রা চালু থাকা অবস্থায় লোকেশন ব্যবহার করে।\n\nআপনার লাইভ যাত্রার পথ ফোনের বাইরে যায় না। কেবল ঐচ্ছিক কমিউনিটি স্টপ চালু রাখলে ম্যাপের সাধারণ অংশ এবং আপনার স্বেচ্ছায় পাঠানো স্টপ বেনামে সিঙ্ক হয় (সেটিংস থেকে যেকোনো সময় বন্ধ করা যায়)।</string>
 
     <!-- OEM Help -->
     <string name="oem_help_title">অ্যাপ চালু রাখার গাইড</string>
@@ -126,8 +126,8 @@
     <!-- Settings -->
     <string name="settings_title">সেটিংস</string>
     <string name="settings_section_community">কমিউনিটি ঢাকা বাস স্টপ (ঐচ্ছিক)</string>
-    <string name="settings_community_toggle">কমিউনিটি বাস স্টপ চালু রাখুন</string>
-    <string name="settings_community_sub">ওয়াই-ফাইতে কাছাকাছি স্টপ সিঙ্ক করে এবং নতুন স্টপ যোগ, নিশ্চিত বা রিপোর্ট করতে দেয়। আপনার যাত্রা বা ব্যক্তিগত তথ্য কখনো পাঠানো হয় না। বন্ধ রাখলেও অ্যাপ সম্পূর্ণ অফলাইনে কাজ করবে।</string>
+    <string name="settings_community_toggle">কমিউনিটি বাস স্টপ দেখান</string>
+    <string name="settings_community_sub">ওয়াই-ফাইতে অন্য যাত্রীদের যোগ করা স্টপ ডাউনলোড করে এবং নতুন স্টপ যোগ বা যাচাই করতে দেয়। আপনার যাত্রা সম্পূর্ণ ব্যক্তিগত থাকে। বন্ধ রাখলেও অ্যাপ পুরোপুরি অফলাইনে চলে।</string>
     <string name="settings_community_contributions">আপনার মোট অবদান: %1$d টি</string>
     <string name="settings_community_sync_now">কাছাকাছি স্টপ সিঙ্ক করুন</string>
     <string name="settings_community_syncing">স্টপ সিঙ্ক হচ্ছে…</string>
@@ -165,8 +165,8 @@
     <string name="settings_vib_off">বন্ধ</string>
     <string name="settings_gradual_title">ধীরে ধীরে ভলিউম বাড়বে</string>
     <string name="settings_gradual_sub">১৫ সেকেন্ডে ৩০%% থেকে পূর্ণ ভলিউমে উঠবে (৬০ সে. পর সর্বোচ্চ)</string>
-    <string name="settings_prewarning_title">২ গুণ দূরত্বে আগাম সতর্কতা</string>
-    <string name="settings_prewarning_sub">মূল অ্যালার্মের আগে হালকা সতর্কবার্তা দিবে</string>
+    <string name="settings_prewarning_title">আগাম সতর্কবার্তা (মূল অ্যালার্মের আগে)</string>
+    <string name="settings_prewarning_sub">নির্বাচিত দূরত্বের দ্বিগুণ আগে হালকা সতর্ক করে যাতে ঘুম ভেঙে নামার প্রস্তুতি নিতে পারেন</string>
     <string name="settings_section_display">প্রদর্শন, ভাষা ও ম্যাপ</string>
     <string name="settings_language">Language / ভাষা</string>
     <string name="settings_lang_en">English</string>
@@ -185,8 +185,8 @@
     <string name="settings_map_google_no_key">গুগল (বন্ধ / কী নেই)</string>
     <string name="settings_section_reliability">ব্যাকগ্রাউন্ড নির্ভরযোগ্যতা</string>
     <string name="settings_permissions_checklist">অনুমতি ও ব্যাটারি চেকলিস্ট</string>
-    <string name="settings_wear_title">আমার ঘড়িতে সতর্কতা (Wear OS)</string>
-    <string name="settings_wear_sub">কাছে এলে ও পৌঁছালে পেয়ার করা Wear OS ঘড়ি ভাইব্রেট করবে। ঘড়ি না থাকলেও ফোনের অ্যালার্ম স্বাভাবিকভাবে বাজবে।</string>
+    <string name="settings_wear_title">আমার স্মার্টওয়াচে সতর্কতা (ঐচ্ছিক)</string>
+    <string name="settings_wear_sub">স্টপের কাছে এলে পেয়ার করা Wear OS ঘড়িও ভাইব্রেট করবে। ঘড়ি না থাকলেও ফোনের অ্যালার্ম স্বাভাবিকভাবে বাজবে।</string>
 
     <!-- Spoken Voice Announcements (Native-speaker review: edit spoken templates freely) -->
     <string name="voice_spoken_threshold_bn">আপনার গন্তব্য %1$s দূরে</string>
@@ -199,14 +199,14 @@
     <string name="settings_voice_toggle">ভয়েস ঘোষণা চালু রাখুন</string>
     <string name="settings_voice_sub">মূল অ্যালার্ম ও ভাইব্রেশনের পাশাপাশি বাংলা বা ইংরেজিতে দূরত্ব জানিয়ে দেবে।</string>
     <string name="settings_voice_language">ঘোষণার ভাষা</string>
-    <string name="settings_voice_lang_bn">বাংলা (bn-BD)</string>
+    <string name="settings_voice_lang_bn">বাংলা</string>
     <string name="settings_voice_lang_en">ইংরেজি (English)</string>
     <string name="settings_voice_rate">কথার গতি: %1$s</string>
     <string name="settings_voice_thresholds">ঘোষণার দূরত্বসমূহ</string>
     <string name="settings_voice_preview">ভয়েস টেস্ট করুন</string>
-    <string name="settings_voice_bn_ready">বাংলা অফলাইন ভয়েস প্রস্তুত</string>
-    <string name="settings_voice_bn_missing">বাংলা TTS ভয়েস ইনস্টল নেই — ভয়েস ঘোষণার জন্য নিচ থেকে বাংলা ভয়েস প্যাক ইনস্টল করুন</string>
-    <string name="settings_voice_install_data">বাংলা ভয়েস প্যাক ইনস্টল করুন</string>
+    <string name="settings_voice_bn_ready">বাংলা অফলাইন ভয়েস প্রস্তুত আছে</string>
+    <string name="settings_voice_bn_missing">ফোনে বাংলা ভয়েস ডাউনলোড করা নেই — স্পিকার ঘোষণার জন্য নিচের বাটনে ট্যাপ করে ফ্রি ভয়েস ডাউনলোড করুন</string>
+    <string name="settings_voice_install_data">বাংলা ভয়েস ডাউনলোড করুন</string>
 
     <!-- Debug Trip Recorder -->
     <string name="settings_debug_trip_log">ডিবাগ: ট্রিপ রেকর্ডার ও লগ</string>
@@ -247,7 +247,7 @@
     <string name="tile_start_favorite">শুরু: %1$s</string>
     <string name="tile_unavailable">লোকেশন প্রয়োজন</string>
     <string name="tile_cancel_dialog_title">বাস স্টপ অ্যালার্ম বাতিল করবেন?</string>
-    <string name="tile_cancel_dialog_body">%1$s-এর লাইভ ট্র্যাকিং বন্ধ করবেন?</string>
+    <string name="tile_cancel_dialog_body">%1$s-এর বাস স্টপ অ্যালার্ম বন্ধ করবেন?</string>
     <string name="tile_cancel_confirm">যাত্রা বাতিল</string>
     <string name="tile_keep_tracking">চালু রাখুন</string>
     <string name="settings_add_qs_tile">কুইক সেটিংস টাইল যোগ করুন</string>
@@ -260,8 +260,38 @@
     <string name="notif_snooze_1m">১ মিনিট স্নুজ</string>
     <string name="notif_stop_tracking">ট্র্যাকিং বন্ধ</string>
     <string name="notif_approaching_title">%1$s-এর কাছাকাছি</string>
-    <string name="notif_approaching_body">%1$s বাকি • ETA %2$s — নামার জন্য প্রস্তুত হোন</string>
+    <string name="notif_approaching_body">%1$s বাকি • প্রায় %2$s — নামার জন্য প্রস্তুত হোন</string>
     <string name="notif_recovery_title">যাত্রা পুনরায় চালু করতে ট্যাপ করুন</string>
-    <string name="notif_recovery_body">অপারেটিং সিস্টেম %1$s-এর ব্যাকগ্রাউন্ড ট্র্যাকিং বন্ধ করেছে।</string>
+    <string name="notif_recovery_body">আপনার ফোন %1$s-এর অ্যালার্ম বন্ধ করেছে। আবার চালু করতে এখানে ট্যাপ করুন।</string>
     <string name="picker_small_radius_notice">ছোট ব্যাসার্ধ (&lt; ১০০ মি.): চলন্ত বাসে জিপিএস ১৫–৫০ মিটার এদিক-সেদিক হতে পারে। বেশি নির্ভরযোগ্য অ্যালার্মের জন্য অন্তত ১০০ মিটার রাখার পরামর্শ দেওয়া হচ্ছে।</string>
+
+    <!-- Plain-Language How-To & In-App User Guide -->
+    <string name="home_chip_guide">ব্যবহারবিধি</string>
+    <string name="home_chip_setup">ফোন সেটআপ</string>
+    <string name="home_guide_card_title">নতুন ব্যবহারকারী? ৩টি সহজ ধাপ দেখুন</string>
+    <string name="home_guide_step1">১. \"গন্তব্য নির্ধারণ করুন\" চেপে ম্যাপে স্টপ বাছাই করুন (বাড়ি/অফিস সেভ করতে পারেন)।</string>
+    <string name="home_guide_step2">২. কত আগে জাগতে চান তা দিন (যেমন ৫০০ মি. বা ১ কিমি) এবং নিশ্চিত করুন।</string>
+    <string name="home_guide_step3">৩. ফোন লক করে পকেটে রাখুন — ইন্টারনেট ছাড়াই এবং সাইলেন্ট মোডেও অ্যালার্ম বাজবে!</string>
+    <string name="home_guide_open_full">বিস্তারিত গাইড ও টিপস দেখুন</string>
+    <string name="settings_user_guide">ব্যবহারবিধি গাইড ও টিপস</string>
+    <string name="guide_title">NearBy Alert ব্যবহারের সহজ নিয়ম</string>
+    <string name="guide_hero_title">আর কখনো বাসের স্টপ মিস করবেন না</string>
+    <string name="guide_hero_body">একবার আপনার নামার স্টপ সেভ করুন, ফোন পকেটে রেখে নিশ্চিন্তে বিশ্রাম নিন। বাস রাস্তা বদলালেও, ইন্টারনেট না থাকলেও বা ফোন সাইলেন্ট থাকলেও অ্যালার্ম আপনাকে জাগিয়ে দেবে।</string>
+    <string name="guide_step1_title">ধাপ ১: আপনার বাস স্টপ বাছাই করুন</string>
+    <string name="guide_step1_body">হোম স্ক্রিনে \"গন্তব্য নির্ধারণ করুন\" চাপুন। স্টপের নাম লিখুন (যেমন ফার্মগেট, মহাখালী, মতিঝিল) অথবা ম্যাপে কিছুক্ষণ চেপে ধরে পিন বসান। বুকমার্ক আইকনে ট্যাপ করে বাড়ি, অফিস বা ভার্সিটি সেভ রাখলে পরের বার ১ ট্যাপেই চালু করা যাবে।</string>
+    <string name="guide_step2_title">ধাপ ২: কত আগে জাগতে চান ঠিক করুন</string>
+    <string name="guide_step2_body">স্টপের চারপাশে অ্যালার্মের দূরত্ব বাছুন:\n• ১ কিমি বা ৫০০ মি. — হাইওয়ে বা ঘুমিয়ে পড়ার যাত্রায় সবচেয়ে নিরাপদ।\n• ৩০০ মি. বা ১০০ মি. — শহরের ভেতরে ধীরে চলা বাসের জন্য ভালো।\n• ১০০ মি.-এর কম — কেবল হাঁটা বা একদম ধীর গতির জন্য (চলন্ত বাসে জিপিএস ১৫–৫০ মি. এদিক-সেদিক হতে পারে)।</string>
+    <string name="guide_step3_title">ধাপ ৩: স্ক্রিন লক করে নিশ্চিন্তে থাকুন</string>
+    <string name="guide_step3_body">নিশ্চিত করার পর আর ইন্টারনেট বা মোবাইল ডেটার দরকার নেই। ফোন অফলাইনে জিপিএস দিয়ে দূরত্ব মাপে, নিজে থেকেই ব্যাটারি বাঁচায় এবং বাস দ্রুত চললে আগেই সতর্ক করে।</string>
+    <string name="guide_alarm_title">অ্যালার্ম বাজলে কী করবেন</string>
+    <string name="guide_alarm_body">সাইলেন্ট মোড থাকলেও লক স্ক্রিনের উপরে জোরে অ্যালার্ম বাজবে ও ভাইব্রেট করবে। ঘুম ভাঙলে \"আমি জেগে আছি / অ্যালার্ম বন্ধ করুন\" চাপুন, অথবা ১ মিনিট বাড়তি সময়ের জন্য \"১ মিনিট স্নুজ\" চাপুন (৬০ সেকেন্ডের মধ্যে বন্ধ না করলে শব্দ আরও বেড়ে যাবে)।</string>
+    <string name="guide_quick_access_title">অ্যাপ না খুলেই ১ ট্যাপে চালু করুন</string>
+    <string name="guide_quick_access_body">• হোম স্ক্রিন উইজেট: ফোনের ফাঁকা স্ক্রিনে চেপে ধরে Widgets -> \"NearBy Quick Stop\" যোগ করুন এবং ১ ট্যাপে প্রিয় স্টপ চালু করুন।\n• কুইক সেটিংস টাইল: সেটিংস থেকে \"Bus Alarm\" যোগ করুন বা স্ট্যাটাস বার নামিয়ে সরাসরি চালু করুন।\n• অ্যাপ আইকন শর্টকাট: অ্যাপ আইকনে চেপে ধরে রাখলে সেরা ৩টি প্রিয় স্টপ পাবেন।</string>
+    <string name="guide_reliability_title">Xiaomi, Oppo, Vivo, Realme ও Samsung ফোনের জরুরি সেটিংস</string>
+    <string name="guide_reliability_body">কিছু ফোন ব্যাটারি বাঁচাতে ১০–১৫ মিনিট পর ব্যাকগ্রাউন্ড অ্যাপ বন্ধ করে দেয়। নিচের বাটনে ট্যাপ করে আপনার ফোনের ব্র্যান্ডের ৩টি সহজ সেটিংস একবার চালু করে নিন।</string>
+    <string name="guide_open_oem_help">ফোনের ব্র্যান্ড অনুযায়ী সেটিংস গাইড</string>
+    <string name="guide_open_setup">প্রয়োজনীয় অনুমতিগুলো যাচাই করুন</string>
+    <string name="guide_privacy_title">অফলাইন নিরাপত্তা, গোপনীয়তা ও ঐচ্ছিক সুবিধা</string>
+    <string name="guide_privacy_body">• সম্পূর্ণ ব্যক্তিগত: আপনার যাত্রার অবস্থান কখনো ফোনের বাইরে যায় না — কোনো অ্যাকাউন্ট বা লগইন লাগে না।\n• বাংলা ও ইংরেজি ভয়েস: সেটিংস থেকে দূরত্বের ভয়েস ঘোষণা চালু করতে পারবেন।\n• কমিউনিটি স্টপ ও স্মার্টওয়াচ: চাইলে সেটিংস থেকে ঢাকার শেয়ার্ড স্টপ বা ঘড়িতে ভাইব্রেশন চালু/বন্ধ রাখতে পারেন।</string>
+    <string name="guide_disclaimer">সতর্কতা: জানালার পাশে জিপিএস সবচেয়ে ভালো কাজ করে এবং টানেল বা ঘন ছাদের নিচে দুর্বল হতে পারে। নামার জন্য শুধুমাত্র অ্যাপের উপর নির্ভর করবেন না।</string>
 </resources>

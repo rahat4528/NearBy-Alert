@@ -5,9 +5,9 @@
     <string name="home_set_destination_sub">Tap map or search any Dhaka stop</string>
     <string name="home_no_active_alarm">No active destination alarm</string>
     <string name="home_no_active_alarm_sub">Pick a stop above to set your wake-up radius.</string>
-    <string name="home_live_tracking_badge">LIVE TRACKING • %1$s</string>
-    <string name="home_tracking_stopped_badge">TRACKING STOPPED • TAP TO RESUME</string>
-    <string name="home_remaining_summary">Remaining: %1$s • ETA %2$s</string>
+    <string name="home_live_tracking_badge">ALARM ACTIVE • %1$s</string>
+    <string name="home_tracking_stopped_badge">ALARM PAUSED • TAP TO RESUME</string>
+    <string name="home_remaining_summary">Left: %1$s • About %2$s</string>
     <string name="home_live_map">Live Map</string>
     <string name="home_resume_trip">Resume Trip</string>
     <string name="home_edit_stop">Edit Stop</string>
@@ -16,7 +16,7 @@
     <string name="home_no_favorites">No saved favorites yet</string>
     <string name="home_no_favorites_sub">Pin Home, Office, or University on the map to wake up in 1 tap.</string>
     <string name="home_recent">Recent Stops</string>
-    <string name="home_arm_alarm">Arm Alarm</string>
+    <string name="home_arm_alarm">Start Alarm</string>
     <string name="home_radius_prefix">Radius: %1$s</string>
     <string name="home_units_auto">Units: Auto (m/km)</string>
     <string name="home_units_meters">Units: Meters</string>
@@ -51,14 +51,14 @@
     <string name="tracking_status_approaching">APPROACHING STOP</string>
     <string name="tracking_status_triggered">WAKE-UP ALARM TRIGGERED</string>
     <string name="tracking_status_weak">GPS SIGNAL WEAK</string>
-    <string name="tracking_status_near">HIGH PRECISION (1.5s)</string>
+    <string name="tracking_status_near">ALMOST THERE</string>
     <string name="tracking_status_mid">TRACKING (10s)</string>
-    <string name="tracking_status_far">BATTERY SAVER (30s)</string>
-    <string name="tracking_status_policy_initial">ACQUIRING GPS (%1$s)</string>
-    <string name="tracking_status_policy_high">HIGH PRECISION (%1$s)</string>
-    <string name="tracking_status_policy_recovery">GPS RECOVERY (%1$s)</string>
-    <string name="tracking_status_policy_balanced">ADAPTIVE (%1$s)</string>
-    <string name="tracking_status_policy_still">TRAFFIC/STILL SAVER (%1$s)</string>
+    <string name="tracking_status_far">ON THE WAY • SAVING BATTERY</string>
+    <string name="tracking_status_policy_initial">FINDING LOCATION (%1$s)</string>
+    <string name="tracking_status_policy_high">CLOSE BY • LIVE (%1$s)</string>
+    <string name="tracking_status_policy_recovery">RECONNECTING GPS (%1$s)</string>
+    <string name="tracking_status_policy_balanced">ON THE WAY (%1$s)</string>
+    <string name="tracking_status_policy_still">PAUSED IN TRAFFIC (%1$s)</string>
     <string name="tracking_status_with_activity">%1$s • %2$s</string>
     <string name="tracking_activity_in_vehicle">IN VEHICLE</string>
     <string name="tracking_activity_still">STILL</string>
@@ -67,7 +67,7 @@
     <string name="tracking_status_starting">STARTING…</string>
     <string name="tracking_distance_left">Distance Left</string>
     <string name="tracking_waiting_gps">Waiting for GPS…</string>
-    <string name="tracking_eta_label">ETA</string>
+    <string name="tracking_eta_label">Est. time</string>
     <string name="tracking_bus_speed">Bus Speed</string>
     <string name="tracking_gps_accuracy">GPS Accuracy</string>
     <string name="tracking_cancel">Cancel Tracking</string>
@@ -87,24 +87,24 @@
     <string name="alarm_snooze_button">Snooze 1 min</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_title">Reliability Setup</string>
-    <string name="onboarding_subtitle">Allow these permissions so the alarm wakes you reliably even with screen off or Doze mode.</string>
+    <string name="onboarding_title">Quick Phone Setup</string>
+    <string name="onboarding_subtitle">Allow these simple settings once so your alarm wakes you reliably even with your screen locked in your pocket.</string>
     <string name="onboarding_perm_fine_title">1. Precise Location</string>
-    <string name="onboarding_perm_fine_desc">Detects exact bus stops even when routes detour unexpectedly.</string>
-    <string name="onboarding_perm_bg_title">2. Background Location (All the time)</string>
-    <string name="onboarding_perm_bg_desc">Allows backup geofencing and recovery if the OS stops the UI.</string>
+    <string name="onboarding_perm_fine_desc">Detects your bus stop accurately even if the bus changes route unexpectedly.</string>
+    <string name="onboarding_perm_bg_title">2. Location While Screen Is Off (All the time)</string>
+    <string name="onboarding_perm_bg_desc">Lets the alarm keep checking distance when your screen is locked or you switch apps.</string>
     <string name="onboarding_perm_notif_title">3. Notifications</string>
     <string name="onboarding_perm_notif_desc">Shows live distance left and urgent wake-up alerts.</string>
     <string name="onboarding_perm_fsi_title">4. Full-Screen Lock Screen Alarm</string>
     <string name="onboarding_perm_fsi_desc">Displays big Stop / Snooze buttons over the lock screen.</string>
-    <string name="onboarding_perm_exact_title">5. Exact Alarms (1-min Snooze)</string>
-    <string name="onboarding_perm_exact_desc">Ensures Snooze wakes you exactly after 60 seconds in Doze mode.</string>
-    <string name="onboarding_perm_battery_title">6. Unrestricted Battery (Disable Optimization)</string>
-    <string name="onboarding_perm_battery_desc">Opens system battery settings so you can set NearBy Alert to Unrestricted for 3+ hour bus trips.</string>
-    <string name="onboarding_perm_activity_title">7. Physical Activity (Optional Battery Saver)</string>
-    <string name="onboarding_perm_activity_desc">Helps save battery when stuck in traffic or resting far from your stop. The alarm still works fully if you decline.</string>
+    <string name="onboarding_perm_exact_title">5. On-Time Snooze Alarm</string>
+    <string name="onboarding_perm_exact_desc">Makes sure the 1-minute Snooze button rings right on time even when your phone sleeps.</string>
+    <string name="onboarding_perm_battery_title">6. Stop Phone From Closing App (Battery)</string>
+    <string name="onboarding_perm_battery_desc">Opens phone battery settings so long 3+ hour trips keep running. Pick \"Unrestricted\" or \"No restrictions\".</string>
+    <string name="onboarding_perm_activity_title">7. Traffic &amp; Motion Detection (Optional Battery Saver)</string>
+    <string name="onboarding_perm_activity_desc">Helps save battery when stuck in traffic far from your stop. Safe to skip — your alarm still works.</string>
     <string name="onboarding_activity_disclosure_title">Optional Battery Saver Permission</string>
-    <string name="onboarding_activity_disclosure_body">Physical Activity recognition lets NearBy Alert recognize when your bus is stuck stationary in traffic far from your stop so GPS polling can relax safely.\n\nIf you prefer not to grant it, all alarms still work using GPS speed and distance alone.</string>
+    <string name="onboarding_activity_disclosure_body">This optional setting helps the app notice when your bus is stuck still in traffic far from your stop so it uses less battery.\n\nIf you prefer not to turn it on, your alarm still works normally using GPS speed and distance.</string>
     <string name="onboarding_action_grant">Grant</string>
     <string name="onboarding_action_allow_always">Allow Always</string>
     <string name="onboarding_action_grant_fine_first">Grant Fine First</string>
@@ -114,7 +114,7 @@
     <string name="onboarding_continue">Continue to App</string>
     <string name="onboarding_bg_disclosure_title">Background Location Disclosure</string>
     <string name="onboarding_bg_disclosure_body">NearBy Alert collects precise and background location data ONLY while a bus trip alarm is active, so it can monitor distance to your chosen stop and trigger your wake-up alarm even when the screen is off, the phone is in your pocket, or the app is not open on screen.\n\nAll location tracking data stays strictly on your device and is never shared or uploaded.</string>
-    <string name="onboarding_bg_disclosure_body_with_community">NearBy Alert collects precise and background location data ONLY while a bus trip alarm is active, to monitor distance to your chosen stop and trigger your wake-up alarm even when the screen is off or in your pocket.\n\nYour trip GPS trail stays strictly on your device and is never uploaded. Only if you keep the optional Community Bus Stops database enabled are coarse map bounding boxes and voluntary stop suggestions sent anonymously (disable anytime in Settings).</string>
+    <string name="onboarding_bg_disclosure_body_with_community">NearBy Alert checks your location ONLY while a bus trip alarm is active, so it can measure distance to your stop and wake you even with the screen off or in your pocket.\n\nYour trip path stays strictly private on your device and is never uploaded. Only if you keep the optional Community Bus Stops feature enabled are general map areas and bus stops you choose to suggest shared anonymously (turn off anytime in Settings).</string>
 
     <!-- OEM Help -->
     <string name="oem_help_title">Keep It Working</string>
@@ -126,8 +126,8 @@
     <!-- Settings -->
     <string name="settings_title">Settings</string>
     <string name="settings_section_community">Community Dhaka Bus Stops (Optional)</string>
-    <string name="settings_community_toggle">Enable Crowd-Sourced Bus Stops</string>
-    <string name="settings_community_sub">Syncs nearby community stops on Wi-Fi and lets you suggest, confirm, or report stops. No GPS track or personal info is ever sent. App works fully offline when off.</string>
+    <string name="settings_community_toggle">Show Community Bus Stops</string>
+    <string name="settings_community_sub">Downloads bus stops added by nearby passengers on Wi-Fi and lets you suggest or confirm stops. Your trips stay private. Works 100% offline when off.</string>
     <string name="settings_community_contributions">Your stop contributions: %1$d</string>
     <string name="settings_community_sync_now">Sync Nearby Stops Now</string>
     <string name="settings_community_syncing">Syncing stops…</string>
@@ -165,8 +165,8 @@
     <string name="settings_vib_off">Off</string>
     <string name="settings_gradual_title">Gradual volume increase</string>
     <string name="settings_gradual_sub">Ramps from 30%% to target volume over 15s (escalates at 60s)</string>
-    <string name="settings_prewarning_title">Pre-warning at 2x radius</string>
-    <string name="settings_prewarning_sub">Gentle approaching alert before entering wake-up circle</string>
+    <string name="settings_prewarning_title">Early Heads-Up Alert (Before Stop)</string>
+    <string name="settings_prewarning_sub">Gives a gentle heads-up at double your chosen distance so you have time to wake up and pack up</string>
     <string name="settings_section_display">Display, Language &amp; Map</string>
     <string name="settings_language">Language / ভাষা</string>
     <string name="settings_lang_en">English</string>
@@ -185,8 +185,8 @@
     <string name="settings_map_google_no_key">Google (Disabled / No Key)</string>
     <string name="settings_section_reliability">Background Reliability</string>
     <string name="settings_permissions_checklist">Permissions &amp; Battery Checklist</string>
-    <string name="settings_wear_title">Alert My Watch (Wear OS)</string>
-    <string name="settings_wear_sub">Vibrates a paired Wear OS watch on approach and arrival. Phone alarm always works even without a watch.</string>
+    <string name="settings_wear_title">Vibrate My Smartwatch (Optional)</string>
+    <string name="settings_wear_sub">Also vibrates a paired Wear OS watch as you approach your stop. Phone alarm always works even without a watch.</string>
 
     <!-- Spoken Voice Announcements (Native-speaker review: edit spoken templates freely) -->
     <string name="voice_spoken_threshold_bn">আপনার গন্তব্য %1$s দূরে</string>
@@ -199,14 +199,14 @@
     <string name="settings_voice_toggle">Spoken Stop Announcements</string>
     <string name="settings_voice_sub">Plays Bangla or English voice cues alongside the alarm &amp; vibration (never replaces the alarm).</string>
     <string name="settings_voice_language">Announcement Language</string>
-    <string name="settings_voice_lang_bn">Bangla (bn-BD)</string>
+    <string name="settings_voice_lang_bn">Bangla</string>
     <string name="settings_voice_lang_en">English</string>
     <string name="settings_voice_rate">Speech Rate: %1$s</string>
     <string name="settings_voice_thresholds">Announcement Thresholds</string>
     <string name="settings_voice_preview">Preview Voice</string>
-    <string name="settings_voice_bn_ready">Bangla offline TTS voice ready</string>
-    <string name="settings_voice_bn_missing">Bangla TTS voice missing — tap below to install Bangla voice data for spoken alerts</string>
-    <string name="settings_voice_install_data">Install Bangla TTS Voice Data</string>
+    <string name="settings_voice_bn_ready">Bangla offline voice is ready</string>
+    <string name="settings_voice_bn_missing">Bangla phone voice is not installed yet — tap below to download it for free in Android settings</string>
+    <string name="settings_voice_install_data">Download Bangla Voice Pack</string>
 
     <!-- Debug Trip Recorder -->
     <string name="settings_debug_trip_log">Debug: Trip Recorder &amp; Log</string>
@@ -247,7 +247,7 @@
     <string name="tile_start_favorite">Start: %1$s</string>
     <string name="tile_unavailable">Location needed</string>
     <string name="tile_cancel_dialog_title">Cancel Bus Stop Alarm?</string>
-    <string name="tile_cancel_dialog_body">Stop live GPS tracking for %1$s?</string>
+    <string name="tile_cancel_dialog_body">Turn off the bus stop alarm for %1$s?</string>
     <string name="tile_cancel_confirm">Cancel Trip</string>
     <string name="tile_keep_tracking">Keep Tracking</string>
     <string name="settings_add_qs_tile">Add Quick Settings Tile</string>
@@ -260,8 +260,38 @@
     <string name="notif_snooze_1m">Snooze 1 min</string>
     <string name="notif_stop_tracking">Stop Tracking</string>
     <string name="notif_approaching_title">Approaching %1$s</string>
-    <string name="notif_approaching_body">%1$s away • ETA %2$s — get ready to exit</string>
+    <string name="notif_approaching_body">%1$s away • About %2$s left — get ready to exit</string>
     <string name="notif_recovery_title">Tap to resume your trip</string>
-    <string name="notif_recovery_body">Background tracking for %1$s was stopped by the OS.</string>
+    <string name="notif_recovery_body">Your phone closed the alarm for %1$s. Tap here to turn it back on.</string>
     <string name="picker_small_radius_notice">Small radius (&lt; 100 m): GPS inside a moving bus can jump 15–50 m. We recommend 100 m for more reliable wake-up.</string>
+
+    <!-- Plain-Language How-To & In-App User Guide -->
+    <string name="home_chip_guide">How to Use</string>
+    <string name="home_chip_setup">Phone Setup</string>
+    <string name="home_guide_card_title">New here? How it works in 3 steps</string>
+    <string name="home_guide_step1">1. Tap \"Set Destination\", pick your stop on the map (or save Home/Office).</string>
+    <string name="home_guide_step2">2. Pick how early to wake up (e.g., 500 m or 1 km) and press Confirm.</string>
+    <string name="home_guide_step3">3. Lock your phone and rest — the alarm rings loudly even offline or on silent!</string>
+    <string name="home_guide_open_full">Open Full Guide &amp; Tips</string>
+    <string name="settings_user_guide">How to Use Guide &amp; Tips</string>
+    <string name="guide_title">How to Use NearBy Alert</string>
+    <string name="guide_hero_title">Never miss your bus stop again</string>
+    <string name="guide_hero_body">Set your stop once, put your phone in your pocket, and rest. The alarm works even if your bus takes a detour, the internet goes out, or your phone is on Silent/DND.</string>
+    <string name="guide_step1_title">Step 1: Pick your bus stop</string>
+    <string name="guide_step1_body">Tap \"Set Destination\" on the home screen. Type a stop name (like Farmgate, Mohakhali, or Motijheel) or press &amp; hold anywhere on the map to drop a pin. Tap the bookmark icon to save daily stops like Home, Office, or University for 1-tap start next time.</string>
+    <string name="guide_step2_title">Step 2: Choose how early to wake up</string>
+    <string name="guide_step2_body">Choose a preset circle around your stop:\n• 1 km or 500 m — best when sleeping on highways or expressways.\n• 300 m or 100 m — best inside city traffic.\n• Under 100 m — only for walking or slow crawl (GPS can drift 15–50 m inside a bus).</string>
+    <string name="guide_step3_title">Step 3: Lock your screen and relax</string>
+    <string name="guide_step3_body">Once you tap Confirm, you do NOT need internet or mobile data anymore. Your phone uses GPS offline, adjusts power automatically to save battery, and warns you earlier if the bus is moving fast.</string>
+    <string name="guide_alarm_title">When the alarm rings</string>
+    <string name="guide_alarm_body">A loud alarm and strong vibration wake you over the lock screen — even in Silent mode. Tap \"I\'m awake / Stop alarm\" once you wake up, or tap \"Snooze 1 min\" for a quick extra minute (the alarm gets louder if not turned off within 60 seconds).</string>
+    <string name="guide_quick_access_title">1-Tap Start Without Opening App</string>
+    <string name="guide_quick_access_body">• Home Widget: Long-press an empty space on your phone home screen -> Widgets -> \"NearBy Quick Stop\" to start favorites in 1 tap.\n• Quick Tile: Add \"Bus Alarm\" in Settings or swipe down from the top status bar.\n• App Shortcut: Press &amp; hold the NearBy Alert app icon for your top 3 saved stops.</string>
+    <string name="guide_reliability_title">Important for Xiaomi, Oppo, Vivo, Realme &amp; Samsung</string>
+    <string name="guide_reliability_body">Some phones close background apps after 10–15 minutes to save battery. Tap the button below once and follow the 3 quick toggles for your phone brand so your alarm never gets closed mid-ride.</string>
+    <string name="guide_open_oem_help">Open Phone Brand Settings Guide</string>
+    <string name="guide_open_setup">Check Required Permissions</string>
+    <string name="guide_privacy_title">Offline, Private &amp; Optional Extras</string>
+    <string name="guide_privacy_body">• 100% Private: Your live trip location never leaves your phone — no account, no login, no tracking.\n• Bangla &amp; English Voice: Turn on spoken distance announcements in Settings.\n• Community Stops &amp; Watch: Optional shared Dhaka bus stops and smartwatch vibration can be toggled in Settings anytime.</string>
+    <string name="guide_disclaimer">Safety reminder: GPS works best near a window and may weaken in tunnels or thick roofs. Do not rely on this app as your only way to get off a bus.</string>
 </resources>
