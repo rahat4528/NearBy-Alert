@@ -145,6 +145,8 @@ class TrackingForegroundService : Service() {
     // stopSelf(id) is ignored when a newer start is on its way; plain stopSelf() would crash the app then.
     @Volatile private var latestStartId = 0
 
+    @Volatile private var latestTripStartId = 0
+
     /** Raised by every stop; a start that began loading before it is stale. */
     @Volatile private var startGeneration = 0
 
@@ -164,12 +166,14 @@ class TrackingForegroundService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        // Written before latestStartId, which stopTrackingAndSelf() reads first.
+        if (intent?.action in TRIP_START_ACTIONS) latestTripStartId = startId
         latestStartId = startId
         when (intent?.action) {
             ACTION_STOP -> {
                 // Drop starts still loading, and queue behind one already running, so none outlives the stop.
                 startGeneration++
-                serviceScope.launch { stopTrackingAndSelf() }
+                serviceScope.launch { stopTrackingAndSelf(startId) }
                 return START_NOT_STICKY
             }
             ACTION_USER_STOP -> {
@@ -182,7 +186,7 @@ class TrackingForegroundService : Service() {
                 serviceScope.launch { reEvaluatePolicyFromLastState() }
             }
             // startForegroundService() requires startForeground() on every path that uses it
-            ACTION_BOOST_HIGH_ACCURACY, ACTION_START, null -> {
+            in TRIP_START_ACTIONS -> {
                 val destId = intent?.getLongExtra(EXTRA_DESTINATION_ID, -1L) ?: -1L
                 val boostRequested =
                     intent?.action == ACTION_BOOST_HIGH_ACCURACY ||
@@ -210,7 +214,7 @@ class TrackingForegroundService : Service() {
                         }
                     if (generation != startGeneration) return@launch
                     if (destination == null) {
-                        stopTrackingAndSelf()
+                        if (startId == latestTripStartId) stopTrackingAndSelf(startId)
                     } else {
                         beginTracking(
                             destination,
@@ -807,7 +811,8 @@ class TrackingForegroundService : Service() {
             ).apply { acquire(10_000L) }
         }.getOrNull()
 
-    private fun stopTrackingAndSelf() {
+    /** [commandId] is the start id of the command that asked to stop; trips started after it live on. */
+    private fun stopTrackingAndSelf(commandId: Int) {
         isServiceRunning = false
         activeDestination?.let { dest ->
             if (!triggerState.hasFiredFinalAlarm) {
@@ -831,7 +836,8 @@ class TrackingForegroundService : Service() {
         }
         // Destroying the service removes its notification. Leaving the foreground here would strip it from
         // a newer trip that has already started.
-        stopSelf(latestStartId)
+        val newestId = latestStartId
+        if (latestTripStartId <= commandId) stopSelf(newestId)
     }
 
     private fun startInForeground(
@@ -928,6 +934,9 @@ class TrackingForegroundService : Service() {
     }
 
     companion object {
+        /** Null is Android restarting a killed service. */
+        private val TRIP_START_ACTIONS = setOf(ACTION_START, ACTION_BOOST_HIGH_ACCURACY, null)
+
         @Volatile
         var isServiceRunning: Boolean = false
             private set

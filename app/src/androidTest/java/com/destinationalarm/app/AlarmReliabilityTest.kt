@@ -124,8 +124,11 @@ class AlarmReliabilityTest {
     fun rearmingRightAfterCancellingKeepsTracking() =
         runBlocking {
             val id = startTracking()
-            sendToTracking(TrackingForegroundService.ACTION_STOP, id)
-            sendToTracking(TrackingForegroundService.ACTION_START, id)
+            repeat(10) {
+                sendToTracking(TrackingForegroundService.ACTION_STOP, id)
+                sendToTracking(TrackingForegroundService.ACTION_START, id)
+                delay(it * 20L)
+            }
             delay(2_000L)
 
             assertTrue("Re-armed trip is not tracking", TrackingForegroundService.isServiceRunning)
