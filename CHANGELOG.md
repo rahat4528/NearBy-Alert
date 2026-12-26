@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Snooze is timed inside the running service instead of depending on exact-alarm permission.
 - A synthesized tone plays when the phone's alarm sound is missing or set to "None".
 - The full-screen alarm notification no longer uses `setSilent`, which newer Android versions treat as a reason to suppress it.
+- Cancelling a trip just as its alarm starts, or re-arming right after cancelling, no longer crashes the app.
 - "Stop Tracking" in the notification now ends the trip, instead of leaving it to restart after a reboot.
 - The watchdog now restarts a tracking service that was destroyed without the app process dying.
 - Starting a saved stop with GPS off or permissions missing now explains the problem instead of doing nothing.

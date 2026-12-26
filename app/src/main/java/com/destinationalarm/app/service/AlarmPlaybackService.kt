@@ -107,6 +107,9 @@ class AlarmPlaybackService : Service() {
         getSystemService(Context.POWER_SERVICE) as PowerManager
     }
 
+    // stopSelf(id) is ignored when a newer start is on its way; plain stopSelf() would crash the app then.
+    @Volatile private var latestStartId = 0
+
     override fun onCreate() {
         super.onCreate()
         ensureAlarmChannel()
@@ -117,6 +120,7 @@ class AlarmPlaybackService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        latestStartId = startId
         when (intent?.action) {
             ACTION_STOP_ALARM -> {
                 stopAlarmAndClearTrip()
@@ -145,6 +149,7 @@ class AlarmPlaybackService : Service() {
                     } else {
                         startForegroundAlarmNotification(destName, distanceMeters, current.isEscalated, isTestAlarm)
                     }
+                    if (AlarmLauncher.onDelivered(intent, flags)) stopSelf(startId)
                     return START_REDELIVER_INTENT
                 }
 
@@ -154,6 +159,10 @@ class AlarmPlaybackService : Service() {
                     isEscalated = false,
                     isTestAlarm = isTestAlarm,
                 )
+                if (AlarmLauncher.onDelivered(intent, flags)) {
+                    stopSelf(startId)
+                    return START_NOT_STICKY
+                }
 
                 serviceScope.launch {
                     val settings =
@@ -328,7 +337,7 @@ class AlarmPlaybackService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
 
         if (wasTest) {
-            stopSelf()
+            stopSelf(latestStartId)
             return
         }
 
@@ -339,7 +348,7 @@ class AlarmPlaybackService : Service() {
                     tripControlUseCase.cancelTrip()
                 }
             } finally {
-                stopSelf()
+                stopSelf(latestStartId)
             }
         }
     }
@@ -347,7 +356,7 @@ class AlarmPlaybackService : Service() {
     private fun snoozeAlarmForOneMinute() {
         val current = alarmStateHolder.state.value
         if (!current.isRinging) {
-            if (snoozeJob?.isActive != true) stopSelf()
+            if (snoozeJob?.isActive != true) stopSelf(latestStartId)
             return
         }
         stopPlaybackResources()

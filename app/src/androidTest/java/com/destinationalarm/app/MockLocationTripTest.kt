@@ -16,7 +16,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.destinationalarm.app.debug.E2eEntryPoint
 import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.model.GeoPoint
-import com.destinationalarm.app.service.AlarmPlaybackService
 import com.destinationalarm.app.service.TrackingForegroundService
 import com.destinationalarm.app.service.WatchdogRecoveryHelper
 import com.google.android.gms.location.LocationServices
@@ -58,8 +57,7 @@ class MockLocationTripTest {
             entryPoint.tripControlUseCase().cancelTrip()
             entryPoint.alarmDispatcher().clearAlerts()
             entryPoint.alarmStateHolder().reset()
-            context.stopService(Intent(context, AlarmPlaybackService::class.java))
-            context.stopService(Intent(context, TrackingForegroundService::class.java))
+            delay(1_000L) // cancelTrip() is delivered asynchronously
         }
     }
 
@@ -70,8 +68,7 @@ class MockLocationTripTest {
             entryPoint.tripControlUseCase().cancelTrip()
             entryPoint.alarmDispatcher().clearAlerts()
             entryPoint.alarmStateHolder().reset()
-            context.stopService(Intent(context, AlarmPlaybackService::class.java))
-            context.stopService(Intent(context, TrackingForegroundService::class.java))
+            delay(1_000L) // cancelTrip() is delivered asynchronously
         }
     }
 

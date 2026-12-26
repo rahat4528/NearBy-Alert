@@ -97,14 +97,14 @@ class ProductionAlarmDispatcher
                     putExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, 250.0)
                     putExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, true)
                 }
-            ContextCompat.startForegroundService(context, intent)
+            AlarmLauncher.ring(context, intent)
         }
 
         override fun clearAlerts() {
             NotificationManagerCompat.from(context).cancel(APPROACHING_NOTIFICATION_ID)
             NotificationManagerCompat.from(context).cancel(AlarmLauncher.FALLBACK_NOTIFICATION_ID)
             snoozeScheduler.cancelSnooze()
-            context.stopService(Intent(context, AlarmPlaybackService::class.java))
+            AlarmLauncher.stop(context)
         }
 
         private fun ensureApproachingChannel() {

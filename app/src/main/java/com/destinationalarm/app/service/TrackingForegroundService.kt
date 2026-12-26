@@ -142,6 +142,9 @@ class TrackingForegroundService : Service() {
         getSystemService(Context.POWER_SERVICE) as PowerManager
     }
 
+    // stopSelf(id) is ignored when a newer start is on its way; plain stopSelf() would crash the app then.
+    @Volatile private var latestStartId = 0
+
     override fun onCreate() {
         super.onCreate()
         ensureTrackingChannel()
@@ -158,6 +161,7 @@ class TrackingForegroundService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
+        latestStartId = startId
         when (intent?.action) {
             ACTION_STOP -> {
                 stopTrackingAndSelf()
@@ -357,7 +361,7 @@ class TrackingForegroundService : Service() {
                     WatchdogRecoveryHelper.postRecoveryPromptNotification(this@TrackingForegroundService, it.name)
                 }
             }
-            stopSelf()
+            stopSelf(latestStartId)
         }
     }
 
@@ -810,7 +814,7 @@ class TrackingForegroundService : Service() {
         watchdogScheduler.cancelWatchdog()
         alarmDispatcher.clearAlerts()
         sessionManager.reset()
-        // NonCancellable: stopSelf() below cancels serviceScope before this could finish.
+        // NonCancellable: stopSelf below cancels serviceScope before this could finish.
         serviceScope.launch(NonCancellable) {
             guarded("end trip") {
                 tripRecorder.endActiveTrip()
@@ -818,7 +822,7 @@ class TrackingForegroundService : Service() {
             }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelf(latestStartId)
     }
 
     private fun startInForeground(

@@ -59,7 +59,7 @@ class AlarmReliabilityTest {
         runBlocking {
             app.tripControlUseCase().cancelTrip()
             app.alarmDispatcher().clearAlerts()
-            context.stopService(Intent(context, TrackingForegroundService::class.java))
+            delay(1_000L) // cancelTrip() is delivered asynchronously
             assertTrue(
                 "Services did not shut down",
                 waitUntil { !TrackingForegroundService.isServiceRunning && !alarm.isRinging && !alarm.isSnoozed },
@@ -90,6 +90,32 @@ class AlarmReliabilityTest {
             delay(1_500L)
 
             assertTrue("Escalation restarted at ${alarm.elapsedSeconds}s", alarm.elapsedSeconds >= 3L)
+        }
+
+    @Test
+    fun cancellingWhileAlarmIsStartingNeitherCrashesNorRings() =
+        runBlocking {
+            val destination = stop.copy(id = app.destinationRepository().setActiveAlarm(stop))
+            repeat(5) {
+                app.alarmDispatcher().dispatchFinalAlarm(destination, 120.0)
+                app.alarmDispatcher().clearAlerts()
+            }
+            delay(2_000L)
+            assertTrue("Cancelled alarm rang", !alarm.isRinging)
+
+            app.alarmDispatcher().dispatchFinalAlarm(destination, 120.0)
+            assertTrue("Alarm did not ring after a cancelled one", waitUntil { alarm.isRinging })
+        }
+
+    @Test
+    fun rearmingRightAfterCancellingKeepsTracking() =
+        runBlocking {
+            val id = startTracking()
+            sendToTracking(TrackingForegroundService.ACTION_STOP, id)
+            sendToTracking(TrackingForegroundService.ACTION_START, id)
+            delay(2_000L)
+
+            assertTrue("Re-armed trip is not tracking", TrackingForegroundService.isServiceRunning)
         }
 
     @Test

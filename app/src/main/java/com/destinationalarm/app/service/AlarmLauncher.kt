@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
@@ -22,21 +23,58 @@ import com.destinationalarm.app.R
 object AlarmLauncher {
     private const val TAG = "AlarmLauncher"
     private const val FALLBACK_CHANNEL_ID = "destination_alarm_fallback_channel"
+    private const val EXTRA_START_NUMBER = "extra_start_number"
     const val FALLBACK_NOTIFICATION_ID = 3003
+
+    private val lock = Any()
+    private var lastSent = 0L
+    private var lastDelivered = 0L
+    private var cancelledUpTo = 0L
 
     fun ring(
         context: Context,
         alarmIntent: Intent,
     ) {
         val started =
-            runCatching { ContextCompat.startForegroundService(context, alarmIntent) }
-                .recoverCatching { context.startService(alarmIntent) }
+            synchronized(lock) {
+                alarmIntent.putExtra(EXTRA_START_NUMBER, ++lastSent)
+                runCatching { ContextCompat.startForegroundService(context, alarmIntent) }
+                    .recoverCatching { context.startService(alarmIntent) }
+                    .onFailure { lastSent-- }
+            }
         started.exceptionOrNull()?.let { error ->
             Log.e(TAG, "Alarm service blocked, using notification alarm", error)
             postFallbackAlarm(
                 context,
                 alarmIntent.getStringExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME).orEmpty(),
             )
+        }
+    }
+
+    /**
+     * Android crashes the app if a service is stopped between startForegroundService() and
+     * startForeground(). While a start is still on its way, let it arrive and stop itself instead.
+     */
+    fun stop(context: Context) {
+        synchronized(lock) {
+            cancelledUpTo = lastSent
+            if (lastDelivered >= lastSent) {
+                context.stopService(Intent(context, AlarmPlaybackService::class.java))
+            }
+        }
+    }
+
+    /** Call after startForeground(). Returns true if this start was cancelled while on its way. */
+    fun onDelivered(
+        intent: Intent?,
+        flags: Int,
+    ): Boolean {
+        val number = intent?.getLongExtra(EXTRA_START_NUMBER, 0L) ?: 0L
+        // Redelivered intents carry a number from the killed process.
+        if (number == 0L || flags and Service.START_FLAG_REDELIVERY != 0) return false
+        return synchronized(lock) {
+            lastDelivered = maxOf(lastDelivered, number)
+            number <= cancelledUpTo
         }
     }
 
