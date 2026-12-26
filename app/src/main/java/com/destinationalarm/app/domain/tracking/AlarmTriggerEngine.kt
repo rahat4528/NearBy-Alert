@@ -10,6 +10,8 @@ data class LocationFix(
     val accuracyMeters: Float,
     val speedMetersPerSecond: Float,
     val timestampMs: Long,
+    /** Monotonic fix time. Unlike [timestampMs] it never jumps when the wall clock is corrected. */
+    val elapsedRealtimeMs: Long = timestampMs,
 ) {
     val point: GeoPoint
         get() = GeoPoint(latitude, longitude)
@@ -26,7 +28,20 @@ data class TriggerConfig(
     val clampedRadiusMeters: Int
         get() = DistanceCalculator.clampRadiusMeters(radiusMeters)
 
+    /**
+     * A 300 m error is useless for a 100 m radius but harmless for a 1 km one, so large radii
+     * tolerate proportionally coarser fixes instead of going blind when GPS is weak.
+     */
+    val effectiveMaxAccuracyMeters: Float
+        get() =
+            maxOf(
+                maxAcceptableAccuracyMeters,
+                minOf(clampedRadiusMeters / RADIUS_ACCURACY_DIVISOR, MAX_SCALED_ACCURACY_METERS),
+            )
+
     companion object {
+        private const val RADIUS_ACCURACY_DIVISOR = 3f
+        private const val MAX_SCALED_ACCURACY_METERS = 1_000f
         const val DEFAULT_MAX_ACCURACY_METERS = 100f
         const val DEFAULT_CONSECUTIVE_FIXES = 2
         const val DEFAULT_LOOKAHEAD_SECONDS = 60
@@ -39,11 +54,15 @@ data class TriggerState(
     val hasFiredFinalAlarm: Boolean = false,
     val lastValidDistanceMeters: Double? = null,
     val lastValidFixTimestampMs: Long? = null,
+    val lastFixElapsedMs: Long? = null,
+    val lastOutsidePoint: GeoPoint? = null,
+    val lastOutsideElapsedMs: Long? = null,
 )
 
 enum class FixIgnoredReason {
     INVALID_COORDINATES,
     POOR_ACCURACY,
+    DUPLICATE_FIX,
     ALREADY_TRIGGERED,
 }
 
@@ -78,6 +97,7 @@ data class TriggerEvaluation(
  * - Uses Haversine straight-line distance (independent of bus route changes).
  * - Filters poor-accuracy fixes so cell-tower jumps do not trigger false alarms.
  * - Requires [TriggerConfig.requiredConsecutiveFixes] consecutive in-radius fixes (default 2).
+ * - Fires when the bus passed through the radius between two fixes (small radius or GPS gap).
  * - Fires an early approaching warning when speed * 60s exceeds the selected radius (or within 2x radius).
  * - Fires the final alarm strictly once per trip.
  */
@@ -103,11 +123,21 @@ class AlarmTriggerEngine {
             )
         }
 
-        if (!isAcceptableAccuracy(fix.accuracyMeters, config.maxAcceptableAccuracyMeters)) {
+        if (!isAcceptableAccuracy(fix.accuracyMeters, config.effectiveMaxAccuracyMeters)) {
             return TriggerEvaluation(
                 updatedState = currentState,
                 distanceMeters = null,
                 ignoredReason = FixIgnoredReason.POOR_ACCURACY,
+            )
+        }
+
+        // Fused location re-delivers its cached fix whenever the request changes. The same reading
+        // twice is not a confirmation.
+        if (currentState.lastFixElapsedMs != null && fix.elapsedRealtimeMs <= currentState.lastFixElapsedMs) {
+            return TriggerEvaluation(
+                updatedState = currentState,
+                distanceMeters = null,
+                ignoredReason = FixIgnoredReason.DUPLICATE_FIX,
             )
         }
 
@@ -124,6 +154,7 @@ class AlarmTriggerEngine {
                             hasFiredFinalAlarm = true,
                             lastValidDistanceMeters = distance,
                             lastValidFixTimestampMs = fix.timestampMs,
+                            lastFixElapsedMs = fix.elapsedRealtimeMs,
                         ),
                     distanceMeters = distance,
                     event = TriggerEvent.FinalAlarm(distanceMeters = distance),
@@ -151,9 +182,24 @@ class AlarmTriggerEngine {
                                 approachingEvent is TriggerEvent.ApproachingWarning,
                         lastValidDistanceMeters = distance,
                         lastValidFixTimestampMs = fix.timestampMs,
+                        lastFixElapsedMs = fix.elapsedRealtimeMs,
                     ),
                 distanceMeters = distance,
                 event = approachingEvent,
+            )
+        }
+
+        if (passedThroughRadius(fix, config.target, radius, currentState)) {
+            return TriggerEvaluation(
+                updatedState =
+                    currentState.copy(
+                        hasFiredFinalAlarm = true,
+                        lastValidDistanceMeters = distance,
+                        lastValidFixTimestampMs = fix.timestampMs,
+                        lastFixElapsedMs = fix.elapsedRealtimeMs,
+                    ),
+                distanceMeters = distance,
+                event = TriggerEvent.FinalAlarm(distanceMeters = distance),
             )
         }
 
@@ -196,10 +242,34 @@ class AlarmTriggerEngine {
                     hasFiredApproachingWarning = currentState.hasFiredApproachingWarning || shouldWarn,
                     lastValidDistanceMeters = distance,
                     lastValidFixTimestampMs = fix.timestampMs,
+                    lastFixElapsedMs = fix.elapsedRealtimeMs,
+                    lastOutsidePoint = fix.point,
+                    lastOutsideElapsedMs = fix.elapsedRealtimeMs,
                 ),
             distanceMeters = distance,
             event = event,
         )
+    }
+
+    /**
+     * True when the straight line from the last outside fix to this outside fix crosses the radius.
+     * Without this, a bus that crosses a 20 m circle between 1.5 s fixes, or loses GPS around the
+     * stop, never produces two in-radius fixes and the passenger sleeps past it.
+     * Implausibly fast jumps are treated as GPS noise.
+     */
+    private fun passedThroughRadius(
+        fix: LocationFix,
+        target: GeoPoint,
+        radiusMeters: Double,
+        state: TriggerState,
+    ): Boolean {
+        val from = state.lastOutsidePoint ?: return false
+        val fromMs = state.lastOutsideElapsedMs ?: return false
+        val seconds = (fix.elapsedRealtimeMs - fromMs) / 1_000.0
+        if (seconds <= 0.0) return false
+        val speedMps = DistanceCalculator.haversineDistanceMeters(from, fix.point) / seconds
+        return speedMps <= MAX_PLAUSIBLE_SPEED_MPS &&
+            DistanceCalculator.distanceToSegmentMeters(target, from, fix.point) <= radiusMeters
     }
 
     private fun isValidCoordinate(
@@ -231,5 +301,9 @@ class AlarmTriggerEngine {
         } else {
             ApproachingReason.DOUBLE_RADIUS_PROXIMITY
         }
+    }
+
+    private companion object {
+        const val MAX_PLAUSIBLE_SPEED_MPS = 45.0 // 162 km/h
     }
 }

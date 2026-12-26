@@ -67,6 +67,8 @@ import com.destinationalarm.app.domain.tracking.DutyCycleMode
 import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.TrackingStatus
 import com.destinationalarm.app.domain.util.DistanceCalculator
+import com.destinationalarm.app.ui.health.messageRes
+import com.destinationalarm.app.ui.health.titleRes
 import com.destinationalarm.app.ui.map.MapProviderResolver
 import com.destinationalarm.app.ui.map.MapViewportState
 import kotlin.math.roundToInt
@@ -482,18 +484,19 @@ private fun HealthWarningBanner(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = warning.title,
+                    text = stringResource(warning.type.titleRes),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text = warning.message,
+                    text = stringResource(warning.type.messageRes),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             if (warning.type == HealthIssueType.GPS_DISABLED ||
                 warning.type == HealthIssueType.LOCATION_PERMISSION_MISSING ||
-                warning.type == HealthIssueType.BACKGROUND_LOCATION_MISSING
+                warning.type == HealthIssueType.BACKGROUND_LOCATION_MISSING ||
+                warning.type == HealthIssueType.FULL_SCREEN_INTENT_MISSING
             ) {
                 TextButton(onClick = onFixClick) {
                     Text(stringResource(R.string.action_fix))

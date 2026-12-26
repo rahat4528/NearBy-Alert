@@ -1,5 +1,8 @@
 package com.destinationalarm.app.ui.home
 
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -62,6 +65,7 @@ import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.model.DistanceUnit
 import com.destinationalarm.app.domain.tracking.EtaCalculator
 import com.destinationalarm.app.domain.tracking.TrackingState
+import com.destinationalarm.app.domain.trip.StartTripResult
 import com.destinationalarm.app.domain.util.DistanceCalculator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,6 +81,17 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val gpsOffMessage = stringResource(R.string.health_gps_disabled_message)
+    val onStartBlocked: (StartTripResult) -> Unit = { result ->
+        when (result) {
+            StartTripResult.PermissionsMissing -> onOpenOnboarding()
+            StartTripResult.GpsDisabled -> {
+                Toast.makeText(context, gpsOffMessage, Toast.LENGTH_LONG).show()
+                runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
+            }
+            else -> onOpenPicker(null)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -212,7 +227,7 @@ fun HomeScreen(
                                 distanceUnit = state.settings.distanceUnit,
                                 onEdit = { onOpenPicker(fav.id) },
                                 onQuickArm = {
-                                    viewModel.armSavedDestination(context, fav, onOpenActiveTracking)
+                                    viewModel.armSavedDestination(context, fav, onOpenActiveTracking, onStartBlocked)
                                 },
                                 onRemoveFavorite = { viewModel.removeFavorite(fav) },
                             )
@@ -234,7 +249,7 @@ fun HomeScreen(
                         distanceUnit = state.settings.distanceUnit,
                         onSelect = { onOpenPicker(recent.id) },
                         onQuickArm = {
-                            viewModel.armSavedDestination(context, recent, onOpenActiveTracking)
+                            viewModel.armSavedDestination(context, recent, onOpenActiveTracking, onStartBlocked)
                         },
                         onDelete = { viewModel.deleteDestination(recent) },
                     )

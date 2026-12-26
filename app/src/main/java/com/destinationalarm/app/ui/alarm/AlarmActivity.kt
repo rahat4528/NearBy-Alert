@@ -40,8 +40,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -90,6 +93,15 @@ class AlarmActivity : ComponentActivity() {
             val settings by settingsRepository.settings.collectAsStateWithLifecycle(
                 initialValue = AppSettings(),
             )
+            // Stopped or snoozed from the notification or watch: do not leave a dead alarm on screen.
+            var hasRung by remember { mutableStateOf(false) }
+            LaunchedEffect(runtime.isRinging) {
+                if (runtime.isRinging) {
+                    hasRung = true
+                } else if (hasRung) {
+                    finish()
+                }
+            }
             val name = runtime.destinationName.ifBlank { initialName }
             val address = runtime.destinationAddress.ifBlank { initialAddress }
             val distance = if (runtime.isRinging) runtime.distanceMeters else initialDistance

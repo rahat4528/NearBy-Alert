@@ -294,4 +294,46 @@
     <string name="guide_privacy_title">অফলাইন নিরাপত্তা, গোপনীয়তা ও ঐচ্ছিক সুবিধা</string>
     <string name="guide_privacy_body">• সম্পূর্ণ ব্যক্তিগত: আপনার যাত্রার অবস্থান কখনো ফোনের বাইরে যায় না — কোনো অ্যাকাউন্ট বা লগইন লাগে না।\n• বাংলা ও ইংরেজি ভয়েস: সেটিংস থেকে দূরত্বের ভয়েস ঘোষণা চালু করতে পারবেন।\n• কমিউনিটি স্টপ ও স্মার্টওয়াচ: চাইলে সেটিংস থেকে ঢাকার শেয়ার্ড স্টপ বা ঘড়িতে ভাইব্রেশন চালু/বন্ধ রাখতে পারেন।</string>
     <string name="guide_disclaimer">সতর্কতা: জানালার পাশে জিপিএস সবচেয়ে ভালো কাজ করে এবং টানেল বা ঘন ছাদের নিচে দুর্বল হতে পারে। নামার জন্য শুধুমাত্র অ্যাপের উপর নির্ভর করবেন না।</string>
+
+    <!-- Service notifications & channels -->
+    <string name="notif_tracking_starting">যাত্রার ট্র্যাকিং চালু হচ্ছে…</string>
+    <string name="notif_tracking_title">%1$s-এর দিকে যাচ্ছেন</string>
+    <string name="notif_tracking_distance">%1$s • আর %2$s বাকি</string>
+    <string name="notif_tracking_waiting">জিপিএসের অপেক্ষায় • ব্যাসার্ধ %1$s</string>
+    <string name="notif_tracking_eta">আনুমানিক সময় %1$s • ব্যাসার্ধ %2$s</string>
+    <string name="notif_tracking_paused">ট্র্যাকিং থেমে আছে</string>
+    <string name="notif_arrived_title">%1$s-এর কাছে পৌঁছে গেছেন!</string>
+    <string name="notif_arrived_body">%1$s দূরে • অ্যালার্ম বাজছে</string>
+    <string name="notif_health_title">সতর্কতা: %1$s</string>
+    <string name="notif_health_body">%1$s-এর ট্র্যাকিংয়ে আপনার মনোযোগ দরকার</string>
+    <string name="notif_alarm_title">উঠে পড়ুন! %1$s এসে যাচ্ছে</string>
+    <string name="notif_alarm_title_escalated">জরুরি: উঠে পড়ুন! %1$s</string>
+    <string name="notif_alarm_title_test">পরীক্ষামূলক অ্যালার্ম • %1$s</string>
+    <string name="notif_alarm_body">আপনার স্টপ আর %1$s দূরে</string>
+    <string name="notif_alarm_body_tap">%1$s দূরে • বন্ধ বা স্নুজ করতে ট্যাপ করুন</string>
+    <string name="notif_alarm_body_test">পরীক্ষামূলক অ্যালার্ম — শব্দ, ভাইব্রেশন ও লক স্ক্রিন যাচাই করুন</string>
+    <string name="notif_snoozed_title">স্নুজ করা আছে • %1$s</string>
+    <string name="notif_snoozed_body">১ মিনিটের মধ্যে আবার বাজবে</string>
+    <string name="channel_tracking_name">চলমান যাত্রা ট্র্যাকিং</string>
+    <string name="channel_tracking_desc">আপনার বাস স্টপের বাকি দূরত্ব দেখায়</string>
+    <string name="channel_alarm_name">গন্তব্যে জাগানোর অ্যালার্ম</string>
+    <string name="channel_alarm_desc">বাস স্টপে পৌঁছালে পূর্ণ স্ক্রিন অ্যালার্ম</string>
+    <string name="channel_snooze_name">স্নুজ করা অ্যালার্ম</string>
+    <string name="channel_approaching_name">স্টপের কাছাকাছি আসার সতর্কতা</string>
+    <string name="channel_approaching_desc">অ্যালার্মের দূরত্বে পৌঁছানোর আগে হালকা সতর্কতা</string>
+    <string name="channel_recovery_name">যাত্রা পুনরায় চালুর সতর্কতা</string>
+
+    <!-- Trip health warnings -->
+    <string name="health_location_permission_title">লোকেশনের অনুমতি নেই</string>
+    <string name="health_location_permission_message">আপনার স্টপ শনাক্ত করতে সঠিক লোকেশনের অনুমতি দিন।</string>
+    <string name="health_gps_disabled_title">জিপিএস বন্ধ আছে</string>
+    <string name="health_gps_disabled_message">এখনই লোকেশন / জিপিএস চালু করুন, নইলে অ্যালার্ম আপনাকে জাগাতে পারবে না।</string>
+    <string name="health_background_location_title">ব্যাকগ্রাউন্ড লোকেশন \"সবসময়\" করা নেই</string>
+    <string name="health_background_location_message">লোকেশন \"All the time\" দিন, যাতে ফোন অ্যাপ বন্ধ করলেও ব্যাকআপ অ্যালার্ম কাজ করে।</string>
+    <string name="health_full_screen_title">পূর্ণ স্ক্রিন অ্যালার্ম বন্ধ আছে</string>
+    <string name="health_full_screen_message">শব্দ বাজবে, তবে লক স্ক্রিনে বন্ধ করার বোতাম দেখতে সেটিংসে পূর্ণ স্ক্রিন অ্যালার্ট চালু করুন।</string>
+    <string name="health_low_battery_title">ব্যাটারি কম</string>
+    <string name="health_low_battery_message">১৫%-এর কম চার্জ আছে — ফোন যেন বন্ধ না হয়, পাওয়ার ব্যাংক লাগান।</string>
+    <string name="health_no_fix_title">২ মিনিটের বেশি জিপিএস পাওয়া যাচ্ছে না</string>
+    <string name="health_no_fix_message">বাসের ভেতর জিপিএস দুর্বল — ফোন জানালার কাছে রাখুন।</string>
 </resources>

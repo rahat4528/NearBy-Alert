@@ -1,31 +1,25 @@
 package com.destinationalarm.app
 
 import android.Manifest
+import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.destinationalarm.app.data.alarm.AlarmStateHolder
-import com.destinationalarm.app.data.tracking.TrackingSessionManager
+import com.destinationalarm.app.debug.E2eEntryPoint
 import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.model.GeoPoint
-import com.destinationalarm.app.domain.repository.DestinationRepository
-import com.destinationalarm.app.domain.tracking.AlarmDispatcher
-import com.destinationalarm.app.domain.trip.TripControlUseCase
-import com.destinationalarm.app.service.AlarmPlaybackService
 import com.destinationalarm.app.service.TrackingForegroundService
 import com.destinationalarm.app.service.WatchdogRecoveryHelper
 import com.google.android.gms.location.LocationServices
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -47,20 +41,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MockLocationTripTest {
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface E2eEntryPoint {
-        fun destinationRepository(): DestinationRepository
-
-        fun trackingSessionManager(): TrackingSessionManager
-
-        fun alarmStateHolder(): AlarmStateHolder
-
-        fun tripControlUseCase(): TripControlUseCase
-
-        fun alarmDispatcher(): AlarmDispatcher
-    }
-
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val fusedClient = LocationServices.getFusedLocationProviderClient(context)
     private lateinit var entryPoint: E2eEntryPoint
@@ -77,8 +57,7 @@ class MockLocationTripTest {
             entryPoint.tripControlUseCase().cancelTrip()
             entryPoint.alarmDispatcher().clearAlerts()
             entryPoint.alarmStateHolder().reset()
-            context.stopService(Intent(context, AlarmPlaybackService::class.java))
-            context.stopService(Intent(context, TrackingForegroundService::class.java))
+            delay(1_000L) // cancelTrip() is delivered asynchronously
         }
     }
 
@@ -89,8 +68,7 @@ class MockLocationTripTest {
             entryPoint.tripControlUseCase().cancelTrip()
             entryPoint.alarmDispatcher().clearAlerts()
             entryPoint.alarmStateHolder().reset()
-            context.stopService(Intent(context, AlarmPlaybackService::class.java))
-            context.stopService(Intent(context, TrackingForegroundService::class.java))
+            delay(1_000L) // cancelTrip() is delivered asynchronously
         }
     }
 
@@ -143,10 +121,7 @@ class MockLocationTripTest {
 
             assertTrue(
                 "Expected TrackingForegroundService to trigger alarm and start AlarmPlaybackService",
-                waitUntil(15_000L) {
-                    entryPoint.trackingSessionManager().trackingState.value.alarmTriggered &&
-                        entryPoint.alarmStateHolder().state.value.isRinging
-                },
+                alarmRingsWhileWaitingAt(GeoPoint(23.7390, 90.3958)),
             )
             assertEquals("Shahbagh E2E", entryPoint.alarmStateHolder().state.value.destinationName)
 
@@ -205,7 +180,6 @@ class MockLocationTripTest {
                 "TrackingForegroundService did not stop cleanly",
                 waitUntil(8_000L) { !TrackingForegroundService.isServiceRunning },
             )
-            entryPoint.trackingSessionManager().reset()
             assertFalse(entryPoint.trackingSessionManager().trackingState.value.isTracking)
 
             // Run Watchdog recovery and confirm service + tracking resume automatically
@@ -229,10 +203,7 @@ class MockLocationTripTest {
 
             assertTrue(
                 "Restored service did not trigger final alarm upon entering radius",
-                waitUntil(15_000L) {
-                    entryPoint.trackingSessionManager().trackingState.value.alarmTriggered &&
-                        entryPoint.alarmStateHolder().state.value.isRinging
-                },
+                alarmRingsWhileWaitingAt(GeoPoint(23.7330, 90.4172)),
             )
             assertEquals("Motijheel Watchdog E2E", entryPoint.alarmStateHolder().state.value.destinationName)
         }
@@ -245,6 +216,21 @@ class MockLocationTripTest {
             pushMockLocation(point)
             delay(delayBetweenMs)
         }
+    }
+
+    /** Like a real GPS, keeps reporting at the stop: the provider drops fixes faster than the app asked for. */
+    private suspend fun alarmRingsWhileWaitingAt(stop: GeoPoint): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + 15_000L
+        while (SystemClock.elapsedRealtime() < deadline) {
+            pushMockLocation(stop)
+            val rang =
+                waitUntil(1_000L) {
+                    entryPoint.trackingSessionManager().trackingState.value.alarmTriggered &&
+                        entryPoint.alarmStateHolder().state.value.isRinging
+                }
+            if (rang) return true
+        }
+        return false
     }
 
     private suspend fun pushMockLocation(point: GeoPoint) {
@@ -289,11 +275,16 @@ class MockLocationTripTest {
             }
         perms.forEach { perm ->
             runCatching {
-                uiAutomation.executeShellCommand("pm grant $pkg $perm").close()
+                uiAutomation.runShell("pm grant $pkg $perm")
             }
         }
         runCatching {
-            uiAutomation.executeShellCommand("appops set $pkg android:mock_location allow").close()
+            uiAutomation.runShell("appops set $pkg android:mock_location allow")
         }
+    }
+
+    /** Reads to the end so the command has finished before the test continues. */
+    private fun UiAutomation.runShell(command: String) {
+        ParcelFileDescriptor.AutoCloseInputStream(executeShellCommand(command)).use { it.readBytes() }
     }
 }

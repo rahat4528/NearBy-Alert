@@ -124,6 +124,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                                     }
                                 putExtra(TrackingForegroundService.EXTRA_DESTINATION_ID, activeDest.id)
                                 putExtra(TrackingForegroundService.EXTRA_FORCE_HIGH_ACCURACY, true)
+                                putExtra(TrackingForegroundService.EXTRA_IS_RECOVERY, true)
                             }
                         val launched =
                             runCatching {
@@ -135,6 +136,7 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                         }
                     }
                     GeofenceEntryAction.FINAL_ALARM_BACKUP -> {
+                        entryPoint.alarmDispatcher().dispatchFinalAlarm(activeDest, distance)
                         entryPoint.trackingSessionManager().updateState {
                             it.copy(
                                 alarmTriggered = true,
@@ -152,7 +154,6 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
                             serviceState = TrackingStatus.ALARM_TRIGGERED.name,
                             triggerState = "backup_geofence",
                         )
-                        entryPoint.alarmDispatcher().dispatchFinalAlarm(activeDest, distance)
                     }
                 }
             } finally {

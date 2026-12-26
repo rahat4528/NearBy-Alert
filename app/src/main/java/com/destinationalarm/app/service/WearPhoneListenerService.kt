@@ -14,6 +14,7 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -57,7 +58,8 @@ class WearPhoneListenerService : WearableListenerService() {
                         )
                     }
                 } else {
-                    serviceScope.launch {
+                    // This service is destroyed soon after the message; finish cancelling anyway.
+                    serviceScope.launch(NonCancellable) {
                         entryPoint.tripControlUseCase().cancelTrip()
                     }
                 }

@@ -70,6 +70,7 @@ class HomeViewModel
             context: Context,
             destination: Destination,
             onStarted: () -> Unit,
+            onBlocked: (StartTripResult) -> Unit,
         ) {
             viewModelScope.launch {
                 val res =
@@ -79,6 +80,8 @@ class HomeViewModel
                     )
                 if (res is StartTripResult.Started || res is StartTripResult.RequiresForegroundUiRoute) {
                     onStarted()
+                } else {
+                    onBlocked(res)
                 }
             }
         }
@@ -118,6 +121,8 @@ class HomeViewModel
 
         fun deleteDestination(destination: Destination) {
             viewModelScope.launch {
+                // Deleting the armed stop would leave tracking running with no alarm to restore.
+                if (uiState.value.activeAlarm?.id == destination.id) tripControlUseCase.cancelTrip()
                 destinationRepository.deleteDestination(destination.id)
                 quickAccessSyncGateway.refreshQuickAccessSurfaces()
             }
