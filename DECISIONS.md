@@ -134,3 +134,8 @@ This log records every major technical decision, alternative considered, and tra
 - **Context**: `allowBackup="true"` let Android copy saved stops to the user's Google account, contradicting the "stays on your device" promise. Any future schema bump would have silently erased favorites.
 - **Choice**: `allowBackup="false"`, exported Room schemas (`app/schemas/`), and destructive fallback limited to pre-release versions 1 and 2.
 - **Trade-offs**: Favorites no longer follow the user to a new phone through cloud backup. Every schema change from v3 needs a written migration.
+
+## 24. Ringing Through "Total Silence"
+- **Context**: Alarms already pass silent mode and normal Do Not Disturb. "Total silence" mutes the alarm stream and blocks alarm vibration, and Android 15+ gives apps no way to lift it.
+- **Choice**: When the alarm stream is muted, `AlarmPlaybackService` plays the tone as `USAGE_VOICE_COMMUNICATION` on the built-in speaker and vibrates as `USAGE_COMMUNICATION_REQUEST`, which stay audible like calls. A health warning links to the Do Not Disturb settings.
+- **Trade-offs**: This is not officially supported and may stop working on some phones or future versions, so the warning stays. Loudness follows the call volume. Verified on one phone (vivo I2305, Android 16).

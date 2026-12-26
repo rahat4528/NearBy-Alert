@@ -317,6 +317,14 @@ fun ActiveTrackingScreen(
                                         }
                                     runCatching { context.startActivity(intent) }
                                 }
+                                HealthIssueType.ALARM_MUTED_BY_DND -> {
+                                    // The Do Not Disturb page has no public constant and some phones lack it.
+                                    runCatching {
+                                        context.startActivity(Intent("android.settings.ZEN_MODE_SETTINGS"))
+                                    }.recoverCatching {
+                                        context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS))
+                                    }
+                                }
                                 HealthIssueType.LOW_BATTERY,
                                 HealthIssueType.NO_GPS_FIX_TOO_LONG,
                                 -> {
@@ -496,7 +504,8 @@ private fun HealthWarningBanner(
             if (warning.type == HealthIssueType.GPS_DISABLED ||
                 warning.type == HealthIssueType.LOCATION_PERMISSION_MISSING ||
                 warning.type == HealthIssueType.BACKGROUND_LOCATION_MISSING ||
-                warning.type == HealthIssueType.FULL_SCREEN_INTENT_MISSING
+                warning.type == HealthIssueType.FULL_SCREEN_INTENT_MISSING ||
+                warning.type == HealthIssueType.ALARM_MUTED_BY_DND
             ) {
                 TextButton(onClick = onFixClick) {
                     Text(stringResource(R.string.action_fix))

@@ -77,4 +77,10 @@ class TrackingHealthEvaluatorTest {
         assertThat(fsiDenied.map { it.type }).containsExactly(HealthIssueType.FULL_SCREEN_INTENT_MISSING)
         assertThat(fsiDenied.first().severity).isEqualTo(HealthSeverity.WARNING)
     }
+
+    @Test
+    fun `warns while tracking when do not disturb mutes alarms`() {
+        val muted = TrackingHealthEvaluator.evaluate(baseHealthyInput().copy(isAlarmMuted = true))
+        assertThat(muted.map { it.type }).containsExactly(HealthIssueType.ALARM_MUTED_BY_DND)
+    }
 }

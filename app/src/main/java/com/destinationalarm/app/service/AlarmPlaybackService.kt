@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
@@ -430,6 +431,7 @@ class AlarmPlaybackService : Service() {
                         }
                         true
                     }
+                    if (isAlarmMutedByDnd()) player.preferredDevice = builtInSpeaker() // calls default to the earpiece
                     player.prepare()
                     player.start()
                     true
@@ -492,7 +494,13 @@ class AlarmPlaybackService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val vibAttrs =
                 VibrationAttributes.Builder()
-                    .setUsage(VibrationAttributes.USAGE_ALARM)
+                    .setUsage(
+                        if (isAlarmMutedByDnd()) {
+                            VibrationAttributes.USAGE_COMMUNICATION_REQUEST
+                        } else {
+                            VibrationAttributes.USAGE_ALARM
+                        },
+                    )
                     .build()
             vibrator.vibrate(effect, vibAttrs)
         } else {
@@ -602,9 +610,21 @@ class AlarmPlaybackService : Service() {
 
     private fun alarmAudioAttributes(): AudioAttributes =
         AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setUsage(
+                if (isAlarmMutedByDnd()) AudioAttributes.USAGE_VOICE_COMMUNICATION else AudioAttributes.USAGE_ALARM,
+            )
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
+
+    /**
+     * Do Not Disturb can mute alarms ("Total silence", or alarms not allowed), and Android 15+ gives apps no way
+     * to lift that. Only calls stay audible, so the arrival alarm the user armed is then played as one.
+     */
+    private fun isAlarmMutedByDnd(): Boolean = audioManager.isStreamMute(AudioManager.STREAM_ALARM)
+
+    private fun builtInSpeaker(): AudioDeviceInfo? =
+        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
 
     private fun resolveVibrator(): Vibrator? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

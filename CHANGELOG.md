@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Fixed
+- The arrival alarm now sounds and vibrates when Do Not Disturb mutes alarms ("Total silence"), and the trip screen warns about it.
+- The alarm tone reaches normal volume in 5 seconds instead of 15.
 - Alarm no longer misses stops the bus crosses between two GPS fixes or during a GPS outage.
 - A cached GPS fix delivered twice no longer counts as arrival confirmation.
 - Re-opening the active trip no longer silences a ringing or snoozed alarm.
