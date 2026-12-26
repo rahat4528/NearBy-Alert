@@ -33,7 +33,7 @@ val enableGoogleMaps: Boolean =
         ?.trim()?.toBooleanStrictOrNull() ?: true
 val appTitle: String =
     (project.findProperty("APP_TITLE") as? String)?.trim()
-        ?.takeIf { it.isNotEmpty() } ?: "DestinationAlarm"
+        ?.takeIf { it.isNotEmpty() } ?: "NearBy Alert"
 
 val keystorePropsFile = rootProject.file("keystore.properties")
 val keystoreProps =
@@ -42,9 +42,30 @@ val keystoreProps =
             keystorePropsFile.inputStream().use { load(it) }
         }
     }
+val signingStorePath = keystoreProps.getProperty("storeFile")?.trim().orEmpty()
+val signingStorePassword = keystoreProps.getProperty("storePassword")?.trim().orEmpty()
+val signingKeyAlias = keystoreProps.getProperty("keyAlias")?.trim().orEmpty()
+val signingKeyPassword = keystoreProps.getProperty("keyPassword")?.trim().orEmpty()
+val signingStoreFile = if (signingStorePath.isNotEmpty()) rootProject.file(signingStorePath) else null
 val hasReleaseSigning =
     keystorePropsFile.exists() &&
-        !keystoreProps.getProperty("storeFile").isNullOrBlank()
+        signingStorePath.isNotEmpty() &&
+        signingStorePassword.isNotEmpty() &&
+        signingKeyAlias.isNotEmpty() &&
+        signingKeyPassword.isNotEmpty() &&
+        (signingStoreFile?.exists() == true)
+val requireReleaseSigning: Boolean =
+    (
+        (project.findProperty("REQUIRE_RELEASE_SIGNING") as? String)
+            ?: System.getenv("REQUIRE_RELEASE_SIGNING")
+    )?.trim()?.toBooleanStrictOrNull() == true
+
+if (requireReleaseSigning && !hasReleaseSigning) {
+    throw GradleException(
+        "Release signing is required (REQUIRE_RELEASE_SIGNING=true), but valid keystore.properties " +
+            "and keystore file were not found.",
+    )
+}
 
 android {
     namespace = "com.destinationalarm.app"
@@ -54,8 +75,8 @@ android {
         applicationId = "com.destinationalarm.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.0-rc1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
@@ -70,10 +91,10 @@ android {
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {
-                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
-                storePassword = keystoreProps.getProperty("storePassword")
-                keyAlias = keystoreProps.getProperty("keyAlias")
-                keyPassword = keystoreProps.getProperty("keyPassword")
+                storeFile = signingStoreFile
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
             }
         }
     }

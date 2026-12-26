@@ -1,4 +1,4 @@
-# Technical Interview Preparation — NearBy Alert (`DestinationAlarm`)
+# Technical Interview Preparation — NearBy Alert
 
 Grounded strictly in the actual codebase (`app/`, `supabase/`, `docs/`, and `tools/`).
 
@@ -25,7 +25,7 @@ No—by design, `STILL` **never** stops tracking. In `LocationPolicy.kt`, `STILL
 Android TTS engines handle raw ASCII/Unicode digits inconsistently across Bangla (`bn-BD`) voices and miss colloquial distance expressions like **`দেড় কিলোমিটার`** (`1.5 km`) or **`আড়াই কিলোমিটার`** (`2.5 km`). Converting integers through an explicit `0..99` cardinal table (`BANGLA_0_TO_99`) and unit rules makes spoken output natural, unambiguous, and unit-tested (`NumberToBanglaFormatterTest`) independent of the TTS binary.
 
 ### 7. What happens if `TextToSpeech` fails, has no `bn-BD` voice pack offline, or gets interrupted by a phone call?
-- Missing `bn-BD` voice data is detected in `AlarmVoicePlayer` (`TextToSpeech.LANG_MISSING_DATA`), surfaces an `ACTION_INSTALL_TTS_DATA` prompt in Settings, and skips spoken playback cleanly in release builds (placeholder `res/raw/voice_*.wav` chimes are `BuildConfig.DEBUG`-only until studio Bangla recordings replace them).
+- Missing `bn-BD` voice data is detected in `AlarmVoicePlayer` (`TextToSpeech.LANG_MISSING_DATA`), surfaces an `ACTION_INSTALL_TTS_DATA` prompt in Settings, and skips spoken playback cleanly in release builds (`NoOpVoiceFallbackPlayer` with zero placeholder audio clips packaged in release; `DebugVoiceFallbackPlayer` uses `src/debug/res/raw/` in debug).
 - Because `AlarmPlaybackService` starts its siren and `VibrationEffect` unconditionally, voice failure can never prevent wake-up.
 - On incoming/active phone calls (`AUDIOFOCUS_LOSS_TRANSIENT`), `AlarmVoicePlayer.stopSpeaking()` cancels voice playback and `AlarmPlaybackService` gently attenuates loop siren volume (`0.15x`) without crashing, keeping vibration and the lock-screen UI running.
 
@@ -42,7 +42,7 @@ Offline stop suggestions create an optimistic local stop (`id = "local-<uuid>"`)
 The entire recording subsystem (`RoomTripRecorder`, `DebugTripDatabase`, `TripLogScreen`, CSV/GPX `FileProvider`) lives inside the `app/src/debug/` source set, while `app/src/release/` binds a lightweight `NoOpTripRecorder` and null `TripLogScreenProvider`. Release APKs/AABs compiled with `isMinifyEnabled = true` and `isShrinkResources = true` contain zero trip-logging tables or export authorities.
 
 ### 12. What is your testing strategy for an app whose real behavior depends on movement, Doze, and GPS noise?
-Three layers: (1) **Fast deterministic JVM tests (79 passing tests across `:app` and `:shared`, `93.7%` Kover core-logic line coverage)** covering pure Kotlin math (`AlarmTriggerEngine`, `BackupGeofencePolicy`, `LocationPolicy` 1,500-trial property tests + CSV replay, `StopDeduplicator`, `StopSyncPlanner`, `StopRepositoryOfflineFallbackTest`, `NumberToBanglaFormatter`, `VoiceAnnouncementScheduler`, `TripControlUseCase`, `GlanceWidgetStateMapper`, `WearBridge`/`WearProtocolCodec`); (2) **Build/lint CI gates** (`ktlintCheck`, `lintDebug`, `koverXmlReport`, `koverCoreLogicReport`, `assembleDebug`, and Python `tools/test_report.py`); and (3) **End-to-end mock-location service tests (`MockLocationTripTest`) & structured hardware verification protocols** (`docs/TESTING_CHECKLIST.md`, `docs/FIELD_TEST_PROTOCOL.md`, `docs/BATTERY_BENCHMARK.md`, `docs/VOICE_ASSETS.md`, `docs/WEAR_TESTING.md`, `docs/QUICK_ACCESS_TESTING.md`) for physical OEM phones (currently awaiting physical ride measurements tagged `[MEASURE ME]`).
+Three layers: (1) **Fast deterministic JVM tests (`81` passing tests across `:app` (`76`) and `:shared` (`5`), `93.7%` Kover core-logic line coverage)** covering pure Kotlin math (`AlarmTriggerEngine`, `BackupGeofencePolicy`, `LocationPolicy` 1,500-trial property tests + CSV replay, `StopDeduplicator`, `StopSyncPlanner`, `StopRepositoryOfflineFallbackTest`, `NumberToBanglaFormatter`, `VoiceAnnouncementScheduler`, `TripControlUseCase`, `GlanceWidgetStateMapper`, `WearBridge`/`WearProtocolCodec`); (2) **Build/lint CI gates** (`ktlintCheck`, `lintDebug`, `koverXmlReport`, `koverCoreLogicReport`, `assembleDebug`, and Python `tools/test_report.py`); and (3) **End-to-end mock-location service tests (`MockLocationTripTest`) & structured hardware verification protocols** (`docs/TESTING_CHECKLIST.md`, `docs/FIELD_TEST_PROTOCOL.md`, `docs/BATTERY_BENCHMARK.md`, `docs/VOICE_ASSETS.md`, `docs/WEAR_TESTING.md`, `docs/QUICK_ACCESS_TESTING.md`) for physical OEM phones (currently awaiting physical ride measurements tagged `[MEASURE ME]`, `N = 0` trips yet).
 
 ---
 

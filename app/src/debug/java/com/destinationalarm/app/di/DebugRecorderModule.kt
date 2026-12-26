@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Room
 import com.destinationalarm.app.debug.DebugTripDatabase
 import com.destinationalarm.app.debug.DebugTripLogScreenProvider
+import com.destinationalarm.app.debug.DebugVoiceFallbackPlayer
 import com.destinationalarm.app.debug.RecordedTripDao
 import com.destinationalarm.app.debug.RoomTripRecorder
 import com.destinationalarm.app.domain.recorder.TripLogScreenProvider
 import com.destinationalarm.app.domain.recorder.TripRecorder
+import com.destinationalarm.app.domain.voice.VoiceFallbackPlayer
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -45,4 +47,8 @@ abstract class DebugRecorderBindingsModule {
     @Binds
     @Singleton
     abstract fun bindTripLogScreenProvider(impl: DebugTripLogScreenProvider): TripLogScreenProvider
+
+    @Binds
+    @Singleton
+    abstract fun bindVoiceFallbackPlayer(impl: DebugVoiceFallbackPlayer): VoiceFallbackPlayer
 }

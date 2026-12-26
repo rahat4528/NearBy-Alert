@@ -1,15 +1,15 @@
-# Google Play & GitHub Releases Deployment Checklist — v1.0.0
+# Google Play & GitHub Releases Deployment Checklist — v1.0.0-rc1
 
 ---
 
 ## 1. Release Versioning & Signing (`app/build.gradle.kts` & Play App Signing)
 
 - **Version Scheme**:
-  - `versionCode`: monotonically increasing integer (`1` for initial `1.0.0`; increment for every internal/closed/production AAB upload).
-  - `versionName`: Semantic Versioning `MAJOR.MINOR.PATCH` (`1.0.0` initially).
+  - `versionCode`: monotonically increasing integer (`2` for `1.0.0-rc1`; increment for every internal/closed/production AAB upload).
+  - `versionName`: Semantic Versioning (`1.0.0-rc1` currently).
 - **R8 / Minify Verification**:
   - `release` build sets `isMinifyEnabled = true` and `isShrinkResources = true`.
-  - Keep rules in `app/proguard-rules.pro` explicitly retain domain models, Room entities/DAOs, Hilt ViewModels/Dagger classes, Services/Receivers/Workers, OSMDroid, Google Maps/Places, and `app/src/main/res/raw/keep.xml` (`voice_*` offline fallback WAV clips).
+  - Keep rules in `app/proguard-rules.pro` explicitly retain domain models, Room entities/DAOs, Hilt ViewModels/Dagger classes, Services/Receivers/Workers, OSMDroid, Google Maps/Places, Glance widgets, and `:shared` Wear contracts. Placeholder voice `.wav` clips live only in `app/src/debug/res/raw/` and are absent from release builds (`NoOpVoiceFallbackPlayer`).
   - Verify signed R8 output (`./gradlew assembleRelease bundleRelease --no-daemon`) produces:
     - `app/build/outputs/bundle/release/app-release.aab`
     - `app/build/outputs/apk/release/app-release.apk`

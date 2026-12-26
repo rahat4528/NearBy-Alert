@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Privacy Policy — NearBy Alert (DestinationAlarm)</title>
+  <title>Privacy Policy — NearBy Alert</title>
   <style>
     :root { color-scheme: light dark; }
     body {
@@ -24,35 +24,37 @@
   </style>
 </head>
 <body>
-  <h1>Privacy Policy — NearBy Alert (DestinationAlarm)</h1>
-  <p><strong>Effective Date:</strong> December 11, 2026 &nbsp;|&nbsp;
-     <strong>Package:</strong> <code>com.destinationalarm.app</code> &nbsp;|&nbsp;
+  <h1>Privacy Policy — NearBy Alert</h1>
+  <p><strong>Effective Date:</strong> December 15, 2026 &nbsp;|&nbsp;
+     <strong>Package ID:</strong> <code>com.destinationalarm.app</code> &nbsp;|&nbsp;
      <strong>Contact:</strong> <code>[INSERT_SUPPORT_EMAIL]</code></p>
 
   <p class="note">
     <strong>Core Principle:</strong> NearBy Alert is an offline-first bus-stop wake-up alarm.
-    There are <strong>no ads</strong>, <strong>no analytics SDKs</strong>, and <strong>no cloud uploads of your travel history</strong>.
+    There are <strong>no ads</strong>, <strong>no analytics SDKs</strong>, <strong>no personal user accounts</strong>,
+    and <strong>no cloud uploads of your travel history</strong>.
   </p>
 
-  <h2>1. Data Stored Only on Your Device</h2>
+  <h2>1. Data Stored Only on Your Phone</h2>
   <ul>
     <li><strong>Location Data (<code>ACCESS_FINE_LOCATION</code>, <code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_BACKGROUND_LOCATION</code>):</strong>
-        Accessed <strong>only while a trip alarm is active</strong> to compute straight-line distance to your destination stop and trigger alarms or backup geofences when the screen is off. Your live GPS coordinates and destination choices stay strictly on your device.</li>
+        Accessed <strong>only while a trip alarm is active</strong> to compute straight-line distance to your destination stop and trigger alarms or backup geofences when the screen is off. Your live GPS coordinates and destination choices stay strictly on your device in local Room storage.</li>
     <li><strong>Physical Activity (<code>ACTIVITY_RECOGNITION</code>, Optional):</strong>
-        Used on-device to relax GPS polling safely when stationary far from your stop. Never uploaded; optional for full alarm operation.</li>
-    <li><strong>Saved Places &amp; Settings:</strong> Favorites, recents, alarm tone, language, voice settings, and thresholds live locally in Android Room and DataStore.</li>
+        Used strictly on-device to relax GPS polling safely when stationary in traffic far from your stop. Never uploaded; optional for full alarm operation.</li>
+    <li><strong>Saved Places &amp; Preferences:</strong> Favorites, recents, alarm tone, vibration pattern, language, voice settings, and thresholds live locally in Android Room and Preferences DataStore.</li>
   </ul>
 
   <h2>2. Optional Online Services</h2>
   <ul>
-    <li><strong>OpenStreetMap / Nominatim (Default Free Maps):</strong> Search text and tapped pin coordinates are requested only when you browse tiles or search online. Live GPS tracking is never streamed to map tile servers.</li>
-    <li><strong>Optional Community Dhaka Bus Stops:</strong> Controlled by an explicit toggle in <em>Settings</em>. When turned OFF, <strong>0 bytes</strong> leave your device for community sync. When enabled and online, syncing uses coarse ~6 km bounding boxes, and voluntary suggestions/votes/reports use passwordless Anonymous Auth (a random UUID with zero email, phone, or personal identifiers).</li>
+    <li><strong>OpenStreetMap Tiles, Address Lookup &amp; Device Geocoder (Default Maps):</strong> When viewing map screens online, viewport tiles load from <code>tile.openstreetmap.org</code>. Search queries and tapped pin lookups check local offline stops/cache first and, when online, query Android system Geocoder and <code>nominatim.openstreetmap.org</code> (throttled and cached locally for 30 days). Continuous live GPS tracking is never streamed to Nominatim, and once an alarm is armed you can disable mobile data completely.</li>
+    <li><strong>Google Maps / Places (Optional Mode):</strong> Active only in builds configured with a Maps API key when explicitly selected in Settings, and governed by <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.</li>
+    <li><strong>Optional Crowd-Sourced Dhaka Bus Stops:</strong> When backend credentials are omitted at build time (default standalone build), <strong>0 bytes</strong> are transmitted. When keys are configured, the toggle is enabled by default unless switched OFF in <em>Settings &rarr; Show Community Bus Stops</em> (halting all community syncs and requests immediately). When active and online, background sync fetches a coarse ~6 km bounding box over unmetered Wi-Fi, and voluntary stop suggestions, votes, or reports use passwordless Anonymous Auth (a random UUID with zero email, phone, name, or device identifiers). Live trips are never transmitted.</li>
   </ul>
 
   <h2>3. Data Retention &amp; Deletion</h2>
-  <p>You can delete saved destinations inside the app, disable community sync anytime in <em>Settings</em>, or remove all local data via Android Settings &rarr; Clear Storage / Uninstall. To report or request removal of a public stop entry, use the in-app <em>Report</em> button or email <code>[INSERT_SUPPORT_EMAIL]</code>.</p>
+  <p>You can delete saved destinations inside the app, disable community sync anytime in <em>Settings</em>, or remove all local data via Android Settings &rarr; Clear Storage / Uninstall. To report or request removal of a public stop entry, use the in-app <em>Report</em> button or contact <code>[INSERT_SUPPORT_EMAIL]</code>.</p>
 
   <h2>4. Non-Safety-Critical Disclaimer &amp; Children's Privacy</h2>
-  <p>GPS accuracy varies in dense buildings, tunnels, and aggressive OEM battery modes. <strong>Do not rely on this app as your only way to reach your stop.</strong> NearBy Alert is not directed to children under 13 and knowingly collects zero personal information.</p>
+  <p>GPS accuracy varies in dense buildings, tunnels, and aggressive OEM battery modes (Xiaomi, Oppo, Vivo, Realme, Samsung, Infinix/Tecno). <strong>Do not rely on this app as your only way to reach your stop.</strong> NearBy Alert is intended for commuters aged 13+ and knowingly collects zero personal information from children.</p>
 </body>
 </html>

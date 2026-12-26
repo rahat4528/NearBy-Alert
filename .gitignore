@@ -2,8 +2,11 @@
 .gradle
 /local.properties
 /keystore.properties
+keystore.properties
 *.jks
 *.keystore
+*.p12
+*.pfx
 /.idea/
 /.vscode/
 /.venv/

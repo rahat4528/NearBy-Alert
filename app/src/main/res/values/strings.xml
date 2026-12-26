@@ -164,7 +164,7 @@
     <string name="settings_vib_gentle">Gentle</string>
     <string name="settings_vib_off">Off</string>
     <string name="settings_gradual_title">Gradual volume increase</string>
-    <string name="settings_gradual_sub">Ramps from 30%% to target volume over 15s (escalates at 60s)</string>
+    <string name="settings_gradual_sub">Ramps from 30%% to full target volume over 5s when enabled (instant full volume if off; boosts at 60s)</string>
     <string name="settings_prewarning_title">Early Heads-Up Alert (Before Stop)</string>
     <string name="settings_prewarning_sub">Gives a gentle heads-up at double your chosen distance so you have time to wake up and pack up</string>
     <string name="settings_section_display">Display, Language &amp; Map</string>

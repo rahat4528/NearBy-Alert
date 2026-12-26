@@ -5,13 +5,12 @@ import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
-import com.destinationalarm.app.BuildConfig
 import com.destinationalarm.app.R
 import com.destinationalarm.app.domain.voice.NumberToBanglaFormatter
 import com.destinationalarm.app.domain.voice.TtsAvailability
+import com.destinationalarm.app.domain.voice.VoiceFallbackPlayer
 import com.destinationalarm.app.domain.voice.VoiceLanguage
 import com.destinationalarm.app.domain.voice.VoicePromptKind
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,21 +30,21 @@ import javax.inject.Singleton
 
 /**
  * Handles spoken Bangla (bn-BD) and English announcements over USAGE_ALARM.
- * Bundled `res/raw/` clips are currently synthesized placeholders and are restricted to debug
- * builds (`BuildConfig.DEBUG`) until native-speaker recordings are added (see `docs/VOICE_ASSETS.md`).
+ * Debug builds exercise placeholder raw clips isolated in `src/debug/res/raw/`;
+ * release builds bind [VoiceFallbackPlayer] as a no-op with no raw placeholders bundled.
  */
 @Singleton
 class AlarmVoicePlayer
     @Inject
     constructor(
         @ApplicationContext private val context: Context,
+        private val voiceFallbackPlayer: VoiceFallbackPlayer,
     ) {
         private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
 
         private var tts: TextToSpeech? = null
         private var isTtsInitialized = false
-        private var fallbackPlayer: MediaPlayer? = null
         private var voiceFocusRequest: AudioFocusRequest? = null
         private var duckRestoreJob: Job? = null
         private var currentDuckCallback: ((Boolean) -> Unit)? = null
@@ -160,13 +159,7 @@ class AlarmVoicePlayer
             duckRestoreJob?.cancel()
             duckRestoreJob = null
             runCatching { tts?.stop() }
-            fallbackPlayer?.let { player ->
-                runCatching {
-                    if (player.isPlaying) player.stop()
-                    player.release()
-                }
-            }
-            fallbackPlayer = null
+            voiceFallbackPlayer.stop()
             currentDuckCallback?.invoke(false)
             currentDuckCallback = null
             abandonVoiceAudioFocus()
@@ -224,11 +217,7 @@ class AlarmVoicePlayer
                                 @Deprecated("Deprecated in Java")
                                 override fun onError(id: String?) {
                                     engineScope.launch {
-                                        if (BuildConfig.DEBUG) {
-                                            playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
-                                        } else {
-                                            finishUtterance(onDuckAlarmAudio)
-                                        }
+                                        playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
                                     }
                                 }
 
@@ -237,11 +226,7 @@ class AlarmVoicePlayer
                                     errorCode: Int,
                                 ) {
                                     engineScope.launch {
-                                        if (BuildConfig.DEBUG) {
-                                            playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
-                                        } else {
-                                            finishUtterance(onDuckAlarmAudio)
-                                        }
+                                        playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
                                     }
                                 }
                             },
@@ -256,13 +241,7 @@ class AlarmVoicePlayer
                     }
                 }
 
-                // Placeholder res/raw clips remain debug-only until studio voice recordings replace them;
-                // in release builds, finish cleanly so primary alarm & vibration remain unaffected.
-                if (BuildConfig.DEBUG) {
-                    playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
-                } else {
-                    finishUtterance(onDuckAlarmAudio)
-                }
+                playBundledFallback(kind, language, distanceMeters, onDuckAlarmAudio)
             }
         }
 
@@ -272,46 +251,20 @@ class AlarmVoicePlayer
             distanceMeters: Double,
             onDuckAlarmAudio: (Boolean) -> Unit,
         ) {
-            val rawRes =
-                when (kind) {
-                    VoicePromptKind.FINAL_ARRIVAL ->
-                        when (language) {
-                            VoiceLanguage.BANGLA -> R.raw.voice_bn_arrived
-                            VoiceLanguage.ENGLISH -> R.raw.voice_en_arrived
-                        }
-                    VoicePromptKind.THRESHOLD_APPROACHING ->
-                        if (distanceMeters >= 1_000.0) {
-                            R.raw.voice_bn_approaching_far
-                        } else {
-                            R.raw.voice_bn_approaching_near
-                        }
-                }
-
-            val player = MediaPlayer()
             val started =
-                runCatching {
-                    val afd = context.resources.openRawResourceFd(rawRes)
-                    player.setAudioAttributes(voiceAlarmAttributes())
-                    player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
-                    afd.close()
-                    player.setOnCompletionListener {
-                        finishUtterance(onDuckAlarmAudio)
-                    }
-                    player.setOnErrorListener { _, _, _ ->
-                        finishUtterance(onDuckAlarmAudio)
-                        true
-                    }
-                    player.prepare()
-                    onDuckAlarmAudio(true)
-                    scheduleSafetyDuckRestore(onDuckAlarmAudio)
-                    player.start()
-                    true
-                }.getOrDefault(false)
-
-            if (started) {
-                fallbackPlayer = player
-            } else {
-                player.release()
+                voiceFallbackPlayer.playFallback(
+                    kind = kind,
+                    language = language,
+                    distanceMeters = distanceMeters,
+                    onStarted = {
+                        onDuckAlarmAudio(true)
+                        scheduleSafetyDuckRestore(onDuckAlarmAudio)
+                    },
+                    onFinished = {
+                        engineScope.launch { finishUtterance(onDuckAlarmAudio) }
+                    },
+                )
+            if (!started) {
                 finishUtterance(onDuckAlarmAudio)
             }
         }
@@ -319,13 +272,7 @@ class AlarmVoicePlayer
         private fun finishUtterance(onDuckAlarmAudio: (Boolean) -> Unit) {
             duckRestoreJob?.cancel()
             duckRestoreJob = null
-            fallbackPlayer?.let { player ->
-                runCatching {
-                    if (player.isPlaying) player.stop()
-                    player.release()
-                }
-            }
-            fallbackPlayer = null
+            voiceFallbackPlayer.stop()
             onDuckAlarmAudio(false)
             if (currentDuckCallback === onDuckAlarmAudio) {
                 currentDuckCallback = null

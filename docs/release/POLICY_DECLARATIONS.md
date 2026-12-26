@@ -12,7 +12,7 @@ Shown as an explicit modal dialog **before** the Android system `ACCESS_BACKGROU
 - **When Community Stops is OFF or unconfigured (`onboarding_bg_disclosure_body`)**:
   > *"NearBy Alert collects precise and background location data ONLY while a bus trip alarm is active, so it can monitor distance to your chosen stop and trigger your wake-up alarm even when the screen is off, the phone is in your pocket, or the app is not open on screen. All location tracking data stays strictly on your device and is never shared or uploaded."*
 - **When Community Stops is configured and ON (`onboarding_bg_disclosure_body_with_community`)**:
-  > *"NearBy Alert collects precise and background location data ONLY while a bus trip alarm is active, to monitor distance to your chosen stop and trigger your wake-up alarm even when the screen is off or in your pocket. Your trip GPS trail stays strictly on your device and is never uploaded. Only if you keep the optional Community Bus Stops database enabled are coarse map bounding boxes and voluntary stop suggestions sent anonymously (disable anytime in Settings)."*
+  > *"NearBy Alert checks your location ONLY while a bus trip alarm is active, so it can measure distance to your stop and wake you even with the screen off or in your pocket. Your trip path stays strictly private on your device and is never uploaded. Only if you keep the optional Community Bus Stops feature enabled are general map areas and bus stops you choose to suggest shared anonymously (turn off anytime in Settings)."*
 
 ### Play Console Form Answers
 1. **Core feature description (`[VERIFY IN CONSOLE]` exact character cap)**:
