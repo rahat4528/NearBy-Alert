@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.destinationalarm.app.debug.E2eEntryPoint
 import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.service.AlarmPlaybackService
 import com.destinationalarm.app.service.TrackingForegroundService
@@ -27,7 +28,7 @@ import org.junit.runner.RunWith
 class AlarmReliabilityTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val app =
-        EntryPointAccessors.fromApplication(context, MockLocationTripTest.E2eEntryPoint::class.java)
+        EntryPointAccessors.fromApplication(context, E2eEntryPoint::class.java)
     private val alarm get() = app.alarmStateHolder().state.value
     private val stop =
         Destination(

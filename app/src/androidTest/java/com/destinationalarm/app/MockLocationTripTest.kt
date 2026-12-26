@@ -11,21 +11,14 @@ import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.destinationalarm.app.data.alarm.AlarmStateHolder
-import com.destinationalarm.app.data.tracking.TrackingSessionManager
+import com.destinationalarm.app.debug.E2eEntryPoint
 import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.model.GeoPoint
-import com.destinationalarm.app.domain.repository.DestinationRepository
-import com.destinationalarm.app.domain.tracking.AlarmDispatcher
-import com.destinationalarm.app.domain.trip.TripControlUseCase
 import com.destinationalarm.app.service.AlarmPlaybackService
 import com.destinationalarm.app.service.TrackingForegroundService
 import com.destinationalarm.app.service.WatchdogRecoveryHelper
 import com.google.android.gms.location.LocationServices
-import dagger.hilt.EntryPoint
-import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.tasks.await
@@ -47,20 +40,6 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class MockLocationTripTest {
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface E2eEntryPoint {
-        fun destinationRepository(): DestinationRepository
-
-        fun trackingSessionManager(): TrackingSessionManager
-
-        fun alarmStateHolder(): AlarmStateHolder
-
-        fun tripControlUseCase(): TripControlUseCase
-
-        fun alarmDispatcher(): AlarmDispatcher
-    }
-
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val fusedClient = LocationServices.getFusedLocationProviderClient(context)
     private lateinit var entryPoint: E2eEntryPoint
