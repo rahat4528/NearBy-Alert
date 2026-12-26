@@ -120,4 +120,17 @@ This log records every major technical decision, alternative considered, and tra
   - Added a non-blocking accuracy notice in `DestinationPickerScreen` whenever a user picks `< 100 m`, recommending `100 m`.
 - **Trade-offs**: Preserves `>= 100 m` reliability verbatim while preventing early alarms on small urban pins when the bus brushes within 150 m of a 10 m–50 m stop.
 
+## 21. Pass-Through Detection, Duplicate Fixes & Radius-Scaled Accuracy
+- **Context**: Requiring two in-radius fixes misses stops the bus crosses between fixes (a 10 m radius at 50 km/h) or during a GPS outage. The fused provider also re-delivers its cached fix when the request changes, which counted as a "second" confirmation.
+- **Choice**: `AlarmTriggerEngine` also fires when the straight line between the last two outside fixes crosses the radius at a plausible speed (`<= 162 km/h`). Fixes that are not newer than the previous one (monotonic clock) are ignored. The accuracy limit is `max(100 m, radius / 3)`, capped at `1 km`.
+- **Trade-offs**: After a long outage the straight line is only an approximation of the route, so a detour can ring the alarm early. Waking early was preferred to sleeping past the stop.
 
+## 22. Ring First, Record Later
+- **Context**: Logging, widget, voice and watch updates ran before the alarm was started, so any slow or failing step could delay or lose it. Re-opening the trip screen restarted the trip and stopped a ringing alarm.
+- **Choice**: `TrackingForegroundService` handles state on one thread, starts the alarm immediately after evaluation, and runs optional work separately with failures logged. Starting the already-active trip is a no-op, and recovery starts (`EXTRA_IS_RECOVERY`) never clear alerts. `AlarmLauncher` falls back from foreground start to plain start to an insistent alarm notification.
+- **Trade-offs**: `AlarmPlaybackService` now stays in the foreground during a snooze, holding a wake lock for one minute, because Android 14+ denies exact alarms by default and may deliver the snooze late. `AlarmManager` remains the backup if the process is killed.
+
+## 23. No Cloud Backup of Trips; Real Migrations From Schema v3
+- **Context**: `allowBackup="true"` let Android copy saved stops to the user's Google account, contradicting the "stays on your device" promise. Any future schema bump would have silently erased favorites.
+- **Choice**: `allowBackup="false"`, exported Room schemas (`app/schemas/`), and destructive fallback limited to pre-release versions 1 and 2.
+- **Trade-offs**: Favorites no longer follow the user to a new phone through cloud backup. Every schema change from v3 needs a written migration.

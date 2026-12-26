@@ -6,6 +6,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Fixed
+- Alarm no longer misses stops the bus crosses between two GPS fixes or during a GPS outage.
+- A cached GPS fix delivered twice no longer counts as arrival confirmation.
+- Re-opening the active trip no longer silences a ringing or snoozed alarm.
+- The alarm starts before logging, widget, voice and watch updates, so none of them can delay or block it.
+- Snooze is timed inside the running service instead of depending on exact-alarm permission.
+- A synthesized tone plays when the phone's alarm sound is missing or set to "None".
+- The full-screen alarm notification no longer uses `setSilent`, which newer Android versions treat as a reason to suppress it.
+- "Stop Tracking" in the notification now ends the trip, instead of leaving it to restart after a reboot.
+- The watchdog now restarts a tracking service that was destroyed without the app process dying.
+- Starting a saved stop with GPS off or permissions missing now explains the problem instead of doing nothing.
+- Deleting the armed stop cancels its trip.
+- Service notifications and health warnings follow the in-app language (English / বাংলা).
+
+### Changed
+- Saved stops are excluded from Android cloud backup.
+- Room schemas are exported, and upgrades from schema v3 can no longer erase favorites silently.
+
 ### Added
 - Debug-only **Trip Recorder** (`RoomTripRecorder`, separate `DebugTripDatabase`, off by default) logging GPS fixes, battery %, trigger/service state, and key lifecycle events (`ALARM_FIRED`, `EARLY_WARNING_FIRED`, `GEOFENCE_FIRED`, `SERVICE_RESTARTED_BY_WATCHDOG`, `GPS_LOST`, `GPS_RECOVERED`).
 - Debug **Trip Log** screen with local CSV and GPX 1.1 export via `FileProvider` share sheet.
