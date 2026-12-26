@@ -121,10 +121,7 @@ class MockLocationTripTest {
 
             assertTrue(
                 "Expected TrackingForegroundService to trigger alarm and start AlarmPlaybackService",
-                waitUntil(15_000L) {
-                    entryPoint.trackingSessionManager().trackingState.value.alarmTriggered &&
-                        entryPoint.alarmStateHolder().state.value.isRinging
-                },
+                alarmRingsWhileWaitingAt(GeoPoint(23.7390, 90.3958)),
             )
             assertEquals("Shahbagh E2E", entryPoint.alarmStateHolder().state.value.destinationName)
 
@@ -206,10 +203,7 @@ class MockLocationTripTest {
 
             assertTrue(
                 "Restored service did not trigger final alarm upon entering radius",
-                waitUntil(15_000L) {
-                    entryPoint.trackingSessionManager().trackingState.value.alarmTriggered &&
-                        entryPoint.alarmStateHolder().state.value.isRinging
-                },
+                alarmRingsWhileWaitingAt(GeoPoint(23.7330, 90.4172)),
             )
             assertEquals("Motijheel Watchdog E2E", entryPoint.alarmStateHolder().state.value.destinationName)
         }
@@ -222,6 +216,21 @@ class MockLocationTripTest {
             pushMockLocation(point)
             delay(delayBetweenMs)
         }
+    }
+
+    /** Like a real GPS, keeps reporting at the stop: the provider drops fixes faster than the app asked for. */
+    private suspend fun alarmRingsWhileWaitingAt(stop: GeoPoint): Boolean {
+        val deadline = SystemClock.elapsedRealtime() + 15_000L
+        while (SystemClock.elapsedRealtime() < deadline) {
+            pushMockLocation(stop)
+            val rang =
+                waitUntil(1_000L) {
+                    entryPoint.trackingSessionManager().trackingState.value.alarmTriggered &&
+                        entryPoint.alarmStateHolder().state.value.isRinging
+                }
+            if (rang) return true
+        }
+        return false
     }
 
     private suspend fun pushMockLocation(point: GeoPoint) {
