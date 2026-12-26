@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The alarm starts before logging, widget, voice and watch updates, so none of them can delay or block it.
 - Snooze is timed inside the running service instead of depending on exact-alarm permission.
 - A synthesized tone plays when the phone's alarm sound is missing or set to "None".
-- The full-screen alarm notification no longer uses `setSilent`, which newer Android versions treat as a reason to suppress it.
+- The alarm notification no longer uses `setSilent`, which stops it from popping up on screen.
+- Pressing Stop while the alarm is still starting no longer lets it ring afterwards.
 - Cancelling a trip just as its alarm starts, or re-arming right after cancelling, no longer crashes the app.
 - "Stop Tracking" in the notification now ends the trip, instead of leaving it to restart after a reboot.
 - The watchdog now restarts a tracking service that was destroyed without the app process dying.

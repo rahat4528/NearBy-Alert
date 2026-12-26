@@ -108,6 +108,19 @@ class AlarmReliabilityTest {
         }
 
     @Test
+    fun stoppingWhileAlarmIsStartingKeepsItStopped() =
+        runBlocking {
+            val destination = stop.copy(id = app.destinationRepository().setActiveAlarm(stop))
+            repeat(2) { app.alarmDispatcher().dispatchFinalAlarm(destination, 120.0) }
+            context.startService(
+                Intent(context, AlarmPlaybackService::class.java).setAction(AlarmPlaybackService.ACTION_STOP_ALARM),
+            )
+            delay(4_000L)
+
+            assertTrue("Alarm rang after it was stopped", !alarm.isRinging)
+        }
+
+    @Test
     fun rearmingRightAfterCancellingKeepsTracking() =
         runBlocking {
             val id = startTracking()

@@ -43,6 +43,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -68,6 +69,7 @@ class AlarmPlaybackService : Service() {
     @Inject lateinit var strings: AppStrings
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var triggerJob: Job? = null
     private var escalationJob: Job? = null
     private var snoozeJob: Job? = null
     private var fallbackTone: ToneGenerator? = null
@@ -164,20 +166,23 @@ class AlarmPlaybackService : Service() {
                     return START_NOT_STICKY
                 }
 
-                serviceScope.launch {
-                    val settings =
-                        runCatching {
-                            withTimeoutOrNull(SETTINGS_TIMEOUT_MS) { settingsRepository.settings.first() }
-                        }.getOrNull() ?: AppSettings()
-                    startRinging(
-                        destinationId = destId,
-                        destinationName = destName,
-                        destinationAddress = destAddress,
-                        distanceMeters = distanceMeters,
-                        isTestAlarm = isTestAlarm,
-                        settings = settings,
-                    )
-                }
+                triggerJob?.cancel()
+                triggerJob =
+                    serviceScope.launch {
+                        val settings =
+                            runCatching {
+                                withTimeoutOrNull(SETTINGS_TIMEOUT_MS) { settingsRepository.settings.first() }
+                            }.getOrNull() ?: AppSettings()
+                        ensureActive() // runCatching swallows cancellation: Stop may have been pressed meanwhile
+                        startRinging(
+                            destinationId = destId,
+                            destinationName = destName,
+                            destinationAddress = destAddress,
+                            distanceMeters = distanceMeters,
+                            isTestAlarm = isTestAlarm,
+                            settings = settings,
+                        )
+                    }
             }
         }
         // If the process is killed while ringing, ring again instead of going silent.
@@ -497,6 +502,8 @@ class AlarmPlaybackService : Service() {
     }
 
     private fun stopPlaybackResources() {
+        triggerJob?.cancel()
+        triggerJob = null
         escalationJob?.cancel()
         escalationJob = null
         snoozeJob?.cancel()
@@ -764,8 +771,8 @@ class AlarmPlaybackService : Service() {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
-                // Do not use setSilent(): it marks the notification as a muted group child, and newer
-                // Android versions then drop its full-screen intent. The channel itself has no sound.
+                // Do not use setSilent(): it is documented to stop the notification from popping up, and may
+                // affect the full-screen intent too. The channel itself has no sound.
                 .setContentIntent(fullScreenPending)
                 .addAction(0, strings.get(R.string.notif_stop_alarm), stopPending)
                 .addAction(0, strings.get(R.string.notif_snooze_1m), snoozePending)
