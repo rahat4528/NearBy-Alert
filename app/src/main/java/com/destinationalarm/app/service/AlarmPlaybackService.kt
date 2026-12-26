@@ -431,7 +431,10 @@ class AlarmPlaybackService : Service() {
                         }
                         true
                     }
-                    if (isAlarmMutedByDnd()) player.preferredDevice = builtInSpeaker() // calls default to the earpiece
+                    // Calls default to the quiet earpiece; Android 8 cannot be told otherwise.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && isAlarmMutedByDnd()) {
+                        player.preferredDevice = builtInSpeaker()
+                    }
                     player.prepare()
                     player.start()
                     true
