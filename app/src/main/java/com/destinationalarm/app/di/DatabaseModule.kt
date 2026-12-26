@@ -25,7 +25,10 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "destination_alarm.db",
-        ).fallbackToDestructiveMigration().build()
+        )
+            // Only pre-release schemas may be wiped. From v3 on, favorites need a real Migration.
+            .fallbackToDestructiveMigrationFrom(1, 2)
+            .build()
 
     @Provides
     @Singleton

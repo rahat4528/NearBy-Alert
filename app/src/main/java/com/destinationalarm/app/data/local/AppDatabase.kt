@@ -20,7 +20,7 @@ import com.destinationalarm.app.data.local.entity.SyncRegionEntity
         SyncRegionEntity::class,
     ],
     version = 3,
-    exportSchema = false,
+    exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun destinationDao(): DestinationDao

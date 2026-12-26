@@ -130,6 +130,10 @@ ktlint {
     }
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 kover {
     reports {
         filters {
