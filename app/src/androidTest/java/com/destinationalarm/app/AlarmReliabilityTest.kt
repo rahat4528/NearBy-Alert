@@ -156,6 +156,21 @@ class AlarmReliabilityTest {
             assertNull(app.destinationRepository().observeActiveAlarm().first())
         }
 
+    @Test
+    fun stoppingWhileTripIsStartingLeavesNothingRunning() =
+        runBlocking {
+            repeat(10) {
+                val id = app.destinationRepository().setActiveAlarm(stop)
+                sendToTracking(TrackingForegroundService.ACTION_START, id)
+                sendToTracking(TrackingForegroundService.ACTION_USER_STOP, id)
+                delay(it * 20L)
+            }
+            delay(3_000L)
+
+            assertTrue("A stopped trip kept running", !TrackingForegroundService.isServiceRunning)
+            assertNull(app.destinationRepository().observeActiveAlarm().first())
+        }
+
     private suspend fun startTracking(): Long {
         val id = app.destinationRepository().setActiveAlarm(stop)
         sendToTracking(TrackingForegroundService.ACTION_START, id)

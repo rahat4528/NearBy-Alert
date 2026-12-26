@@ -98,8 +98,12 @@ class TripControlUseCase
         }
 
         suspend fun cancelTrip(): Boolean {
-            runtimeGateway.stopTrackingService()
-            destinationRepository.clearActiveAlarm()
+            // Clear first: the watchdog restarts tracking for as long as an active trip is saved.
+            try {
+                destinationRepository.clearActiveAlarm()
+            } finally {
+                runtimeGateway.stopTrackingService()
+            }
             quickAccessSyncGateway.refreshQuickAccessSurfaces()
             return true
         }

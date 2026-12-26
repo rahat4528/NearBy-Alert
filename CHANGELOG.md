@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The alarm notification no longer uses `setSilent`, which stops it from popping up on screen.
 - Pressing Stop while the alarm is still starting no longer lets it ring afterwards.
 - Cancelling a trip just as its alarm starts, or re-arming right after cancelling, no longer crashes the app.
+- Stopping a trip while it is still starting no longer leaves it running, and the watchdog cannot revive a cancelled trip.
 - "Stop Tracking" in the notification now ends the trip, instead of leaving it to restart after a reboot.
 - The watchdog now restarts a tracking service that was destroyed without the app process dying.
 - Starting a saved stop with GPS off or permissions missing now explains the problem instead of doing nothing.

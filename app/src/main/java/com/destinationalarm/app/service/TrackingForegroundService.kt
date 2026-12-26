@@ -145,6 +145,9 @@ class TrackingForegroundService : Service() {
     // stopSelf(id) is ignored when a newer start is on its way; plain stopSelf() would crash the app then.
     @Volatile private var latestStartId = 0
 
+    /** Raised by every stop; a start that began loading before it is stale. */
+    @Volatile private var startGeneration = 0
+
     override fun onCreate() {
         super.onCreate()
         ensureTrackingChannel()
@@ -164,7 +167,9 @@ class TrackingForegroundService : Service() {
         latestStartId = startId
         when (intent?.action) {
             ACTION_STOP -> {
-                stopTrackingAndSelf()
+                // Drop starts still loading, and queue behind one already running, so none outlives the stop.
+                startGeneration++
+                serviceScope.launch { stopTrackingAndSelf() }
                 return START_NOT_STICKY
             }
             ACTION_USER_STOP -> {
@@ -194,13 +199,16 @@ class TrackingForegroundService : Service() {
                     promptToResumeAndStop(destId)
                     return START_NOT_STICKY
                 }
+                val generation = startGeneration
                 serviceScope.launch {
                     val destination =
-                        if (destId > 0L) {
+                        // Recovery may only resume a trip that is still active, never one cancelled meanwhile.
+                        if (destId > 0L && !isRecovery) {
                             destinationRepository.getDestinationById(destId)
                         } else {
                             destinationRepository.observeActiveAlarm().first()
                         }
+                    if (generation != startGeneration) return@launch
                     if (destination == null) {
                         stopTrackingAndSelf()
                     } else {
@@ -821,7 +829,8 @@ class TrackingForegroundService : Service() {
                 quickAccessSyncGateway.refreshQuickAccessSurfaces()
             }
         }
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        // Destroying the service removes its notification. Leaving the foreground here would strip it from
+        // a newer trip that has already started.
         stopSelf(latestStartId)
     }
 
