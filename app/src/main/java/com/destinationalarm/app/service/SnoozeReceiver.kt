@@ -3,7 +3,6 @@ package com.destinationalarm.app.service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 
 class SnoozeReceiver : BroadcastReceiver() {
     override fun onReceive(
@@ -15,6 +14,7 @@ class SnoozeReceiver : BroadcastReceiver() {
         val serviceIntent =
             Intent(context, AlarmPlaybackService::class.java).apply {
                 action = AlarmPlaybackService.ACTION_TRIGGER_ALARM
+                putExtra(AlarmPlaybackService.EXTRA_FROM_SNOOZE, true)
                 putExtra(
                     AlarmPlaybackService.EXTRA_DESTINATION_ID,
                     intent.getLongExtra(AlarmPlaybackService.EXTRA_DESTINATION_ID, -1L),
@@ -36,6 +36,6 @@ class SnoozeReceiver : BroadcastReceiver() {
                     intent.getBooleanExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, false),
                 )
             }
-        ContextCompat.startForegroundService(context, serviceIntent)
+        AlarmLauncher.ring(context, serviceIntent)
     }
 }

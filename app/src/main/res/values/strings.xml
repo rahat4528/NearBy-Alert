@@ -294,4 +294,46 @@
     <string name="guide_privacy_title">Offline, Private &amp; Optional Extras</string>
     <string name="guide_privacy_body">• 100% Private: Your live trip location never leaves your phone — no account, no login, no tracking.\n• Bangla &amp; English Voice: Turn on spoken distance announcements in Settings.\n• Community Stops &amp; Watch: Optional shared Dhaka bus stops and smartwatch vibration can be toggled in Settings anytime.</string>
     <string name="guide_disclaimer">Safety reminder: GPS works best near a window and may weaken in tunnels or thick roofs. Do not rely on this app as your only way to get off a bus.</string>
+
+    <!-- Service notifications & channels -->
+    <string name="notif_tracking_starting">Starting trip tracking…</string>
+    <string name="notif_tracking_title">Tracking to %1$s</string>
+    <string name="notif_tracking_distance">Tracking to %1$s • %2$s left</string>
+    <string name="notif_tracking_waiting">Waiting for GPS fix • Radius %1$s</string>
+    <string name="notif_tracking_eta">ETA %1$s • Radius %2$s</string>
+    <string name="notif_tracking_paused">Tracking paused</string>
+    <string name="notif_arrived_title">Arrived near %1$s!</string>
+    <string name="notif_arrived_body">%1$s away • Wake-up alarm triggered</string>
+    <string name="notif_health_title">Warning: %1$s</string>
+    <string name="notif_health_body">Tracking to %1$s needs attention</string>
+    <string name="notif_alarm_title">Wake up! Reaching %1$s</string>
+    <string name="notif_alarm_title_escalated">URGENT: Wake up! %1$s</string>
+    <string name="notif_alarm_title_test">TEST ALARM • %1$s</string>
+    <string name="notif_alarm_body">You are %1$s from your stop</string>
+    <string name="notif_alarm_body_tap">%1$s away • Tap to open Stop &amp; Snooze</string>
+    <string name="notif_alarm_body_test">Test alarm ring — verify sound, vibration &amp; lock screen</string>
+    <string name="notif_snoozed_title">Snoozed • %1$s</string>
+    <string name="notif_snoozed_body">Rings again within 1 minute</string>
+    <string name="channel_tracking_name">Active Trip Tracking</string>
+    <string name="channel_tracking_desc">Shows the distance left to your bus stop</string>
+    <string name="channel_alarm_name">Wake-Up Destination Alarm</string>
+    <string name="channel_alarm_desc">Full-screen alarm when you reach your bus stop</string>
+    <string name="channel_snooze_name">Snoozed Alarm</string>
+    <string name="channel_approaching_name">Approaching Stop Warnings</string>
+    <string name="channel_approaching_desc">Gentle warning before you reach your alarm radius</string>
+    <string name="channel_recovery_name">Trip Recovery Alerts</string>
+
+    <!-- Trip health warnings -->
+    <string name="health_location_permission_title">Location permission missing</string>
+    <string name="health_location_permission_message">Grant precise location permission so your stop can be detected.</string>
+    <string name="health_gps_disabled_title">GPS is turned off</string>
+    <string name="health_gps_disabled_message">Turn on Location / GPS immediately or the alarm cannot wake you.</string>
+    <string name="health_background_location_title">Background location not set to Always</string>
+    <string name="health_background_location_message">Allow \"All the time\" location so your wake-up backup keeps working if your phone closes the app.</string>
+    <string name="health_full_screen_title">Full-screen alarm pop-up is off</string>
+    <string name="health_full_screen_message">Sound will still ring, but turn on full-screen alerts in settings so Stop appears on the lock screen.</string>
+    <string name="health_low_battery_title">Battery low</string>
+    <string name="health_low_battery_message">Under 15% remaining — plug in a power bank so the phone does not shut off.</string>
+    <string name="health_no_fix_title">No GPS fix for 2+ minutes</string>
+    <string name="health_no_fix_message">Weak GPS signal inside bus — move phone closer to a window.</string>
 </resources>

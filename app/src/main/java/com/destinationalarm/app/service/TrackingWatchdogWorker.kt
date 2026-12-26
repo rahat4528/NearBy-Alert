@@ -97,7 +97,8 @@ object WatchdogRecoveryHelper {
         val tracking = ep.trackingSessionManager().trackingState.value
         val alarmState = ep.alarmStateHolder().state.value
 
-        if (!tracking.isTracking &&
+        val trackingAlive = tracking.isTracking && TrackingForegroundService.isServiceRunning
+        if (!trackingAlive &&
             !tracking.alarmTriggered &&
             !alarmState.isRinging &&
             !alarmState.isSnoozed
@@ -108,6 +109,7 @@ object WatchdogRecoveryHelper {
                         Intent(context, TrackingForegroundService::class.java).apply {
                             action = TrackingForegroundService.ACTION_START
                             putExtra(TrackingForegroundService.EXTRA_DESTINATION_ID, activeDest.id)
+                            putExtra(TrackingForegroundService.EXTRA_IS_RECOVERY, true)
                         }
                     ContextCompat.startForegroundService(context, intent)
                     true
@@ -135,10 +137,11 @@ object WatchdogRecoveryHelper {
     ) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channelId = "tracking_recovery_channel"
+        val strings = context.appStrings()
         val channel =
             NotificationChannel(
                 channelId,
-                "Trip Recovery Alerts",
+                strings.get(R.string.channel_recovery_name),
                 NotificationManager.IMPORTANCE_HIGH,
             )
         nm.createNotificationChannel(channel)
@@ -156,8 +159,8 @@ object WatchdogRecoveryHelper {
         val notification =
             NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_launcher_foreground)
-                .setContentTitle(context.getString(R.string.notif_recovery_title))
-                .setContentText(context.getString(R.string.notif_recovery_body, destName))
+                .setContentTitle(strings.get(R.string.notif_recovery_title))
+                .setContentText(strings.get(R.string.notif_recovery_body, destName))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(openApp)

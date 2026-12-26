@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import com.destinationalarm.app.MainActivity
 import com.destinationalarm.app.domain.alarm.AlarmEscalationPolicy
+import com.destinationalarm.app.domain.alarm.AlarmRuntimeState
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -78,6 +79,17 @@ class SnoozeScheduler
                 )
             alarmManager.cancel(pending)
         }
+
+        fun ringAgainIntent(snoozed: AlarmRuntimeState): Intent =
+            Intent(context, AlarmPlaybackService::class.java).apply {
+                action = AlarmPlaybackService.ACTION_TRIGGER_ALARM
+                putExtra(AlarmPlaybackService.EXTRA_FROM_SNOOZE, true)
+                putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ID, snoozed.destinationId)
+                putExtra(AlarmPlaybackService.EXTRA_DESTINATION_NAME, snoozed.destinationName)
+                putExtra(AlarmPlaybackService.EXTRA_DESTINATION_ADDRESS, snoozed.destinationAddress)
+                putExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, snoozed.distanceMeters)
+                putExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, snoozed.isTestAlarm)
+            }
 
         private fun snoozePendingIntent(
             destinationId: Long,

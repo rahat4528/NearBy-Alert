@@ -13,6 +13,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
@@ -21,6 +22,7 @@ import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.destinationalarm.app.R
 import com.destinationalarm.app.data.alarm.AlarmStateHolder
@@ -45,6 +47,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import kotlin.math.roundToInt
 
@@ -62,8 +65,12 @@ class AlarmPlaybackService : Service() {
 
     @Inject lateinit var wearBridge: WearBridge
 
+    @Inject lateinit var strings: AppStrings
+
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var escalationJob: Job? = null
+    private var snoozeJob: Job? = null
+    private var fallbackTone: ToneGenerator? = null
     private var mediaPlayer: MediaPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var audioFocusRequest: AudioFocusRequest? = null
@@ -128,6 +135,19 @@ class AlarmPlaybackService : Service() {
                 val distanceMeters = intent?.getDoubleExtra(EXTRA_DISTANCE_METERS, 0.0) ?: 0.0
                 val isTestAlarm = intent?.getBooleanExtra(EXTRA_IS_TEST_ALARM, false) ?: false
 
+                val fromSnooze = intent?.getBooleanExtra(EXTRA_FROM_SNOOZE, false) ?: false
+                if (isDuplicateTrigger(destId, isTestAlarm, fromSnooze)) {
+                    // GPS engine and backup geofence can both report arrival. Do not restart the
+                    // escalation or cut a snooze short, but startForegroundService() still needs an answer.
+                    val current = alarmStateHolder.state.value
+                    if (current.isSnoozed) {
+                        startForegroundSnoozeNotification(current.destinationName)
+                    } else {
+                        startForegroundAlarmNotification(destName, distanceMeters, current.isEscalated, isTestAlarm)
+                    }
+                    return START_REDELIVER_INTENT
+                }
+
                 startForegroundAlarmNotification(
                     destinationName = destName,
                     distanceMeters = distanceMeters,
@@ -136,7 +156,10 @@ class AlarmPlaybackService : Service() {
                 )
 
                 serviceScope.launch {
-                    val settings = settingsRepository.settings.first()
+                    val settings =
+                        runCatching {
+                            withTimeoutOrNull(SETTINGS_TIMEOUT_MS) { settingsRepository.settings.first() }
+                        }.getOrNull() ?: AppSettings()
                     startRinging(
                         destinationId = destId,
                         destinationName = destName,
@@ -148,13 +171,28 @@ class AlarmPlaybackService : Service() {
                 }
             }
         }
-        return START_NOT_STICKY
+        // If the process is killed while ringing, ring again instead of going silent.
+        return START_REDELIVER_INTENT
+    }
+
+    private fun isDuplicateTrigger(
+        destinationId: Long,
+        isTestAlarm: Boolean,
+        fromSnooze: Boolean,
+    ): Boolean {
+        val current = alarmStateHolder.state.value
+        val sameTrip = !isTestAlarm && !current.isTestAlarm && current.destinationId == destinationId
+        val ringing = current.isRinging && escalationJob?.isActive == true
+        val snoozed = current.isSnoozed && snoozeJob?.isActive == true && !fromSnooze
+        return sameTrip && (ringing || snoozed)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
         stopPlaybackResources()
+        // A stale "ringing" flag would block recovery and the alarm of the next trip.
+        alarmStateHolder.reset()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -167,7 +205,10 @@ class AlarmPlaybackService : Service() {
         isTestAlarm: Boolean,
         settings: AppSettings,
     ) {
+        snoozeJob?.cancel()
+        snoozeJob = null
         snoozeScheduler.cancelSnooze()
+        releaseWakeLock()
         acquireWakeLock()
 
         alarmStateHolder.update {
@@ -305,6 +346,10 @@ class AlarmPlaybackService : Service() {
 
     private fun snoozeAlarmForOneMinute() {
         val current = alarmStateHolder.state.value
+        if (!current.isRinging) {
+            if (snoozeJob?.isActive != true) stopSelf()
+            return
+        }
         stopPlaybackResources()
 
         val snoozeUntil =
@@ -325,8 +370,16 @@ class AlarmPlaybackService : Service() {
             )
         }
 
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Without exact-alarm access (the Android 14+ default) AlarmManager may deliver a 1-minute snooze
+        // many minutes late and may not start this service at all. Stay in the foreground and time it here;
+        // the AlarmManager alarm above only covers the process being killed.
+        startForegroundSnoozeNotification(current.destinationName)
+        acquireWakeLock()
+        snoozeJob =
+            serviceScope.launch {
+                delay((snoozeUntil - System.currentTimeMillis()).coerceAtLeast(0L))
+                AlarmLauncher.ring(this@AlarmPlaybackService, snoozeScheduler.ringAgainIntent(current))
+            }
     }
 
     private fun startMediaPlayer(
@@ -335,6 +388,7 @@ class AlarmPlaybackService : Service() {
     ) {
         mediaPlayer?.release()
         mediaPlayer = null
+        stopFallbackTone()
 
         val candidateUris =
             listOfNotNull(
@@ -353,6 +407,15 @@ class AlarmPlaybackService : Service() {
                     player.setDataSource(this, uri)
                     player.isLooping = true
                     player.setVolume(initialGain, initialGain)
+                    player.setOnErrorListener { failed, what, extra ->
+                        Log.e(TAG, "Alarm tone failed while ringing ($what/$extra)")
+                        if (mediaPlayer === failed) {
+                            mediaPlayer = null
+                            failed.release()
+                            startFallbackTone()
+                        }
+                        true
+                    }
                     player.prepare()
                     player.start()
                     true
@@ -365,6 +428,28 @@ class AlarmPlaybackService : Service() {
                 player.release()
             }
         }
+        startFallbackTone()
+    }
+
+    /** Synthesized tone for phones whose alarm sound is missing, deleted or set to "None". */
+    private fun startFallbackTone() {
+        stopFallbackTone()
+        fallbackTone =
+            runCatching {
+                ToneGenerator(AudioManager.STREAM_ALARM, ToneGenerator.MAX_VOLUME).apply {
+                    startTone(ToneGenerator.TONE_SUP_CONGESTION)
+                }
+            }.onFailure { Log.e(TAG, "Fallback tone unavailable", it) }.getOrNull()
+    }
+
+    private fun stopFallbackTone() {
+        fallbackTone?.let { tone ->
+            runCatching {
+                tone.stopTone()
+                tone.release()
+            }
+        }
+        fallbackTone = null
     }
 
     private fun startVibration(pattern: VibrationPattern) {
@@ -405,6 +490,9 @@ class AlarmPlaybackService : Service() {
     private fun stopPlaybackResources() {
         escalationJob?.cancel()
         escalationJob = null
+        snoozeJob?.cancel()
+        snoozeJob = null
+        stopFallbackTone()
         alarmVoicePlayer.stopSpeaking()
         isVoiceDucking = false
         isCallAudioInterrupted = false
@@ -457,10 +545,17 @@ class AlarmPlaybackService : Service() {
 
     private fun effectiveLoopGain(): Float =
         when {
-            isCallAudioInterrupted -> (lastTargetVolumeScalar * 0.15f).coerceAtMost(0.15f)
+            isCallAudioInterrupted && !mustOverrideInterruption() ->
+                (lastTargetVolumeScalar * 0.15f).coerceAtMost(
+                    0.15f,
+                )
             isVoiceDucking -> (lastTargetVolumeScalar * 0.25f).coerceAtLeast(0.08f)
             else -> lastTargetVolumeScalar
         }
+
+    /** Another app that grabs audio focus and never returns it must not mute the escalated alarm. */
+    private fun mustOverrideInterruption(): Boolean =
+        alarmStateHolder.state.value.isEscalated && audioManager.mode == AudioManager.MODE_NORMAL
 
     private fun applyLoopPlayerGain() {
         val gain = effectiveLoopGain()
@@ -555,14 +650,47 @@ class AlarmPlaybackService : Service() {
                 isEscalated = isEscalated,
                 isTestAlarm = isTestAlarm,
             )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                ALARM_NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        enterForeground(ALARM_NOTIFICATION_ID, notification)
+        notificationManager.cancel(SNOOZE_NOTIFICATION_ID)
+        notificationManager.cancel(AlarmLauncher.FALLBACK_NOTIFICATION_ID)
+    }
+
+    private fun startForegroundSnoozeNotification(destinationName: String) {
+        val stopPending =
+            PendingIntent.getService(
+                this,
+                4002,
+                Intent(this, AlarmPlaybackService::class.java).apply { action = ACTION_STOP_ALARM },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
-        } else {
-            startForeground(ALARM_NOTIFICATION_ID, notification)
+        val notification =
+            NotificationCompat.Builder(this, SNOOZE_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle(strings.get(R.string.notif_snoozed_title, destinationName))
+                .setContentText(strings.get(R.string.notif_snoozed_body))
+                .setCategory(NotificationCompat.CATEGORY_ALARM)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setOngoing(true)
+                .addAction(0, strings.get(R.string.notif_stop_alarm), stopPending)
+                .build()
+        enterForeground(SNOOZE_NOTIFICATION_ID, notification)
+        notificationManager.cancel(ALARM_NOTIFICATION_ID)
+    }
+
+    /** Ringing matters more than foreground status: if Android refuses, show the notification and carry on. */
+    private fun enterForeground(
+        id: Int,
+        notification: Notification,
+    ) {
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(id, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+            } else {
+                startForeground(id, notification)
+            }
+        }.onFailure {
+            Log.e(TAG, "Alarm foreground start refused, ringing anyway", it)
+            runCatching { notificationManager.notify(id, notification) }
         }
     }
 
@@ -574,9 +702,9 @@ class AlarmPlaybackService : Service() {
     ): Notification {
         val title =
             when {
-                isTestAlarm -> "TEST ALARM • $destinationName"
-                isEscalated -> "URGENT: Wake up! $destinationName"
-                else -> "Wake up! Reaching $destinationName"
+                isTestAlarm -> strings.get(R.string.notif_alarm_title_test, destinationName)
+                isEscalated -> strings.get(R.string.notif_alarm_title_escalated, destinationName)
+                else -> strings.get(R.string.notif_alarm_title, destinationName)
             }
         val canFullScreen =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -586,11 +714,11 @@ class AlarmPlaybackService : Service() {
             }
         val distText =
             if (isTestAlarm) {
-                "Test alarm ring — verify sound, vibration & lock screen"
+                strings.get(R.string.notif_alarm_body_test)
             } else if (!canFullScreen) {
-                "${DistanceCalculator.formatDistance(distanceMeters)} away • Tap to open Stop & Snooze"
+                strings.get(R.string.notif_alarm_body_tap, DistanceCalculator.formatDistance(distanceMeters))
             } else {
-                "You are ${DistanceCalculator.formatDistance(distanceMeters)} from your stop"
+                strings.get(R.string.notif_alarm_body, DistanceCalculator.formatDistance(distanceMeters))
             }
 
         val fullScreenPending =
@@ -627,10 +755,11 @@ class AlarmPlaybackService : Service() {
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .setAutoCancel(false)
-                .setSilent(true) // Audio/vibration managed directly by AlarmPlaybackService via USAGE_ALARM
+                // Do not use setSilent(): it marks the notification as a muted group child, and newer
+                // Android versions then drop its full-screen intent. The channel itself has no sound.
                 .setContentIntent(fullScreenPending)
-                .addAction(0, getString(R.string.notif_stop_alarm), stopPending)
-                .addAction(0, getString(R.string.notif_snooze_1m), snoozePending)
+                .addAction(0, strings.get(R.string.notif_stop_alarm), stopPending)
+                .addAction(0, strings.get(R.string.notif_snooze_1m), snoozePending)
 
         if (canFullScreen) {
             builder.setFullScreenIntent(fullScreenPending, true)
@@ -658,16 +787,23 @@ class AlarmPlaybackService : Service() {
         val channel =
             NotificationChannel(
                 ALARM_CHANNEL_ID,
-                "Wake-Up Destination Alarm",
+                strings.get(R.string.channel_alarm_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Full-screen alarm alerts when you reach your bus stop"
+                description = strings.get(R.string.channel_alarm_desc)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                 setBypassDnd(true)
                 setSound(null, null) // MediaPlayer plays directly on USAGE_ALARM stream
                 enableVibration(false)
             }
         notificationManager.createNotificationChannel(channel)
+        notificationManager.createNotificationChannel(
+            NotificationChannel(
+                SNOOZE_CHANNEL_ID,
+                strings.get(R.string.channel_snooze_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply { lockscreenVisibility = Notification.VISIBILITY_PUBLIC },
+        )
     }
 
     companion object {
@@ -680,8 +816,13 @@ class AlarmPlaybackService : Service() {
         const val EXTRA_DESTINATION_ADDRESS = "extra_destination_address"
         const val EXTRA_DISTANCE_METERS = "extra_distance_meters"
         const val EXTRA_IS_TEST_ALARM = "extra_is_test_alarm"
+        const val EXTRA_FROM_SNOOZE = "extra_from_snooze"
 
         private const val ALARM_CHANNEL_ID = "destination_wakeup_alarm_channel"
         private const val ALARM_NOTIFICATION_ID = 3001
+        private const val SNOOZE_CHANNEL_ID = "destination_alarm_snooze_channel"
+        private const val SNOOZE_NOTIFICATION_ID = 3002
+        private const val SETTINGS_TIMEOUT_MS = 2_000L
+        private const val TAG = "AlarmPlayback"
     }
 }

@@ -17,8 +17,6 @@ enum class HealthIssueType {
 data class HealthWarning(
     val type: HealthIssueType,
     val severity: HealthSeverity,
-    val title: String,
-    val message: String,
 )
 
 data class HealthCheckInput(
@@ -49,8 +47,6 @@ object TrackingHealthEvaluator {
                 HealthWarning(
                     type = HealthIssueType.LOCATION_PERMISSION_MISSING,
                     severity = HealthSeverity.CRITICAL,
-                    title = "Location permission missing",
-                    message = "Grant precise location permission so your stop can be detected.",
                 )
         }
 
@@ -59,8 +55,6 @@ object TrackingHealthEvaluator {
                 HealthWarning(
                     type = HealthIssueType.GPS_DISABLED,
                     severity = HealthSeverity.CRITICAL,
-                    title = "GPS is turned off",
-                    message = "Turn on Location / GPS immediately or the alarm cannot wake you.",
                 )
         }
 
@@ -69,10 +63,6 @@ object TrackingHealthEvaluator {
                 HealthWarning(
                     type = HealthIssueType.BACKGROUND_LOCATION_MISSING,
                     severity = HealthSeverity.WARNING,
-                    title = "Background location not set to Always",
-                    message =
-                        "Allow \"All the time\" location so your wake-up backup keeps working " +
-                            "if your phone closes the app.",
                 )
         }
 
@@ -81,10 +71,6 @@ object TrackingHealthEvaluator {
                 HealthWarning(
                     type = HealthIssueType.FULL_SCREEN_INTENT_MISSING,
                     severity = HealthSeverity.WARNING,
-                    title = "Full-screen alarm pop-up is off",
-                    message =
-                        "Sound will still ring, but turn on full-screen alerts in settings " +
-                            "so Stop appears on the lock screen.",
                 )
         }
 
@@ -96,8 +82,6 @@ object TrackingHealthEvaluator {
                 HealthWarning(
                     type = HealthIssueType.LOW_BATTERY,
                     severity = HealthSeverity.WARNING,
-                    title = "Battery low (${input.batteryPercent}%)",
-                    message = "Under 15% remaining — plug in a power bank so the phone does not shut off.",
                 )
         }
 
@@ -108,8 +92,6 @@ object TrackingHealthEvaluator {
                     HealthWarning(
                         type = HealthIssueType.NO_GPS_FIX_TOO_LONG,
                         severity = HealthSeverity.WARNING,
-                        title = "No GPS fix for 2+ minutes",
-                        message = "Weak GPS signal inside bus — move phone closer to a window.",
                     )
             }
         }

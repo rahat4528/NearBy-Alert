@@ -16,14 +16,17 @@ import android.os.Build
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.destinationalarm.app.MainActivity
 import com.destinationalarm.app.R
+import com.destinationalarm.app.data.alarm.AlarmStateHolder
 import com.destinationalarm.app.data.health.SystemHealthMonitor
 import com.destinationalarm.app.data.tracking.TrackingSessionManager
 import com.destinationalarm.app.domain.health.HealthIssueType
 import com.destinationalarm.app.domain.health.HealthSeverity
+import com.destinationalarm.app.domain.model.AppSettings
 import com.destinationalarm.app.domain.model.Destination
 import com.destinationalarm.app.domain.recorder.RecordedTripEntry
 import com.destinationalarm.app.domain.recorder.TripEntryType
@@ -47,22 +50,27 @@ import com.destinationalarm.app.domain.tracking.TriggerConfig
 import com.destinationalarm.app.domain.tracking.TriggerEvent
 import com.destinationalarm.app.domain.tracking.TriggerState
 import com.destinationalarm.app.domain.trip.QuickAccessSyncGateway
+import com.destinationalarm.app.domain.trip.TripControlUseCase
 import com.destinationalarm.app.domain.util.DistanceCalculator
 import com.destinationalarm.app.domain.voice.VoiceAnnouncementScheduler
 import com.destinationalarm.app.domain.voice.VoicePromptKind
 import com.destinationalarm.app.domain.wear.WearBridge
+import com.destinationalarm.app.ui.health.titleRes
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -96,7 +104,17 @@ class TrackingForegroundService : Service() {
 
     @Inject lateinit var quickAccessSyncGateway: QuickAccessSyncGateway
 
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Inject lateinit var tripControlUseCase: TripControlUseCase
+
+    @Inject lateinit var alarmStateHolder: AlarmStateHolder
+
+    @Inject lateinit var strings: AppStrings
+
+    // One thread at a time: fixes, policy re-evaluation and trip start/stop all share the state below.
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+
+    // Kept hot so the alarm decision never waits on (or fails because of) a DataStore read.
+    @Volatile private var settings = AppSettings()
     private val triggerEngine = AlarmTriggerEngine()
     private val etaCalculator = EtaCalculator()
     private val locationPolicy = LocationPolicy()
@@ -128,6 +146,11 @@ class TrackingForegroundService : Service() {
         super.onCreate()
         ensureTrackingChannel()
         handlerThread = HandlerThread("TrackingLocationThread").apply { start() }
+        serviceScope.launch {
+            settingsRepository.settings
+                .catch { Log.w(TAG, "Settings unavailable, keeping last known values", it) }
+                .collect { settings = it }
+        }
     }
 
     override fun onStartCommand(
@@ -140,36 +163,33 @@ class TrackingForegroundService : Service() {
                 stopTrackingAndSelf()
                 return START_NOT_STICKY
             }
+            ACTION_USER_STOP -> {
+                // Must also clear the saved active alarm, or the next reboot revives a cancelled trip.
+                // NonCancellable: cancelling the trip destroys this service, and with it serviceScope.
+                serviceScope.launch(NonCancellable) { guarded("cancel trip") { tripControlUseCase.cancelTrip() } }
+                return START_NOT_STICKY
+            }
             ACTION_RE_EVALUATE_POLICY -> {
-                reEvaluatePolicyFromLastState()
+                serviceScope.launch { reEvaluatePolicyFromLastState() }
             }
-            ACTION_BOOST_HIGH_ACCURACY -> {
-                forceHighAccuracyBoost = true
-                if (activeDestination != null) {
-                    reEvaluatePolicyFromLastState()
-                } else {
-                    val destId = intent.getLongExtra(EXTRA_DESTINATION_ID, -1L)
-                    startInForeground("Boosting GPS accuracy...", "Approaching destination")
-                    serviceScope.launch {
-                        val destination =
-                            if (destId > 0L) {
-                                destinationRepository.getDestinationById(destId)
-                            } else {
-                                destinationRepository.observeActiveAlarm().first()
-                            }
-                        if (destination == null) {
-                            stopTrackingAndSelf()
-                        } else {
-                            beginTracking(destination, initialForceHighAccuracy = true)
-                        }
-                    }
-                }
-            }
-            ACTION_START, null -> {
+            // startForegroundService() requires startForeground() on every path that uses it
+            ACTION_BOOST_HIGH_ACCURACY, ACTION_START, null -> {
                 val destId = intent?.getLongExtra(EXTRA_DESTINATION_ID, -1L) ?: -1L
-                val boostRequested = intent?.getBooleanExtra(EXTRA_FORCE_HIGH_ACCURACY, false) ?: false
+                val boostRequested =
+                    intent?.action == ACTION_BOOST_HIGH_ACCURACY ||
+                        intent?.getBooleanExtra(EXTRA_FORCE_HIGH_ACCURACY, false) == true
+                // A null intent is Android restarting a killed service, never a new trip.
+                val isRecovery = intent == null || intent.getBooleanExtra(EXTRA_IS_RECOVERY, false)
                 // Immediately enter foreground to satisfy Android 8+ requirements
-                startInForeground("Starting trip tracking...", "Waiting for GPS fix")
+                val enteredForeground =
+                    startInForeground(
+                        strings.get(R.string.notif_tracking_starting),
+                        strings.get(R.string.tracking_waiting_gps),
+                    )
+                if (!enteredForeground) {
+                    promptToResumeAndStop(destId)
+                    return START_NOT_STICKY
+                }
                 serviceScope.launch {
                     val destination =
                         if (destId > 0L) {
@@ -180,7 +200,11 @@ class TrackingForegroundService : Service() {
                     if (destination == null) {
                         stopTrackingAndSelf()
                     } else {
-                        beginTracking(destination, initialForceHighAccuracy = boostRequested)
+                        beginTracking(
+                            destination,
+                            initialForceHighAccuracy = boostRequested,
+                            isRecovery = isRecovery,
+                        )
                     }
                 }
             }
@@ -197,13 +221,23 @@ class TrackingForegroundService : Service() {
         handlerThread?.quitSafely()
         handlerThread = null
         serviceScope.cancel()
+        // Otherwise the UI shows "live" and the watchdog believes a destroyed service is still tracking.
+        sessionManager.updateState { it.copy(isTracking = false) }
         super.onDestroy()
     }
 
     private fun beginTracking(
         destination: Destination,
         initialForceHighAccuracy: Boolean = false,
+        isRecovery: Boolean = false,
     ) {
+        if (isAlreadyTracking(destination)) {
+            // Re-opening the trip screen or a watchdog race must not reset progress or silence the alarm.
+            if (initialForceHighAccuracy) forceHighAccuracyBoost = true
+            refreshTrackingNotification(destination)
+            reEvaluatePolicyFromLastState()
+            return
+        }
         isServiceRunning = true
         activeDestination = destination
         triggerState = TriggerState()
@@ -215,9 +249,9 @@ class TrackingForegroundService : Service() {
         trackingStartedMs = System.currentTimeMillis()
         gpsLostLogged = false
         forceHighAccuracyBoost = initialForceHighAccuracy
-        alarmDispatcher.clearAlerts()
+        if (!isRecovery) alarmDispatcher.clearAlerts()
 
-        serviceScope.launch {
+        launchGuarded("trip setup") {
             voiceSchedulerState = settingsRepository.getVoiceSchedulerState(destination.id)
             if (tripRecorder.currentActiveTripId() == null) {
                 tripRecorder.startTrip(destination)
@@ -241,7 +275,7 @@ class TrackingForegroundService : Service() {
             destinationName = destination.name,
             radiusMeters = destination.radiusMeters,
         )
-        serviceScope.launch {
+        launchGuarded("quick access") {
             quickAccessSyncGateway.refreshQuickAccessSurfaces()
         }
         startHealthMonitorLoop()
@@ -269,12 +303,83 @@ class TrackingForegroundService : Service() {
                 policyReason = initialDecision.reason,
             )
         }
-        updatePersistentNotification(
-            title = "Tracking to ${destination.name}",
-            content = "Waiting for GPS fix • Radius ${
-                DistanceCalculator.formatRadiusLabel(destination.radiusMeters)
-            }",
-        )
+        refreshTrackingNotification(destination)
+    }
+
+    private fun isAlreadyTracking(destination: Destination): Boolean {
+        val current = activeDestination ?: return false
+        val alarm = alarmStateHolder.state.value
+        val alarmDied = triggerState.hasFiredFinalAlarm && !alarm.isRinging && !alarm.isSnoozed
+        return isServiceRunning &&
+            !alarmDied &&
+            current.id == destination.id &&
+            current.geoPoint == destination.geoPoint &&
+            current.radiusMeters == destination.radiusMeters
+    }
+
+    private fun refreshTrackingNotification(destination: Destination) {
+        val unit = settings.distanceUnit
+        val radius = DistanceCalculator.formatRadiusLabel(destination.radiusMeters, unit)
+        val state = sessionManager.trackingState.value
+        val distance = state.remainingDistanceMeters?.let { DistanceCalculator.formatDistance(it, unit) }
+        when {
+            triggerState.hasFiredFinalAlarm ->
+                updatePersistentNotification(
+                    title = strings.get(R.string.notif_arrived_title, destination.name),
+                    content = strings.get(R.string.notif_arrived_body, distance.orEmpty()),
+                )
+            distance == null ->
+                updatePersistentNotification(
+                    title = strings.get(R.string.notif_tracking_title, destination.name),
+                    content = strings.get(R.string.notif_tracking_waiting, radius),
+                )
+            else ->
+                updatePersistentNotification(
+                    title = strings.get(R.string.notif_tracking_distance, destination.name, distance),
+                    content =
+                        strings.get(
+                            R.string.notif_tracking_eta,
+                            EtaCalculator.formatEta(state.etaSeconds),
+                            radius,
+                        ),
+                )
+        }
+    }
+
+    /** Location foreground start was refused (permission revoked or background restriction). */
+    private fun promptToResumeAndStop(destinationId: Long) {
+        serviceScope.launch(NonCancellable) {
+            guarded("resume prompt") {
+                val destination =
+                    destinationRepository.getDestinationById(destinationId)
+                        ?: destinationRepository.observeActiveAlarm().first()
+                destination?.let {
+                    WatchdogRecoveryHelper.postRecoveryPromptNotification(this@TrackingForegroundService, it.name)
+                }
+            }
+            stopSelf()
+        }
+    }
+
+    /** Runs optional work whose failure must never crash tracking or delay the alarm. */
+    private fun launchGuarded(
+        label: String,
+        block: suspend () -> Unit,
+    ) {
+        serviceScope.launch { guarded(label, block) }
+    }
+
+    private suspend fun guarded(
+        label: String,
+        block: suspend () -> Unit,
+    ) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Optional step failed: $label", e)
+        }
     }
 
     private fun startHealthMonitorLoop() {
@@ -291,11 +396,11 @@ class TrackingForegroundService : Service() {
                     sessionManager.updateState { it.copy(healthWarnings = warnings) }
 
                     val critical = warnings.firstOrNull { it.severity == HealthSeverity.CRITICAL }
-                    val destName = activeDestination?.name ?: "destination"
+                    val destName = activeDestination?.name.orEmpty()
                     if (critical != null) {
                         updatePersistentNotification(
-                            title = "Warning: ${critical.title}",
-                            content = "Tracking to $destName needs attention",
+                            title = strings.get(R.string.notif_health_title, strings.get(critical.type.titleRes)),
+                            content = strings.get(R.string.notif_health_body, destName),
                         )
                     }
 
@@ -314,7 +419,7 @@ class TrackingForegroundService : Service() {
                                 warnings.firstOrNull {
                                     it.type == HealthIssueType.NO_GPS_FIX_TOO_LONG ||
                                         it.type == HealthIssueType.GPS_DISABLED
-                                }?.title.orEmpty(),
+                                }?.type?.name.orEmpty(),
                         )
                     }
                     reEvaluatePolicyFromLastState()
@@ -374,8 +479,8 @@ class TrackingForegroundService : Service() {
         if (!hasLocationPermission()) {
             sessionManager.updateState { it.copy(status = TrackingStatus.SIGNAL_WEAK) }
             updatePersistentNotification(
-                title = "Tracking paused",
-                content = "Location permission missing. Tap to grant permission.",
+                title = strings.get(R.string.notif_tracking_paused),
+                content = strings.get(R.string.health_location_permission_message),
             )
             return
         }
@@ -406,8 +511,14 @@ class TrackingForegroundService : Service() {
             object : LocationCallback() {
                 override fun onLocationResult(result: LocationResult) {
                     val location = result.lastLocation ?: return
+                    // Keep the CPU awake until this fix is evaluated; the phone may be in deep sleep.
+                    val wakeLock = acquireBriefWakeLock()
                     serviceScope.launch {
-                        handleLocationUpdate(location)
+                        try {
+                            handleLocationUpdate(location)
+                        } finally {
+                            wakeLock?.let { runCatching { if (it.isHeld) it.release() } }
+                        }
                     }
                 }
             }
@@ -432,9 +543,10 @@ class TrackingForegroundService : Service() {
                 accuracyMeters = if (location.hasAccuracy()) location.accuracy else 999f,
                 speedMetersPerSecond = if (location.hasSpeed()) location.speed else 0f,
                 timestampMs = location.time.takeIf { it > 0L } ?: System.currentTimeMillis(),
+                elapsedRealtimeMs = location.elapsedRealtimeNanos / 1_000_000L,
             )
 
-        val settings = settingsRepository.settings.first()
+        val settings = settings
         val config =
             TriggerConfig(
                 target = destination.geoPoint,
@@ -443,6 +555,15 @@ class TrackingForegroundService : Service() {
             )
         val evaluation = triggerEngine.evaluate(fix, config, triggerState)
         triggerState = evaluation.updatedState
+
+        // Ring first. Everything below is bookkeeping that can be slow or fail.
+        (evaluation.event as? TriggerEvent.FinalAlarm)?.let { event ->
+            acquireBriefWakeLock()
+            alarmDispatcher.dispatchFinalAlarm(
+                destination = destination,
+                distanceMeters = event.distanceMeters,
+            )
+        }
 
         val rawDistance =
             evaluation.distanceMeters ?: DistanceCalculator.haversineDistanceMeters(
@@ -463,22 +584,24 @@ class TrackingForegroundService : Service() {
                 triggerState.hasFiredApproachingWarning -> TrackingStatus.APPROACHING.name
                 else -> TrackingStatus.TRACKING.name
             }
-        tripRecorder.logFix(
-            RecordedTripEntry(
-                tripId = 0L,
-                timestampMs = fix.timestampMs,
-                entryType = TripEntryType.FIX,
-                latitude = fix.latitude,
-                longitude = fix.longitude,
-                accuracyMeters = fix.accuracyMeters,
-                speedMps = fix.speedMetersPerSecond,
-                distanceToDestMeters = rawDistance,
-                batteryPercent = batteryPercent,
-                serviceState = logServiceState,
-                triggerState = triggerSummary,
-                note = evaluation.ignoredReason?.name.orEmpty(),
-            ),
-        )
+        launchGuarded("record fix") {
+            tripRecorder.logFix(
+                RecordedTripEntry(
+                    tripId = 0L,
+                    timestampMs = fix.timestampMs,
+                    entryType = TripEntryType.FIX,
+                    latitude = fix.latitude,
+                    longitude = fix.longitude,
+                    accuracyMeters = fix.accuracyMeters,
+                    speedMps = fix.speedMetersPerSecond,
+                    distanceToDestMeters = rawDistance,
+                    batteryPercent = batteryPercent,
+                    serviceState = logServiceState,
+                    triggerState = triggerSummary,
+                    note = evaluation.ignoredReason?.name.orEmpty(),
+                ),
+            )
+        }
 
         if (evaluation.ignoredReason != null || evaluation.distanceMeters == null) {
             return
@@ -486,17 +609,19 @@ class TrackingForegroundService : Service() {
 
         if (gpsLostLogged) {
             gpsLostLogged = false
-            tripRecorder.logEvent(
-                eventType = TripEventType.GPS_RECOVERED,
-                latitude = fix.latitude,
-                longitude = fix.longitude,
-                accuracyMeters = fix.accuracyMeters,
-                speedMps = fix.speedMetersPerSecond,
-                distanceToDestMeters = evaluation.distanceMeters,
-                batteryPercent = batteryPercent,
-                serviceState = logServiceState,
-                triggerState = triggerSummary,
-            )
+            launchGuarded("record GPS recovery") {
+                tripRecorder.logEvent(
+                    eventType = TripEventType.GPS_RECOVERED,
+                    latitude = fix.latitude,
+                    longitude = fix.longitude,
+                    accuracyMeters = fix.accuracyMeters,
+                    speedMps = fix.speedMetersPerSecond,
+                    distanceToDestMeters = evaluation.distanceMeters,
+                    batteryPercent = batteryPercent,
+                    serviceState = logServiceState,
+                    triggerState = triggerSummary,
+                )
+            }
         }
 
         if (fix.speedMetersPerSecond > 0f) {
@@ -527,7 +652,7 @@ class TrackingForegroundService : Service() {
                 ),
             )
         policyState = policyDecision.updatedState
-        applyLocationDecision(policyDecision)
+        if (!triggerState.hasFiredFinalAlarm) applyLocationDecision(policyDecision)
 
         val nextStatus =
             when {
@@ -557,10 +682,6 @@ class TrackingForegroundService : Service() {
             )
         }
 
-        val unit = settingsRepository.settings.first().distanceUnit
-        val formattedDist = DistanceCalculator.formatDistance(evaluation.distanceMeters, unit)
-        val etaText = EtaCalculator.formatEta(etaSeconds)
-
         val now = System.currentTimeMillis()
         wearBridge.notifyOngoingDistance(
             tripId = destination.id,
@@ -571,17 +692,12 @@ class TrackingForegroundService : Service() {
         )
         if (now - lastNotificationUpdateMs >= 1_500L || evaluation.event != TriggerEvent.None) {
             lastNotificationUpdateMs = now
-            updatePersistentNotification(
-                title = "Tracking to ${destination.name} • $formattedDist left",
-                content = "ETA $etaText • Radius ${
-                    DistanceCalculator.formatRadiusLabel(destination.radiusMeters, unit)
-                }",
-            )
+            refreshTrackingNotification(destination)
         }
         // Refresh Glance widget & Quick Settings tile only on state changes or every ~30 s
         if (now - lastWidgetUpdateMs >= WIDGET_SYNC_INTERVAL_MS || evaluation.event != TriggerEvent.None) {
             lastWidgetUpdateMs = now
-            quickAccessSyncGateway.refreshQuickAccessSurfaces()
+            launchGuarded("quick access") { quickAccessSyncGateway.refreshQuickAccessSurfaces() }
         }
 
         val voiceEval =
@@ -596,7 +712,8 @@ class TrackingForegroundService : Service() {
             )
         if (voiceEval.updatedState != voiceSchedulerState) {
             voiceSchedulerState = voiceEval.updatedState
-            settingsRepository.saveVoiceSchedulerState(voiceSchedulerState)
+            val stateToSave = voiceSchedulerState
+            launchGuarded("voice state") { settingsRepository.saveVoiceSchedulerState(stateToSave) }
         }
         voiceEval.command?.let { cmd ->
             if (cmd.kind == VoicePromptKind.THRESHOLD_APPROACHING) {
@@ -612,18 +729,20 @@ class TrackingForegroundService : Service() {
         when (val event = evaluation.event) {
             is TriggerEvent.ApproachingWarning -> {
                 acquireBriefWakeLock()
-                tripRecorder.logEvent(
-                    eventType = TripEventType.EARLY_WARNING_FIRED,
-                    latitude = fix.latitude,
-                    longitude = fix.longitude,
-                    accuracyMeters = fix.accuracyMeters,
-                    speedMps = fix.speedMetersPerSecond,
-                    distanceToDestMeters = event.distanceMeters,
-                    batteryPercent = batteryPercent,
-                    serviceState = nextStatus.name,
-                    triggerState = triggerSummary,
-                    note = event.reason.name,
-                )
+                launchGuarded("record warning") {
+                    tripRecorder.logEvent(
+                        eventType = TripEventType.EARLY_WARNING_FIRED,
+                        latitude = fix.latitude,
+                        longitude = fix.longitude,
+                        accuracyMeters = fix.accuracyMeters,
+                        speedMps = fix.speedMetersPerSecond,
+                        distanceToDestMeters = event.distanceMeters,
+                        batteryPercent = batteryPercent,
+                        serviceState = nextStatus.name,
+                        triggerState = triggerSummary,
+                        note = event.reason.name,
+                    )
+                }
                 alarmDispatcher.dispatchApproachingWarning(
                     destination = destination,
                     distanceMeters = event.distanceMeters,
@@ -638,22 +757,19 @@ class TrackingForegroundService : Service() {
                 )
             }
             is TriggerEvent.FinalAlarm -> {
-                acquireBriefWakeLock()
-                tripRecorder.logEvent(
-                    eventType = TripEventType.ALARM_FIRED,
-                    latitude = fix.latitude,
-                    longitude = fix.longitude,
-                    accuracyMeters = fix.accuracyMeters,
-                    speedMps = fix.speedMetersPerSecond,
-                    distanceToDestMeters = event.distanceMeters,
-                    batteryPercent = batteryPercent,
-                    serviceState = nextStatus.name,
-                    triggerState = triggerSummary,
-                )
-                alarmDispatcher.dispatchFinalAlarm(
-                    destination = destination,
-                    distanceMeters = event.distanceMeters,
-                )
+                launchGuarded("record alarm") {
+                    tripRecorder.logEvent(
+                        eventType = TripEventType.ALARM_FIRED,
+                        latitude = fix.latitude,
+                        longitude = fix.longitude,
+                        accuracyMeters = fix.accuracyMeters,
+                        speedMps = fix.speedMetersPerSecond,
+                        distanceToDestMeters = event.distanceMeters,
+                        batteryPercent = batteryPercent,
+                        serviceState = nextStatus.name,
+                        triggerState = triggerSummary,
+                    )
+                }
                 wearBridge.notifyArrived(
                     tripId = destination.id,
                     destinationName = destination.name,
@@ -666,25 +782,18 @@ class TrackingForegroundService : Service() {
                 activityRecognitionManager.stopMonitoring()
                 geofenceManager.unregisterBackupGeofence()
                 watchdogScheduler.cancelWatchdog()
-                updatePersistentNotification(
-                    title = "Arrived near ${destination.name}!",
-                    content = "$formattedDist away • Wake-up alarm triggered",
-                )
             }
             TriggerEvent.None -> Unit
         }
     }
 
-    private fun acquireBriefWakeLock() {
+    private fun acquireBriefWakeLock(): PowerManager.WakeLock? =
         runCatching {
-            val wl =
-                powerManager.newWakeLock(
-                    PowerManager.PARTIAL_WAKE_LOCK,
-                    "DestinationAlarm::TriggerWakeLock",
-                )
-            wl.acquire(10_000L)
-        }
-    }
+            powerManager.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "DestinationAlarm::TriggerWakeLock",
+            ).apply { acquire(10_000L) }
+        }.getOrNull()
 
     private fun stopTrackingAndSelf() {
         isServiceRunning = false
@@ -693,6 +802,7 @@ class TrackingForegroundService : Service() {
                 wearBridge.notifyTripCancelled(dest.id, dest.name)
             }
         }
+        activeDestination = null // a fix already queued must not revive this trip
         healthMonitorJob?.cancel()
         stopLocationUpdates()
         activityRecognitionManager.stopMonitoring()
@@ -700,9 +810,12 @@ class TrackingForegroundService : Service() {
         watchdogScheduler.cancelWatchdog()
         alarmDispatcher.clearAlerts()
         sessionManager.reset()
-        serviceScope.launch {
-            tripRecorder.endActiveTrip()
-            quickAccessSyncGateway.refreshQuickAccessSurfaces()
+        // NonCancellable: stopSelf() below cancels serviceScope before this could finish.
+        serviceScope.launch(NonCancellable) {
+            guarded("end trip") {
+                tripRecorder.endActiveTrip()
+                quickAccessSyncGateway.refreshQuickAccessSurfaces()
+            }
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -711,17 +824,19 @@ class TrackingForegroundService : Service() {
     private fun startInForeground(
         title: String,
         content: String,
-    ) {
+    ): Boolean {
         val notification = buildTrackingNotification(title, content)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(
-                TRACKING_NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
-            )
-        } else {
-            startForeground(TRACKING_NOTIFICATION_ID, notification)
-        }
+        return runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(
+                    TRACKING_NOTIFICATION_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION,
+                )
+            } else {
+                startForeground(TRACKING_NOTIFICATION_ID, notification)
+            }
+        }.onFailure { Log.e(TAG, "Location foreground start refused", it) }.isSuccess
     }
 
     private fun updatePersistentNotification(
@@ -753,7 +868,7 @@ class TrackingForegroundService : Service() {
                 this,
                 1,
                 Intent(this, TrackingForegroundService::class.java).apply {
-                    action = ACTION_STOP
+                    action = ACTION_USER_STOP
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -768,7 +883,7 @@ class TrackingForegroundService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setCategory(NotificationCompat.CATEGORY_NAVIGATION)
             .setContentIntent(openAppIntent)
-            .addAction(0, getString(R.string.notif_stop_tracking), cancelIntent)
+            .addAction(0, strings.get(R.string.notif_stop_tracking), cancelIntent)
             .build()
     }
 
@@ -776,10 +891,10 @@ class TrackingForegroundService : Service() {
         val channel =
             NotificationChannel(
                 TRACKING_CHANNEL_ID,
-                "Active Trip Tracking",
+                strings.get(R.string.channel_tracking_name),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Persistent notification showing distance left to your bus stop"
+                description = strings.get(R.string.channel_tracking_desc)
                 setShowBadge(false)
             }
         notificationManager.createNotificationChannel(channel)
@@ -806,10 +921,13 @@ class TrackingForegroundService : Service() {
 
         const val ACTION_START = "com.destinationalarm.app.action.START_TRACKING"
         const val ACTION_STOP = "com.destinationalarm.app.action.STOP_TRACKING"
+        const val ACTION_USER_STOP = "com.destinationalarm.app.action.USER_STOP_TRACKING"
         const val ACTION_RE_EVALUATE_POLICY = "com.destinationalarm.app.action.RE_EVALUATE_POLICY"
         const val ACTION_BOOST_HIGH_ACCURACY = "com.destinationalarm.app.action.BOOST_HIGH_ACCURACY"
         const val EXTRA_DESTINATION_ID = "extra_destination_id"
         const val EXTRA_FORCE_HIGH_ACCURACY = "extra_force_high_accuracy"
+        const val EXTRA_IS_RECOVERY = "extra_is_recovery"
+        private const val TAG = "TrackingService"
         private const val TRACKING_CHANNEL_ID = "tracking_foreground_channel"
         private const val TRACKING_NOTIFICATION_ID = 2001
         private const val WIDGET_SYNC_INTERVAL_MS = 30_000L

@@ -205,7 +205,6 @@ class MockLocationTripTest {
                 "TrackingForegroundService did not stop cleanly",
                 waitUntil(8_000L) { !TrackingForegroundService.isServiceRunning },
             )
-            entryPoint.trackingSessionManager().reset()
             assertFalse(entryPoint.trackingSessionManager().trackingState.value.isTracking)
 
             // Run Watchdog recovery and confirm service + tracking resume automatically

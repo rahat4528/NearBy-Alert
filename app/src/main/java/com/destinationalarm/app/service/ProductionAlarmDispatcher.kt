@@ -27,6 +27,7 @@ class ProductionAlarmDispatcher
     constructor(
         @ApplicationContext private val context: Context,
         private val snoozeScheduler: SnoozeScheduler,
+        private val strings: AppStrings,
     ) : AlarmDispatcher {
         private val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -59,8 +60,8 @@ class ProductionAlarmDispatcher
             val notification =
                 NotificationCompat.Builder(context, APPROACHING_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_launcher_foreground)
-                    .setContentTitle(context.getString(R.string.notif_approaching_title, destination.name))
-                    .setContentText(context.getString(R.string.notif_approaching_body, distText, etaText))
+                    .setContentTitle(strings.get(R.string.notif_approaching_title, destination.name))
+                    .setContentText(strings.get(R.string.notif_approaching_body, distText, etaText))
                     .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setCategory(NotificationCompat.CATEGORY_REMINDER)
                     .setAutoCancel(true)
@@ -83,7 +84,7 @@ class ProductionAlarmDispatcher
                     putExtra(AlarmPlaybackService.EXTRA_DISTANCE_METERS, distanceMeters)
                     putExtra(AlarmPlaybackService.EXTRA_IS_TEST_ALARM, false)
                 }
-            ContextCompat.startForegroundService(context, intent)
+            AlarmLauncher.ring(context, intent)
         }
 
         fun triggerTestAlarm() {
@@ -101,6 +102,7 @@ class ProductionAlarmDispatcher
 
         override fun clearAlerts() {
             NotificationManagerCompat.from(context).cancel(APPROACHING_NOTIFICATION_ID)
+            NotificationManagerCompat.from(context).cancel(AlarmLauncher.FALLBACK_NOTIFICATION_ID)
             snoozeScheduler.cancelSnooze()
             context.stopService(Intent(context, AlarmPlaybackService::class.java))
         }
@@ -109,10 +111,10 @@ class ProductionAlarmDispatcher
             val channel =
                 NotificationChannel(
                     APPROACHING_CHANNEL_ID,
-                    "Approaching Stop Warnings",
+                    strings.get(R.string.channel_approaching_name),
                     NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
-                    description = "Gentle pre-warning before you reach your alarm radius"
+                    description = strings.get(R.string.channel_approaching_desc)
                     enableVibration(true)
                 }
             notificationManager.createNotificationChannel(channel)
