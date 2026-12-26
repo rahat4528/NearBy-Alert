@@ -50,6 +50,26 @@ object DistanceCalculator {
         return EARTH_RADIUS_METERS * c
     }
 
+    /**
+     * Shortest distance from [point] to the straight line between [start] and [end], using a local
+     * flat projection around [point]. Accurate to well under 1% at city and highway scale.
+     */
+    fun distanceToSegmentMeters(
+        point: GeoPoint,
+        start: GeoPoint,
+        end: GeoPoint,
+    ): Double {
+        val metersPerDegree = Math.toRadians(1.0) * EARTH_RADIUS_METERS
+        val lonScale = metersPerDegree * cos(Math.toRadians(point.latitude))
+        val ax = (start.longitude - point.longitude) * lonScale
+        val ay = (start.latitude - point.latitude) * metersPerDegree
+        val dx = (end.longitude - start.longitude) * lonScale
+        val dy = (end.latitude - start.latitude) * metersPerDegree
+        val lengthSquared = dx * dx + dy * dy
+        val t = if (lengthSquared == 0.0) 0.0 else (-(ax * dx + ay * dy) / lengthSquared).coerceIn(0.0, 1.0)
+        return sqrt((ax + t * dx).pow(2) + (ay + t * dy).pow(2))
+    }
+
     fun isInsideRadius(
         current: GeoPoint,
         target: GeoPoint,
