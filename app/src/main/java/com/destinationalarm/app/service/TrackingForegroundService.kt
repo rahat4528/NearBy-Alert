@@ -215,7 +215,6 @@ class TrackingForegroundService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        isServiceRunning = false
         healthMonitorJob?.cancel()
         stopLocationUpdates()
         handlerThread?.quitSafely()
@@ -223,6 +222,7 @@ class TrackingForegroundService : Service() {
         serviceScope.cancel()
         // Otherwise the UI shows "live" and the watchdog believes a destroyed service is still tracking.
         sessionManager.updateState { it.copy(isTracking = false) }
+        isServiceRunning = false
         super.onDestroy()
     }
 

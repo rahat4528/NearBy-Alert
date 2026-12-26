@@ -1,11 +1,13 @@
 package com.destinationalarm.app
 
 import android.Manifest
+import android.app.UiAutomation
 import android.content.Context
 import android.content.Intent
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.ApplicationProvider
@@ -267,11 +269,16 @@ class MockLocationTripTest {
             }
         perms.forEach { perm ->
             runCatching {
-                uiAutomation.executeShellCommand("pm grant $pkg $perm").close()
+                uiAutomation.runShell("pm grant $pkg $perm")
             }
         }
         runCatching {
-            uiAutomation.executeShellCommand("appops set $pkg android:mock_location allow").close()
+            uiAutomation.runShell("appops set $pkg android:mock_location allow")
         }
+    }
+
+    /** Reads to the end so the command has finished before the test continues. */
+    private fun UiAutomation.runShell(command: String) {
+        ParcelFileDescriptor.AutoCloseInputStream(executeShellCommand(command)).use { it.readBytes() }
     }
 }
