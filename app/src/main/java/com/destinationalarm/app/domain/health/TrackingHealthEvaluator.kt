@@ -12,6 +12,7 @@ enum class HealthIssueType {
     LOW_BATTERY,
     BACKGROUND_LOCATION_MISSING,
     FULL_SCREEN_INTENT_MISSING,
+    ALARM_MUTED_BY_DND,
 }
 
 data class HealthWarning(
@@ -30,6 +31,7 @@ data class HealthCheckInput(
     val trackingStartedTimestampMs: Long?,
     val nowMs: Long,
     val canUseFullScreenIntent: Boolean = true,
+    val isAlarmMuted: Boolean = false,
 )
 
 /**
@@ -55,6 +57,14 @@ object TrackingHealthEvaluator {
                 HealthWarning(
                     type = HealthIssueType.GPS_DISABLED,
                     severity = HealthSeverity.CRITICAL,
+                )
+        }
+
+        if (input.isTrackingActive && input.isAlarmMuted) {
+            warnings +=
+                HealthWarning(
+                    type = HealthIssueType.ALARM_MUTED_BY_DND,
+                    severity = HealthSeverity.WARNING,
                 )
         }
 

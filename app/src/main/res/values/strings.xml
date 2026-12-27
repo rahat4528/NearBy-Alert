@@ -332,6 +332,8 @@
     <string name="health_background_location_message">Allow \"All the time\" location so your wake-up backup keeps working if your phone closes the app.</string>
     <string name="health_full_screen_title">Full-screen alarm pop-up is off</string>
     <string name="health_full_screen_message">Sound will still ring, but turn on full-screen alerts in settings so Stop appears on the lock screen.</string>
+    <string name="health_dnd_title">Do Not Disturb is muting alarms</string>
+    <string name="health_dnd_message">Your arrival alarm may be silent. Allow alarms in Do Not Disturb, or turn it off.</string>
     <string name="health_low_battery_title">Battery low</string>
     <string name="health_low_battery_message">Under 15% remaining — plug in a power bank so the phone does not shut off.</string>
     <string name="health_no_fix_title">No GPS fix for 2+ minutes</string>

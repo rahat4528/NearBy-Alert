@@ -332,6 +332,8 @@
     <string name="health_background_location_message">লোকেশন \"All the time\" দিন, যাতে ফোন অ্যাপ বন্ধ করলেও ব্যাকআপ অ্যালার্ম কাজ করে।</string>
     <string name="health_full_screen_title">পূর্ণ স্ক্রিন অ্যালার্ম বন্ধ আছে</string>
     <string name="health_full_screen_message">শব্দ বাজবে, তবে লক স্ক্রিনে বন্ধ করার বোতাম দেখতে সেটিংসে পূর্ণ স্ক্রিন অ্যালার্ট চালু করুন।</string>
+    <string name="health_dnd_title">ডু নট ডিস্টার্ব অ্যালার্ম বন্ধ রেখেছে</string>
+    <string name="health_dnd_message">পৌঁছানোর অ্যালার্ম নাও বাজতে পারে। ডু নট ডিস্টার্বে অ্যালার্মের অনুমতি দিন অথবা এটি বন্ধ করুন।</string>
     <string name="health_low_battery_title">ব্যাটারি কম</string>
     <string name="health_low_battery_message">১৫%-এর কম চার্জ আছে — ফোন যেন বন্ধ না হয়, পাওয়ার ব্যাংক লাগান।</string>
     <string name="health_no_fix_title">২ মিনিটের বেশি জিপিএস পাওয়া যাচ্ছে না</string>

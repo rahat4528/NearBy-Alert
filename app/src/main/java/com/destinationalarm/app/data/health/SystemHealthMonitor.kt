@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.media.AudioManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.PowerManager
@@ -136,6 +137,9 @@ class SystemHealthMonitor
                     trackingStartedTimestampMs = trackingStartedTimestampMs,
                     nowMs = System.currentTimeMillis(),
                     canUseFullScreenIntent = status.canUseFullScreenIntent,
+                    isAlarmMuted =
+                        (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
+                            .isStreamMute(AudioManager.STREAM_ALARM),
                 ),
             )
         }

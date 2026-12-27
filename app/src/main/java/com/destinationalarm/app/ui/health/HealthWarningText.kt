@@ -14,6 +14,7 @@ val HealthIssueType.titleRes: Int
             HealthIssueType.LOW_BATTERY -> R.string.health_low_battery_title
             HealthIssueType.BACKGROUND_LOCATION_MISSING -> R.string.health_background_location_title
             HealthIssueType.FULL_SCREEN_INTENT_MISSING -> R.string.health_full_screen_title
+            HealthIssueType.ALARM_MUTED_BY_DND -> R.string.health_dnd_title
         }
 
 @get:StringRes
@@ -26,4 +27,5 @@ val HealthIssueType.messageRes: Int
             HealthIssueType.LOW_BATTERY -> R.string.health_low_battery_message
             HealthIssueType.BACKGROUND_LOCATION_MISSING -> R.string.health_background_location_message
             HealthIssueType.FULL_SCREEN_INTENT_MISSING -> R.string.health_full_screen_message
+            HealthIssueType.ALARM_MUTED_BY_DND -> R.string.health_dnd_message
         }
